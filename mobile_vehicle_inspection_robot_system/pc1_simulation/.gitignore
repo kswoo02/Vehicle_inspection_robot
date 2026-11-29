@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# ROS 2 generated files
+build/
+install/
+log/
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Simulation cache
+.cache/
+
+!.env.example
+
+# Local simulation outputs
+/runtime/
