@@ -1,0 +1,14 @@
+# PC 마다 다른 값은 여기 한 곳에만 둡니다. setup/setup.sh 가 처음 만들 때 채워 줍니다.
+# 상대 경로는 이 패키지 폴더 기준입니다.
+
+# Isaac Sim 5.1.0 standalone 을 압축 푼 폴더 (python.sh 가 있는 곳)
+isaac_sim: /path/to/isaacsim
+
+# 실행 결과(로그·영상 프레임·사진) 폴더
+output_dir: output
+
+# (선택) YOLO 검출기를 쓸 때만: setup.sh --yolo 가 만든 가상환경의 python
+yolo_python: .venv_yolo/bin/python
+
+# (선택) 녹화 영상을 webm 으로 만들 때: setup.sh --video 가 만든 가상환경의 python
+video_python: .venv_video/bin/python
