@@ -335,6 +335,8 @@ async def _look_here(item_cls, car):
             if not inside_car(car, it["center"]):
                 continue
             it.update(cls=c, conf=round(conf, 3), level=IP.level(c), label=IP.label_ko(c))
+            it["radius_measured"] = it["radius"]
+            it["radius"] = IP.radius(c, it["radius"])                     # [수정] 물품 사양 지름 반영 ([원본] 측정값만)
             if any(o["cls"] == c and np.linalg.norm(o["center"] - it["center"]) < 0.06 for o in seen):
                 continue                                               # 같은 물품 마스크 중복
             seen.append(it)
@@ -343,6 +345,12 @@ async def _look_here(item_cls, car):
             observations=[dict(item_class=i["cls"], position_world_m=[float(i["center"][0]), float(i["center"][1]),
                                                                        float(i["z_top"])]) for i in seen])
         items, rest = IP.split(seen, PRM.get("pick_policy", "danger_only"))
+        hook = AUTO.get("on_yolo")                                   # 녹화/표시용 (ros2_bridge/ros2_record.py)
+        if hook:
+            try:
+                hook("items", fr["wrist"]["rgb"], PERC["S"].get("yolo_items_dets", []), None)
+            except Exception:
+                pass
         if rest:
             log("정상 물품 (회수 안 함)", items=[(i["label"], np.round(i["center"], 3).tolist()) for i in rest])
         log("look", lift=round(PRM["look_lift"] + dl, 2), yolo=PERC["S"].get("yolo_items_log"),
@@ -382,10 +390,11 @@ async def grasp(item, item_cls, plan, up):
         rel = plan_to_car(vm, plan, item)
         ok, AUTO["vehicle_model"], pre_w, base_w = await approach_grasp(vm, rel)
         if ok:
-            px, py, _ = pre_w
-            bx, by, yaw = base_w                                       # 최종 진입 목표도 마지막 재인식한 차 기준
-            log("집기 목표 (차 기준 갱신)", pre=np.round([px, py], 3).tolist(), base=np.round([bx, by], 3).tolist(),
-                d_base=round(float(np.hypot(bx - plan["base"][0], by - plan["base"][1])), 3))
+            px, py, _ = pre_w                                          # 진입 앞 자리 = 차 기준 (민코프스키 이동)
+            # [수정] 최종 진입 목표·방향은 물품 기준(손목 YOLO + 깊이로 잰 계획) 그대로. 차 기준으로 다시 바꾸면 인식 잡음(5 cm, 1.5°)이
+            #        팔 끝에 그대로 실려 캔을 밀어 떨어뜨림 (18회차). ([원본] bx, by, yaw = base_w - 차 기준 갱신)
+            log("집기 목표", pre_car=np.round([px, py], 3).tolist(), base_item=np.round([bx, by], 3).tolist(),
+                d_base_if_car=round(float(np.hypot(base_w[0] - plan["base"][0], base_w[1] - plan["base"][1])), 3))
     if not ok:
         ok = await nav((px, py), yaw, tag="pre_grasp", face_path=False)     # 리프트 최저, 차 쪽을 보며 이동
     # [원본] ok = await nav((px, py), yaw, tag="pre_grasp", face_path=False)
@@ -409,8 +418,25 @@ async def grasp(item, item_cls, plan, up):
         return False, "최종 진입 정지 (거리 감시)"
     n0 = _car_touch_count()
     AUTO["state"] = "reach"
-    await joints(**arm_targets(ext=plan["ext_pre"]))
-    await joints(vlin=0.05, **arm_targets(ext=plan["ext"]))
+    # [수정] 실제 베이스 자세로 팔 길이 다시 계산 (최종 진입의 위치 오차가 팔 끝에 그대로 실리지 않게).
+    #        계획 패드 위치(실제 베이스 + 계획 팔 길이) 와 물품 중심의 차이 -> 팔 방향 = 뻗는 길이 보정, 옆 방향 = 손가락 여유 확인
+    K = AUTO["kin"]
+    rx, ry, rth = base_pose2d()
+    Rb = rot2(rth)
+    pad_pred = np.array([rx, ry]) + Rb @ np.array([K["PAD_X0"] + plan["ext"], K["PAD_Y"]])
+    dv = np.asarray(item["center"], float) - pad_pred
+    d_along, d_side = float(dv @ Rb[:, 0]), float(dv @ Rb[:, 1])
+    _, half = grip_for(item)
+    side_ok = abs(d_side) < max(0.005, half - item["radius"] - 0.012)
+    ext_new = float(np.clip(plan["ext"] + d_along, K["ext_min"], K["ext_max"]))
+    log("reach check", base=np.round([rx, ry, rth], 3).tolist(), d_along=round(d_along, 3), d_side=round(d_side, 3),
+        ext_plan=round(plan["ext"], 3), ext_new=round(ext_new, 3), side_ok=bool(side_ok))
+    if not side_ok:
+        await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_side_err")
+        return False, "옆 방향 어긋남 %.3f m (진입 정지)" % d_side
+    await joints(**arm_targets(ext=max(K["ext_min"], ext_new - item["radius"] - 0.07)))
+    await joints(vlin=0.05, **arm_targets(ext=ext_new))
+    # [원본] await joints(**arm_targets(ext=plan["ext_pre"])); await joints(vlin=0.05, **arm_targets(ext=plan["ext"]))
     if _car_touch_count() > n0:
         return False, "뻗는 중 차 접촉"
     AUTO["state"] = "close"
@@ -1142,6 +1168,22 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["scan_pts"] = [P0]
         log("first scan", n=len(P0), ground_z=round(AUTO.get("ground_z", 0.0), 3))
         lynx_follow()
+        # [수정] 멀리서 출발: 차량 YOLO 로 차를 찾아 대기 자리까지 민코프스키 접근. 출발 위치는 차 기준으로 기억 (복귀용)
+        AUTO["home_car"] = None
+        if PRM.get("approach_from_far") and PRM.get("approach") == "minkowski":
+            AUTO["state"] = "approach_car"
+            hx, hy, hth = base_pose2d()
+            m_far = await approach_car_from_far()
+            if m_far is None:
+                raise RuntimeError("멀리서 차를 찾아 다가가지 못함 (차량 YOLO / 경로)")
+            AUTO["home_car_model"] = m_far
+            AUTO["home_car"] = (m_far.frame.to_car([[hx, hy]])[0], m_far.frame.yaw_to_car(hth))
+            await lidar_fresh()
+            P1 = lidar_scan()
+            AUTO["grid"].add_points(P1)
+            AUTO["scan_pts"] = [P1]
+            x, y, _ = base_pose2d()
+        # [원본] (없음 - 차 옆 2 m 에서 출발)
         car = fit_car_and_doors(np.vstack(AUTO["scan_pts"]) - [0, 0, AUTO["grid"].ground], (x, y),
                                 exclude_discs=[lynx_disc(0.15)])
         if car is None or not car["doors"]:
@@ -1150,8 +1192,8 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["vehicle_model"] = None
         if PRM.get("approach") == "minkowski":
             mid = car["side_c"] + car["u"] * float(np.mean(car["s_range"])) - car["n"] * 0.9
-            AUTO["vehicle_model"] = await sense_vehicle(face_xy=mid, tag="vehicle_start")
-            if AUTO["vehicle_model"] is not None:
+            AUTO["vehicle_model"] = await sense_vehicle(face_xy=mid, prev=AUTO.get("home_car_model"), tag="vehicle_start")   # [수정] 멀리서 만든 차 좌표계에 묶음
+            if AUTO["vehicle_model"] is not None and AUTO.get("home_car") is None:   # [수정] 멀리서 출발했으면 그 위치 유지
                 hx, hy, hth = base_pose2d()
                 F0 = AUTO["vehicle_model"].frame
                 AUTO["home_car"] = (F0.to_car([[hx, hy]])[0], F0.yaw_to_car(hth))

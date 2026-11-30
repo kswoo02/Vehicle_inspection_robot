@@ -185,7 +185,23 @@ def _near_side(y, s_view, bin_w=0.02):
     return float(strong.max() if s_view > 0 else strong.min())
 
 
-def build(car_seed, door_seeds, lidar, ground=0.0, prev=None, viewer_xy=None):
+def road_axis(lidar, ground=0.0, viewer_xy=None, r_max=12.0, z_band=(0.05, 0.30)):
+    """연석·도로 가장자리(낮은 긴 직선)로 도로 방향(rad, 0~π)을 잰다. 점이 부족하면 None.
+    검문소에 서는 차는 차선을 따라 서므로, 처음 인식(직전 모델 없음)에서 차 방향 후보를 고르는 데 쓴다."""
+    P = np.asarray(lidar, float)
+    if len(P) == 0:
+        return None
+    z = P[:, 2] - ground
+    m = (z > z_band[0]) & (z < z_band[1])
+    if viewer_xy is not None:
+        m &= np.hypot(P[:, 0] - viewer_xy[0], P[:, 1] - viewer_xy[1]) < r_max
+    Q = P[m, :2]
+    if len(Q) < 200:
+        return None
+    return _side_yaw(Q, bin_w=0.05) % math.pi
+
+
+def build(car_seed, door_seeds, lidar, ground=0.0, prev=None, viewer_xy=None, axis_prior=None):
     """YOLO 씨앗 + 라이다 -> (VehicleModel, None) 또는 (None, 이유). prev 가 있으면 씨앗 없이 그 근처 라이다로 추적."""
     lid = _xy_band(lidar, ground)
     seed = _xy_band(car_seed, ground)
@@ -200,6 +216,12 @@ def build(car_seed, door_seeds, lidar, ground=0.0, prev=None, viewer_xy=None):
         return None, "차 점 부족 (%d)" % len(car_xy)
     # 1) 방향 = 옆면 직선이 가장 날카롭게 보이는 각도 (PCA 는 반대편 문·지붕 점이 섞이면 긴 축을 잘못 고름)
     yaw = _side_yaw(car_xy, prior=None if prev is None else prev.frame.yaw)
+    if prev is None and axis_prior is not None:                       # 처음: 직선 방향과 그 직각 중 도로 방향에 가까운 쪽 (뒤에서 보면 뒷면이 더 강함: 17회차)
+        def _ang(a, b):
+            d = (a - b) % math.pi
+            return min(d, math.pi - d)
+        if _ang(yaw + math.pi / 2, axis_prior) < _ang(yaw, axis_prior):
+            yaw = _side_yaw(car_xy, prior=yaw + math.pi / 2)
     if prev is not None and math.cos(yaw - prev.frame.yaw) < 0:        # 앞뒤 방향(180°)도 직전 모델과 같게 (차 좌표가 뒤집히지 않게)
         yaw += math.pi
     F = M.VehicleFrame(car_xy.mean(0), yaw)
@@ -227,7 +249,11 @@ def build(car_seed, door_seeds, lidar, ground=0.0, prev=None, viewer_xy=None):
     x0, x1 = np.percentile(on[:, 0], 0.5), np.percentile(on[:, 0], 99.5)
     L = float(x1 - x0)
     F = M.VehicleFrame(F.to_world([[(x0 + x1) / 2, (y0 + y1) / 2]])[0], yaw)
-    if not ((CAR_LEN[0] if not partial else 2.0) <= L <= CAR_LEN[1] and (CAR_WID[0] if not partial else 1.0) <= W <= CAR_WID[1]):
+    if viewer_xy is not None:                                          # 차 앞·뒤 끝 바깥(길이 방향)에서 보면 길이는 다 안 보임
+        vx = F.to_car([viewer_xy])[0]
+        if abs(vx[0]) > L / 2 and abs(vx[1]) < W / 2 + 1.0:
+            partial = True
+    if not ((CAR_LEN[0] if not partial else 1.0) <= L <= CAR_LEN[1] and (CAR_WID[0] if not partial else 1.0) <= W <= CAR_WID[1]):
         return None, "차 크기 이상 (길이 %.2f, 폭 %.2f)" % (L, W)
     # 4) 문: 옆면 바깥으로 0.08 m 넘게 튀어나온 점 덩어리 중 YOLO car_door 씨앗 근처
     Q = F.to_car(car_xy)
@@ -258,7 +284,8 @@ def build(car_seed, door_seeds, lidar, ground=0.0, prev=None, viewer_xy=None):
     return vm, None
 
 
-def anchor_to_prev(vm, prev, viewer_xy=None, tol=0.40):
+def anchor_to_prev(vm, prev, viewer_xy=None, tol=0.40, max_dangle=15.0, max_dlen=0.20, min_pairs=2,
+                   max_side=0.05, max_move=0.10):
     """차 좌표계를 고정 특징에 묶는다 (보이는 범위의 사각형 중심은 보는 위치에 따라 수십 cm 흔들림: 13회차 0.84 m).
     방향 = 새 옆면 직선. 위치 = 같은 문 경첩끼리 맞춘 이동량 (경첩은 차에 고정된 점).
     맞는 경첩이 없으면: 가로(옆면 법선) 방향만 가까운 옆면으로 맞추고 길이 방향은 직전 값 유지.
@@ -271,12 +298,13 @@ def anchor_to_prev(vm, prev, viewer_xy=None, tol=0.40):
         for q in prev.doors:
             qw = prev.frame.to_world([q["hinge"]])[0]
             dd = float(np.linalg.norm(hw - qw))
-            if dd < bd:
+            # 믿을 만한 짝만: 같은 문이면 열림 각도·길이가 비슷해야 함 (가까이서 비스듬히 본 문 판은 32°/4° 처럼 엉망: 14회차)
+            if dd < bd and abs(d["angle_deg"] - q["angle_deg"]) < max_dangle and abs(d["length"] - q["length"]) < max_dlen:
                 best, bd = qw, dd
         if best is not None:
             pairs.append((hw, best))
     yaw = newF.yaw
-    if pairs:
+    if len(pairs) >= min_pairs:
         # 직전 경첩(차 좌표)을 새 방향으로 돌렸을 때 새 경첩(월드)에 오도록 원점을 정한다
         R = np.array([[math.cos(yaw), -math.sin(yaw)], [math.sin(yaw), math.cos(yaw)]])
         cs = []
@@ -295,19 +323,52 @@ def anchor_to_prev(vm, prev, viewer_xy=None, tol=0.40):
         n = np.array([-math.sin(yaw), math.cos(yaw)])
         near_prev_c = np.array([0.0, s_view * prev.width / 2])
         off = float((near_new - prev.frame.to_world([near_prev_c])[0]) @ n)
+        off = float(np.clip(off, -max_side, max_side))                 # 옆면 쪽만, 작게
         c = prev.frame.c + n * off
+        yaw = prev.frame.yaw if abs(math.atan2(math.sin(yaw - prev.frame.yaw), math.cos(yaw - prev.frame.yaw))) > math.radians(3) else yaw
         how = "side only"
+    if float(np.linalg.norm(c - prev.frame.c)) > max_move:            # 서 있는 차가 한 번에 10 cm 넘게 움직였을 리 없음 -> 관측이 틀림
+        c, yaw, how = prev.frame.c.copy(), prev.frame.yaw, "rejected (move %.2f m)" % float(np.linalg.norm(c - prev.frame.c))
     F = M.VehicleFrame(c, yaw)
-    doors = []
-    for d in vm.doors:
-        hw = newF.to_world([d["hinge"]])[0]
+
+    def _reexpress(d, src):                                            # 문 하나를 src 좌표계에서 새 좌표계 F 로
+        hw = src.to_world([d["hinge"]])[0]
+        dw = src.R @ np.asarray(d["dir"], float)
         dd = dict(d)
         dd["hinge"] = F.to_car([hw])[0]
-        dd["dir"] = d["dir"]                                           # 방향은 같은 yaw 기준이라 그대로
+        dd["dir"] = F.R.T @ dw
         dd["panel"] = M.door_panel(dd["hinge"], dd["dir"], dd["length"])
-        oc_w = newF.to_world([d["opening_center"]])[0]
-        dd["opening_center"] = F.to_car([oc_w])[0]
-        doors.append(dd)
+        dd["opening_center"] = F.to_car([src.to_world([d["opening_center"]])[0]])[0]
+        return dd
+    # [수정] 문도 믿을 만할 때만 갱신 (차는 서 있음): 직전 문 유지, 같은 문의 믿을 만한 새 관측만 교체,
+    #        새로 보인 문은 경첩 정합이 성공했을 때만 추가 (20회차: 바짝 붙어 본 엉터리 문이 모델을 덮어써 다음 문을 못 찾음)
+    trusted = how.startswith("hinge")
+    new_by_prev = {}
+    used_new = set()
+    for i, d in enumerate(vm.doors):
+        hw = newF.to_world([d["hinge"]])[0]
+        for j, q in enumerate(prev.doors):
+            qw = prev.frame.to_world([q["hinge"]])[0]
+            if float(np.linalg.norm(hw - qw)) < tol and abs(d["angle_deg"] - q["angle_deg"]) < max_dangle \
+                    and abs(d["length"] - q["length"]) < max_dlen:
+                new_by_prev[j] = i
+                used_new.add(i)
+                break
+    doors = []
+    for j, q in enumerate(prev.doors):
+        if trusted and j in new_by_prev:
+            doors.append(_reexpress(vm.doors[new_by_prev[j]], newF))
+        else:
+            doors.append(_reexpress(q, prev.frame))
+    for i, d in enumerate(vm.doors):
+        if i in used_new:
+            continue
+        hw = newF.to_world([d["hinge"]])[0]
+        clash = any(float(np.linalg.norm(hw - F.to_world([q["hinge"]])[0])) < tol for q in doors)
+        good = (40.0 <= d["angle_deg"] <= 89.0 and 0.7 <= d["length"] <= 1.3 and d.get("yolo")
+                and (viewer_xy is None or float(np.linalg.norm(np.asarray(viewer_xy) - hw)) > 1.0))
+        if not clash and (trusted or good):                            # 정합 실패여도 떨어져서 본 그럴듯한 새 문은 추가
+            doors.append(_reexpress(d, newF))
     out = VehicleModel(F, max(vm.length, prev.length), max(vm.width, prev.width) if vm.partial else vm.width, doors, vm.n_pts)
     out.partial = vm.partial and prev.partial
     out.anchor = how

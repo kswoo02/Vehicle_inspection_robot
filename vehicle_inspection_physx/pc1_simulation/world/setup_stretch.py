@@ -74,7 +74,7 @@ if not stage.GetPrimAtPath(CARP):
     UsdGeom.Scope.Define(stage, "/World/Vehicles")
     car = UsdGeom.Xform.Define(stage, CARP)
     car.GetPrim().GetReferences().AddReference(CAR)
-    car.AddTranslateOp().Set(Gf.Vec3d(2.2, -7.9, 0.0))
+    car.AddTranslateOp().Set(Gf.Vec3d(2.2 + globals().get("CAR_SHIFT_X", 0.0), -7.9, 0.0))   # [수정] 시나리오 이동량 ([원본] 2.2)
     car.AddRotateZOp().Set(180.0)
     car.GetXformOpOrderAttr().Set(["xformOp:translate", "xformOp:rotateZ", "xformOp:rotateX"])
 
@@ -99,7 +99,7 @@ UsdGeom.Scope.Define(stage, "/World/Items")
 for name, (f, x, y, z, yaw) in ITEMS.items():
     it = UsdGeom.Xform.Define(stage, f"/World/Items/{name}")
     it.GetPrim().GetReferences().AddReference(f if f.startswith("/") else ITEMS_DIR + f)   # [수정] 절대 경로 허용
-    it.AddTranslateOp().Set(Gf.Vec3d(x, y, z))
+    it.AddTranslateOp().Set(Gf.Vec3d(x + globals().get("CAR_SHIFT_X", 0.0), y, z))   # [수정] 차와 같이 이동 ([원본] x)
     it.AddRotateZOp().Set(yaw)
 
 # Stretch 4 (v6 옴니): USD 를 참조로 넣는다. 질량 보정 / 롤러 / 게인이 USD 안에 있다.

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fast DDS 기본 프로필: UDPv4만 사용(공유 메모리 끔).
+     여러 PC(Isaac Sim PC ↔ 서버 PC)가 같은 ROS_DOMAIN_ID로 통신할 때 공유 메모리 문제를 피한다.
+     특정 네트워크 카드만 쓰려면 interfaceWhiteList 주석을 풀고 IP를 넣는다. -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <transport_descriptors>
+        <transport_descriptor>
+            <transport_id>udp_only</transport_id>
+            <type>UDPv4</type>
+            <!--
+            <interfaceWhiteList>
+                <address>192.168.0.10</address>
+                <address>127.0.0.1</address>
+            </interfaceWhiteList>
+            -->
+        </transport_descriptor>
+    </transport_descriptors>
+    <participant profile_name="udp_only_participant" is_default_profile="true">
+        <rtps>
+            <userTransports>
+                <transport_id>udp_only</transport_id>
+            </userTransports>
+            <useBuiltinTransports>false</useBuiltinTransports>
+        </rtps>
+    </participant>
+</profiles>

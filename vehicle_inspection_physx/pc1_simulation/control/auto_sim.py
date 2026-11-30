@@ -37,6 +37,7 @@ PRM = dict(
     v_min_clear=0.05,                          # [수정] 직진 최소 크기를 쓰는 장애물 여유 (정지선 + 이 값 초과)  [원본] 없음
     nav_margin=0.10,                           # 경로 계획: 베이스-장애물 최소 여유
     head_depth=False,                          # [수정] 차량 인식 씨앗에 머리 깊이 사용 (False: 라이다를 머리 RGB 에 투영 - 실물 구성)  [원본] 없음
+    approach_from_far=True,                    # [수정] 미션 시작: 차량 YOLO 로 차를 찾아 대기 자리(옆면 1.6 m)까지 민코프스키 접근  [원본] 없음
     approach="minkowski",                      # [수정] 문 접근: minkowski (차량 YOLO+깊이+라이다 차 모델, 차 기준 경로) | grid (기존)  [원본] 없음
     mk_mode="raster",                          # [수정] 민코프스키 계산: raster (지금 라이다 점 ⊕ 높이 층별 로봇 모양) | polygon (차 모델 다각형)  [원본] 없음
     mk_margin=0.08,                            # [수정] 격자 민코프스키 추가 여유 (m): 주행기 최소 속도 조건(정지선 0.02 + 0.05) 보다 크게  [원본] 없음
@@ -472,6 +473,12 @@ async def capture(names=("head", "wrist"), frames=6):
     try:
         for _ in range(frames):
             await app.next_update_async()
+        for _try in range(3):                                         # [수정] RGB·깊이가 둘 다 2차원 영상일 때까지 (23회차: 빈 깊이 배열)
+            if all(np.asarray(cams[n]["annot"]["depth"].get_data()).ndim == 2 and
+                   np.asarray(cams[n]["annot"]["rgb"].get_data()).ndim == 3 for n in names):
+                break
+            for _ in range(3):
+                await app.next_update_async()
         poses = {n: cam_pose(n) for n in names}
         out = {}
         for n in names:
@@ -480,7 +487,8 @@ async def capture(names=("head", "wrist"), frames=6):
                           depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n])
     finally:
         for n in names:
-            cams[n]["rp"].hydra_texture.set_updates_enabled(False)
+            if not (AUTO.get("cam_stream") and n == "head"):          # [수정] 녹화 중이면 머리 카메라 렌더 유지 ([원본] 항상 끔)
+                cams[n]["rp"].hydra_texture.set_updates_enabled(False)
     return out
 
 
@@ -544,6 +552,8 @@ async def _capture_step(names):
 def depth_points(frame, stride=3, dmax=3.5, mask_self=True):
     """깊이 영상 전체 -> 월드 점 (장애물/바구니용)."""
     fx, fy, cx, cy = PERC["intrinsics"]()
+    if np.asarray(frame["depth"]).ndim != 2:                          # [수정] 빈 깊이 영상이면 건너뜀 ([원본] 없음)
+        return np.zeros((0, 3))
     D = frame["depth"][::stride, ::stride]
     v, u = np.mgrid[0:frame["depth"].shape[0]:stride, 0:frame["depth"].shape[1]:stride]
     ok = np.isfinite(D) & (D > 0.15) & (D < dmax)

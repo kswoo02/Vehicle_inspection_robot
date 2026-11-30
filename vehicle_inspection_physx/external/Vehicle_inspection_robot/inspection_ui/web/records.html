@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>차량 검문 관리 — 운행기록</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="records">
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 16h26" stroke="currentColor" stroke-width="2.4"/><rect x="13" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>차량 검문 관리</span>
+  </div>
+  <nav class="nav" aria-label="주 메뉴">
+    <a href="index.html" id="nav-main">메인</a>
+    <a href="records.html" aria-current="page">운행기록</a>
+  </nav>
+  <div class="topbar-right">
+    <span class="conn" id="conn" data-state="off">연결 확인 중</span>
+  </div>
+</header>
+
+<main class="records">
+  <section class="panel">
+    <h2 class="panel-title">운행기록</h2>
+    <form class="search" id="search">
+      <label class="field"><span class="field-label">차량번호</span><input id="q-plate" placeholder="예: 3456"></label>
+      <label class="field"><span class="field-label">시작일</span><input type="date" id="q-from"></label>
+      <label class="field"><span class="field-label">종료일</span><input type="date" id="q-to"></label>
+      <label class="field"><span class="field-label">등급</span>
+        <select id="q-grade"><option value="">전체</option><option>정상</option><option>위험</option></select>
+      </label>
+      <button class="btn btn-primary" type="submit">검색</button>
+      <button class="btn btn-ghost" type="button" id="q-clear">조건 지우기</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <p class="muted" id="rec-count"></p>
+    <div id="rec-list"></div>
+  </section>
+</main>
+
+<div class="sheet" id="detail" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+  <div class="sheet-inner">
+    <button class="sheet-close" id="detail-close" aria-label="상세 닫기">닫기</button>
+    <div id="detail-body"></div>
+    <section class="res-block">
+      <h3>알림 타임라인</h3>
+      <div id="detail-alerts"></div>
+    </section>
+    <section class="res-block">
+      <h3>로봇 운행 기록 <small>시간순</small></h3>
+      <label class="check" style="display:inline-flex;margin-bottom:8px"><input type="checkbox" id="show-pose"> <span>위치(pose) 기록도 보기</span></label>
+      <div class="logs-wrap" id="detail-logs"></div>
+    </section>
+  </div>
+</div>
+
+<script src="js/zones.js"></script>
+<script src="js/api.js"></script>
+<script src="js/render.js"></script>
+<script src="js/records.js"></script>
+</body>
+</html>

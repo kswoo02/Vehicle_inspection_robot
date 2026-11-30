@@ -10,6 +10,15 @@ CLASSES = {  # 클래스: (판정, 한국어, 잡는 방식)
     "tissue_roll": ("safe", "티슈", "side"),
 }
 GRASP_SUPPORTED = ("side",)                          # 지금 구현된 잡기 방식
+DIAMETER_M = {  # 물품 사양 지름 (m): 손목 깊이로 잰 지름은 마스크 가장자리 깎기 때문에 2 cm 정도 작게 나옴 -> 큰 쪽을 씀
+    "sunfuel": 0.066, "water_bottle": 0.066, "tissue_roll": 0.10,
+}
+
+
+def radius(cls, measured):
+    """잡기에 쓸 반지름 = max(측정값, 사양 지름/2)."""
+    d = DIAMETER_M.get(cls)
+    return float(max(measured, d / 2)) if d else float(measured)
 
 
 def level(cls):

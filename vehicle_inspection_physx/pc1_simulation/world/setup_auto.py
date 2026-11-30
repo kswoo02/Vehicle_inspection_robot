@@ -16,10 +16,12 @@ from pxr import Gf, Usd, UsdGeom
 V7_ROOT = "/home/rokey/vehicle_inspection_physx/"
 SIM = V7_ROOT + "pc1_simulation/"
 SCRIPTS = SIM + "ros2_bridge/"          # inspection_bridge.py / inspection_pose.py 위치 (auto_mission 이 씀)
+# [수정] 멀리서 출발 (차 뒤쪽 약 6 m 차선): 차량 YOLO 로 차를 찾아 다가가는 단계부터 시험 (2026-11-30 사용자)
 AUTO_START = dict(
-    stretch=(-0.40, -9.60, 90.0),     # x, y, yaw(deg): 차 옆 빈 차선, 문에서 약 2 m 떨어진 곳
-    lynx=(-1.60, -9.60, 90.0),        # 기존 Lynx 대기 위치 (빈 차선)
+    stretch=(-0.60, -15.50, 90.0),    # x, y, yaw(deg): 차 뒤쪽 빈 차선, 차를 바라봄 (교통 통제 세트 x<=-3.2 와 떨어짐)
+    lynx=(-0.60, -17.00, 90.0),       # Stretch 뒤
 )
+# [원본] AUTO_START = dict(stretch=(-0.40, -9.60, 90.0), lynx=(-1.60, -9.60, 90.0))   # 차 옆 2 m (가까운 출발)
 DRIVE_MODE = "wheel"                  # "wheel": cmd_vel -> 내장 HolonomicController -> 바퀴 속도 (v6 옴니휠 롤러, 실제 구동)
                                       # "pose": cmd_vel 을 적분해 자세로 순간이동 (디버그용, 물리 충돌 무시)
 EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 조건). 이름: (파일, x, y, z, yaw)
@@ -34,6 +36,8 @@ EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 �
 # [원본]     "WaterBottle_4": ("water_bottle.usda", 2.55, -8.70, 0.560 + 0.015, 0.0),   # 뒷좌석 (반대편)
 # [원본] }
 
+# [수정] 시나리오 초기 조건: 차를 오른쪽 연석에서 0.6 m 떨어뜨림 (B쪽 문 앞 통로 0.47 -> 약 1.35 m). 차 안 물품도 같이 이동.
+CAR_SHIFT_X = -0.6
 exec(open(SIM + "world/setup_stretch.py").read())
 # [수정] 물리 장면을 CPU 로: 맵 PhysicsScene 에 PhysxSceneAPI 가 없어 기본값(GPU dynamics)으로 돌았고,
 #        61 DOF(롤러 48) articulation 에서 GPU 솔버가 CUDA error 700 으로 죽었다(실행 1회차 t=5.6 s).
@@ -61,7 +65,7 @@ for _n, (_f, _x, _y, _z, _yaw) in EXTRA_ITEMS.items():
             if _m.IsA(UsdGeom.Mesh):
                 _UPd.CollisionAPI.Apply(_m)
                 _UPd.MeshCollisionAPI.Apply(_m).CreateApproximationAttr("convexHull")
-    _it.AddTranslateOp().Set(Gf.Vec3d(_x, _y, _z))
+    _it.AddTranslateOp().Set(Gf.Vec3d(_x + CAR_SHIFT_X, _y, _z))   # [수정] 차와 같이 이동 ([원본] _x)
     _it.AddRotateZOp().Set(_yaw)
 
 # ---- 시작 위치 (정지 상태) ----

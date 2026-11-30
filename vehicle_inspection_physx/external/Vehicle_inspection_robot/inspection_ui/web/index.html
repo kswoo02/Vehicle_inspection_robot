@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>차량 검문 관리 — 메인</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="main">
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 16h26" stroke="currentColor" stroke-width="2.4"/><rect x="13" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>차량 검문 관리</span>
+  </div>
+  <nav class="nav" aria-label="주 메뉴">
+    <a href="index.html" aria-current="page">메인</a>
+    <a href="records.html">운행기록</a>
+  </nav>
+  <div class="topbar-right">
+    <span class="conn" id="conn" data-state="off">연결 확인 중</span>
+    <time class="clock" id="clock"></time>
+  </div>
+</header>
+
+<main class="main-grid">
+  <!-- 왼쪽: 검문 시작 -->
+  <section class="panel start-panel" aria-labelledby="start-title">
+    <h2 id="start-title" class="panel-title">검문 시작</h2>
+
+    <form id="start-form" autocomplete="off" novalidate>
+      <label class="field plate-field">
+        <span class="field-label">차량번호</span>
+        <input id="plate" name="plate" class="plate-input" placeholder="12가 3456" maxlength="12" required>
+      </label>
+
+      <div id="history-box" class="history-box" hidden></div>
+
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">차종</span>
+          <select id="vtype" name="vehicle_type">
+            <option>세단</option>
+            <option>SUV</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">색상</span>
+          <select id="color" name="color">
+            <option>흰색</option><option>검은색</option><option>회색</option><option>은색</option>
+            <option>파란색</option><option>빨간색</option><option>기타</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">운전자</span>
+          <input id="driver" name="driver_name" placeholder="홍길동">
+        </label>
+        <label class="field">
+          <span class="field-label">소속·목적</span>
+          <input id="purpose" name="affiliation" placeholder="납품">
+        </label>
+      </div>
+
+      <fieldset class="checks">
+        <legend class="field-label">검사 전 확인</legend>
+        <label class="check"><input type="checkbox" id="chk-identity"> <span>신원 확인 완료</span></label>
+        <label class="check"><input type="checkbox" id="chk-alight"> <span>하차 확인 <small>운전자·동승자 지정 위치 대기</small></span></label>
+        <div class="check stop-state" id="stop-state" data-stopped="false">
+          <span class="lamp" aria-hidden="true"></span>
+          <span>차량 정차: <b id="stop-text">대기 중</b></span>
+        </div>
+      </fieldset>
+
+      <p class="start-hint" id="start-hint" aria-live="polite"></p>
+      <button type="submit" class="btn btn-primary btn-start" id="btn-start" disabled>검사 시작</button>
+    </form>
+
+    <div class="current-card" id="current-card" hidden></div>
+
+    <p class="isaac-note" id="isaac-note"><b>Isaac Sim 연동</b> — 차량 정차는 Isaac 의 로봇 라이다(레이캐스트)로 확인합니다.
+      <b>검사 시작</b>을 누르면 Isaac Sim 화면에서 Stretch 가 열린 문으로 좌석의 생수를 찾아 집고 Lynx 바구니에 넣습니다.</p>
+  </section>
+
+  <!-- 오른쪽: 진행 상황 -->
+  <section class="panel progress-panel" aria-labelledby="progress-title">
+    <div class="progress-head">
+      <h2 id="progress-title" class="panel-title">진행 상황</h2>
+      <div class="progress-meta" id="progress-meta">대기 중인 검문이 없습니다</div>
+    </div>
+
+    <div class="robots">
+      <article class="robot" id="robot1">
+        <div class="robot-id">1</div>
+        <div class="robot-body">
+          <h3>Stretch <small>탐색·집기</small></h3>
+          <p class="robot-state">대기</p>
+          <p class="robot-zone">대기 위치</p>
+        </div>
+      </article>
+      <article class="robot" id="robot2">
+        <div class="robot-id">2</div>
+        <div class="robot-body">
+          <h3>Lynx <small>바구니 회수</small></h3>
+          <p class="robot-state">대기</p>
+          <p class="robot-zone">대기 위치</p>
+        </div>
+      </article>
+      <div class="tally" id="tally">
+        <div><b id="t-done">0</b><span id="t-total">/4 좌석</span></div>
+        <div class="t-fail"><b id="t-fail">0</b><span>회수 실패</span></div>
+        <div><b id="t-ret">0</b><span>바구니 회수</span></div>
+      </div>
+    </div>
+
+    <div class="plan-wrap">
+      <div class="plan" id="plan" role="list" aria-label="실내 좌석"></div>
+      <ul class="legend" aria-label="구간 표시 설명">
+        <li><i class="lg"></i>대기</li>
+        <li><i class="lg lg-active"></i>탐색 중</li>
+        <li><i class="lg lg-ok"></i>탐색 완료</li>
+        <li><i class="lg lg-skip"></i>미검사</li>
+        <li><i class="lg rmark-1" style="border-radius:50%"></i>Stretch</li>
+        <li><i class="lg rmark-2" style="border-radius:50%"></i>Lynx</li>
+      </ul>
+    </div>
+
+    <ol class="eventlog" id="eventlog" aria-label="최근 이벤트" aria-live="polite"></ol>
+  </section>
+</main>
+
+<!-- 위험 알림 모달 -->
+<div class="alarm" id="alarm" role="alertdialog" aria-modal="true" aria-labelledby="alarm-title" hidden>
+  <div class="alarm-inner">
+    <p class="alarm-kind" id="alarm-kind">위험 감지</p>
+    <h2 id="alarm-title" class="alarm-title"></h2>
+    <p class="alarm-msg" id="alarm-msg"></p>
+    <p class="alarm-time" id="alarm-time"></p>
+    <button class="btn btn-alarm" id="alarm-ack">확인</button>
+    <p class="alarm-more" id="alarm-more"></p>
+  </div>
+</div>
+
+<!-- 결과 팝업 -->
+<div class="sheet" id="result" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+  <div class="sheet-inner">
+    <button class="sheet-close" id="result-close" aria-label="결과 닫기">닫기</button>
+    <div id="result-body"></div>
+  </div>
+</div>
+
+
+<script src="js/zones.js"></script>
+<script src="js/api.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

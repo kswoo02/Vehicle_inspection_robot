@@ -55,6 +55,31 @@ def _lidar_in_box(P, T_wc, box, shape, shrink=0.10):
     return P[m]
 
 
+def _upright_k(T_wc):
+    """영상을 바로 세우는 90° 회전 횟수 (np.rot90 의 k, 반시계 +). 월드 위쪽이 영상에서 가리키는 방향으로 정한다.
+    머리 카메라가 옆으로 누워 달려 있음 (16회차: 누운 영상에서 6 m 앞 차를 못 찾음, 돌리면 sedan 0.93)."""
+    up = _vm_np.asarray(T_wc)[:3, :3].T @ _vm_np.array([0.0, 0.0, 1.0])   # 카메라(광학) 좌표의 월드 위쪽: x 오른쪽, y 아래
+    a = _vm_math.degrees(_vm_math.atan2(up[0], -up[1]))                  # 0 = 영상 위, +90 = 영상 오른쪽
+    return int(round(a / 90.0)) % 4                                     # 오른쪽이 위면 반시계 90 (k=1)
+
+
+def _unrotate_box(box, k, H, W):
+    """np.rot90(원본, k) 영상의 박스 -> 원본 영상 박스."""
+    x1, y1, x2, y2 = box
+    pts = []
+    for u, v in ((x1, y1), (x2, y1), (x1, y2), (x2, y2)):
+        if k == 0:
+            pts.append((u, v))
+        elif k == 1:
+            pts.append((W - 1 - v, u))
+        elif k == 2:
+            pts.append((W - 1 - u, H - 1 - v))
+        else:
+            pts.append((v, H - 1 - u))
+    P = _vm_np.array(pts, float)
+    return _vm_np.array([P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max()])
+
+
 async def sense_vehicle(face_xy=None, prev=None, conf=0.35, tag="vehicle"):
     """차 모델을 만든다. face_xy 가 있으면 먼저 그쪽으로 몸을 돌린다 (머리 카메라 고정). 반환 VehicleModel 또는 None."""
     from pc1_simulation.sensors.yolo_client import get_client
@@ -67,7 +92,17 @@ async def sense_vehicle(face_xy=None, prev=None, conf=0.35, tag="vehicle"):
         else:
             log("face_car: 돌 자리가 좁아 돌지 않음 (지금 방향으로 인식)")
     fr = (await capture(("head",)))["head"]
-    r = get_client().detect("vehicle", fr["rgb"], conf=conf, tag="vehicle")
+    k_up = _upright_k(fr["T_wc"])                                      # [수정] 바로 세운 영상으로 YOLO, 박스는 원본 좌표로 되돌림
+    Hh, Wh = fr["rgb"].shape[:2]
+    r = get_client().detect("vehicle", _vm_np.ascontiguousarray(_vm_np.rot90(fr["rgb"], k_up)), conf=conf, tag="vehicle")
+    r["boxes"] = _vm_np.array([_unrotate_box(b, k_up, Hh, Wh) for b in r["boxes"]]) if len(r["boxes"]) else r["boxes"]
+    VA["upright_k"] = k_up
+    hook = AUTO.get("on_yolo")                                        # 녹화/표시용 (ros2_bridge/ros2_record.py)
+    if hook:
+        try:
+            hook("vehicle", _vm_np.ascontiguousarray(_vm_np.rot90(fr["rgb"], k_up)), r, k_up)
+        except Exception:
+            pass
     shape = fr["rgb"].shape[:2]
     lid = AUTO["lidar_rig"].scan_world()
     if len(lid):
@@ -101,7 +136,11 @@ async def sense_vehicle(face_xy=None, prev=None, conf=0.35, tag="vehicle"):
                                 **{"door_%d" % i: d for i, d in enumerate(door_seeds)})
     except Exception as _e:
         log("vehicle inputs 저장 실패", err=repr(_e))
-    model, why = V.build(car_seed, door_seeds, lid, ground=AUTO.get("ground_z", 0.0), prev=prev, viewer_xy=(bx, by))
+    ax = None
+    if prev is None:                                                   # 처음 인식: 도로 방향(연석 직선)으로 차 방향 후보 고르기
+        ax = V.road_axis(lid, ground=AUTO.get("ground_z", 0.0), viewer_xy=(bx, by))
+        VA["road_axis_deg"] = None if ax is None else round(_vm_math.degrees(ax), 1)
+    model, why = V.build(car_seed, door_seeds, lid, ground=AUTO.get("ground_z", 0.0), prev=prev, viewer_xy=(bx, by), axis_prior=ax)
     VA["last_yolo"] = r["log"]
     if model is None:
         log("vehicle model 실패", why=why, yolo=r["log"], seed=len(car_seed), doors=len(door_seeds))
@@ -299,6 +338,7 @@ async def approach_car_point(model, goal_c, yaw_c, tag, max_rounds=4, seg_len=1.
         nose = nose_now()
         nose = [nose] if nose and isinstance(nose[0], (int, float)) else list(nose or [])
         fp = M.robot_footprint(K["r_base"], nose=[(n[0], n[1], n[2]) for n in nose], yaw=yaw_c)
+        await scan_update()                                            # 새 스캔을 지도에 (멀리서 다가갈 때 앞쪽이 보이게)
         # [수정] 출발점 여유가 정지선 + 2 cm 보다 작으면 먼저 빠져나오기 (격자 경로 nav() 와 같은 복구 동작)
         if footprint_clear(AUTO["grid"], (x, y, th), K["r_base"], nose=nose_now()) < PRM["stop_clear"] + 0.02 and escape_start():
             await sim_wait(lambda: AUTO.get("escape") is None, timeout=5.0)
@@ -405,6 +445,125 @@ async def approach_car_point(model, goal_c, yaw_c, tag, max_rounds=4, seg_len=1.
             if err < 0.10:
                 return True, model, goal_c
     return False, model, goal_c
+
+
+async def yolo_approach_car(stop_dist=2.0, period=0.4, max_time=150.0, step_max=1.5, conf=0.35, tag="yolo_approach"):
+    """1단계: 머리 카메라 차량 YOLO 박스를 계속 보면서 차 쪽으로 (시각 접근). 멈추지 않고 이동 중 목표를 갱신한다.
+    방향 = 박스 안에 투영되는 라이다 점의 중앙 방향, 거리 = 그 점들 중 가까운 쪽(차 표면). 차 표면 stop_dist 에서 멈춤.
+    박스를 놓치면 멈추고 회전 안전 규칙대로 돌며 다시 찾는다. 반환 성공."""
+    import omni.kit.app
+    from pc1_simulation.sensors.yolo_client import get_client
+    app = omni.kit.app.get_app()
+    head = AUTO["cams"]["head"]
+    head["rp"].hydra_texture.set_updates_enabled(True)               # 이동 중 계속 렌더
+    D, lost, ok = None, 0, False
+    t_end = AUTO["t"] + max_time
+    g = AUTO.get("ground_z", 0.0)
+    try:
+        while AUTO["t"] < t_end:
+            for _ in range(2):
+                await app.next_update_async()
+            rgb = _vm_np.asarray(head["annot"]["rgb"].get_data())
+            if rgb.size == 0:
+                continue
+            rgb = rgb[..., :3]
+            T_wc = cam_pose("head")
+            k = _upright_k(T_wc)
+            Hh, Wh = rgb.shape[:2]
+            up = _vm_np.ascontiguousarray(_vm_np.rot90(rgb, k))
+            r = get_client().detect("vehicle", up, conf=conf, tag="vehicle")
+            hook = AUTO.get("on_yolo")
+            if hook:
+                try:
+                    hook("vehicle", up, dict(r, boxes=_vm_np.array([_unrotate_box(b, k, Hh, Wh) for b in r["boxes"]])
+                                             if len(r["boxes"]) else r["boxes"]), k)
+                except Exception:
+                    pass
+            cars = [(c, s, _unrotate_box(b, k, Hh, Wh)) for c, s, b in zip(r["cls_names"], r["conf"], r["boxes"])
+                    if c in ("sedan", "k511a1")]
+            x, y, th = base_pose2d()
+            if not cars:
+                lost += 1
+                if D is not None and D["status"] == "run":
+                    D["path"] = [_vm_np.array([x, y]), _vm_np.array([x, y])]   # 놓침: 그 자리에 멈춤
+                if lost >= 3:
+                    if D is not None:
+                        D["status"] = "done"
+                        D = None
+                    nxt = th + _vm_math.radians(45.0)
+                    if _turn_free(_vm_np.array([x, y]), yaw_to=nxt):
+                        await straight(_vm_np.array([x, y]), nxt, 0.05, tag="%s_search" % tag)
+                    lost = 0
+                continue
+            lost = 0
+            c, sc, box = max(cars, key=lambda q: q[1])
+            lid = lidar_scan()
+            P = _lidar_in_box(lid, T_wc, box, (Hh, Wh)) if len(lid) else _vm_np.zeros((0, 3))
+            P = P[(P[:, 2] > g + 0.2) & (P[:, 2] < g + 1.5)] if len(P) else P
+            if len(P) < 10:
+                continue
+            d = _vm_np.hypot(P[:, 0] - x, P[:, 1] - y)
+            dist = float(_vm_np.percentile(d, 5))                         # 차 표면까지
+            cen = _vm_np.median(P[:, :2], axis=0)
+            dirv = cen - _vm_np.array([x, y])
+            dirv /= max(float(_vm_np.linalg.norm(dirv)), 1e-6)
+            yaw = _vm_math.atan2(dirv[1], dirv[0])                        # 차를 바라봄 (카메라에 계속 보이게)
+            VA["yolo_approach"] = dict(conf=round(float(sc), 2), dist=round(dist, 2), yaw_deg=round(_vm_math.degrees(yaw), 1))
+            log("YOLO 접근", conf=round(float(sc), 2), dist=round(dist, 2), yaw_deg=round(_vm_math.degrees(yaw), 1))
+            if dist <= stop_dist + 0.05:
+                ok = True
+                break
+            tgt = _vm_np.array([x, y]) + dirv * min(step_max, dist - stop_dist)
+            if D is None or D["status"] != "run":
+                D = nav_start([_vm_np.array([x, y]), tgt], yaw, tag=tag, face_path=False)
+            else:
+                D["path"] = [_vm_np.array([x, y]), tgt]                  # 멈추지 않고 목표만 갱신
+                D["yaw"] = yaw
+            await sim_sleep(period)
+            if D is not None and D["status"] in ("blocked", "tilt"):
+                log("%s: 막힘 -> 여기서 2단계(민코프스키)로" % tag)
+                ok = True
+                break
+    finally:
+        if D is not None and D["status"] == "run":
+            D["status"] = "done"
+        if not AUTO.get("cam_stream"):
+            head["rp"].hydra_texture.set_updates_enabled(False)
+    return ok
+
+
+async def approach_car_from_far(standoff=1.6, tag="approach_car", step_deg=45.0):
+    """멀리서: 머리 카메라 차량 YOLO 로 차를 찾고(안 보이면 회전 안전 규칙대로 45° 씩 돌며), 차의 가까운 옆면에서 standoff 떨어진
+    대기 자리(로봇이 오는 쪽 끝)까지 민코프스키 접근. 반환 VehicleModel 또는 None."""
+    # [수정] 1단계: 차량 YOLO 박스를 보면서 차 표면 2 m 까지 (시각 접근). 2단계: 아래 민코프스키 오프셋 (사용자 설계)
+    if PRM.get("yolo_approach", True):
+        await yolo_approach_car(tag="%s_yolo" % tag)
+    model = None
+    for k in range(int(360 / step_deg) + 1):
+        model = await sense_vehicle(face_xy=None, tag="%s_search%d" % (tag, k))
+        if model is not None:
+            break
+        x, y, th = base_pose2d()
+        nxt = th + _vm_math.radians(step_deg)
+        if _turn_free(_vm_np.array([x, y]), yaw_to=nxt):
+            await straight(_vm_np.array([x, y]), nxt, 0.05, tag="%s_search_turn" % tag)
+        else:
+            log("%s: 돌 자리가 없어 찾기 중단" % tag)
+            break
+    if model is None:
+        log("%s: 차량 YOLO 로 차를 찾지 못함" % tag)
+        return None
+    x, y, th = base_pose2d()
+    rc = model.frame.to_car([[x, y]])[0]
+    s = 1.0 if rc[1] > 0 else -1.0
+    gx = float(_vm_np.clip(rc[0], -model.length / 2 + 0.6, model.length / 2 - 0.6))
+    goal_c = _vm_np.array([gx, s * (model.width / 2 + standoff)])
+    yaw_c = _vm_math.atan2(-s, 0.0)                                   # 차 옆면을 바라봄
+    log("%s: 차 찾음 -> 대기 자리로" % tag, dist=round(float(_vm_np.linalg.norm(rc - goal_c)), 2),
+        goal_car=_vm_np.round(goal_c, 2).tolist())
+    ok, model, _ = await approach_car_point(model, goal_c, yaw_c, tag, max_rounds=8, seg_len=2.0)
+    log("%s: 대기 자리 도착" % tag if ok else "%s: 대기 자리 접근 실패" % tag)
+    return model if ok else None
 
 
 async def approach_door(model, door, tag, max_rounds=4, seg_len=1.2):

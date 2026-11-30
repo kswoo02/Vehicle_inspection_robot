@@ -104,6 +104,54 @@ def test_anchor_stable_under_partial_view():
     assert np.linalg.norm(vm1.frame.to_world([g_car])[0] - vm0.frame.to_world([g_car])[0]) < 0.03
 
 
+def test_bad_close_view_does_not_drift():
+    """가까이서 비스듬히 봐서 문 판이 엉망으로 맞춰지면 (각도·길이 다름) 차 좌표를 옮기지 않는다 (14회차: 매번 0.25 m 씩 밀림)."""
+    yaw = math.radians(95)
+    lidar, doors3 = car_points((2.2, -7.9), yaw, doors=[(0.9, -1, 70, 1.0), (-0.2, -1, 70, 1.0)])
+    viewer = M.VehicleFrame((2.2, -7.9), yaw).to_world([[0.0, -3.0]])[0]
+    vm0, _ = V.build(lidar[:300], doors3, lidar, viewer_xy=viewer)
+    lid2, doors_bad = car_points((2.2, -7.9), yaw, doors=[(0.6, -1, 30, 0.55), (-0.5, -1, 5, 0.5)])   # 잘못 맞춰진 문
+    vm = vm0
+    for _ in range(4):                                              # 여러 번 다시 인식해도 쌓이지 않음
+        vm, why = V.build(np.zeros((0, 3)), doors_bad, lid2, prev=vm, viewer_xy=viewer)
+        assert vm is not None, why
+    assert np.linalg.norm(vm.frame.c - vm0.frame.c) < 0.06, (vm0.summary(), vm.summary())
+
+
+def test_from_behind_uses_road_axis():
+    """차 뒤에서 보면 뒷면 직선이 더 강해 방향을 90° 잘못 고른다 -> 연석 직선(도로 방향)으로 후보를 고른다."""
+    yaw = math.radians(95)
+    F = M.VehicleFrame((2.2, -7.9), yaw)
+    lidar, doors3 = car_points((2.2, -7.9), yaw, doors=[(0.9, -1, 70, 1.0), (0.9, 1, 70, 1.0)])
+    Q = F.to_car(lidar[:, :2])
+    rear = lidar[Q[:, 0] < -0.8]                                    # 뒤쪽만 보임
+    back = np.c_[F.to_world(np.c_[np.full(1500, -2.4), rng.uniform(-0.93, 0.93, 1500)]), rng.uniform(0.3, 1.2, 1500)]   # 강한 뒷면
+    t = np.linspace(-15, 10, 1500)
+    curb = np.vstack([np.c_[F.to_world(np.c_[t, np.full(t.size, s)]), np.full(t.size, 0.12)] for s in (-2.9, 3.0)])   # 연석 두 줄
+    lid = np.vstack([rear, back, curb])
+    viewer = F.to_world([[-6.0, 0.5]])[0]
+    ax = V.road_axis(lid, viewer_xy=viewer, r_max=20)
+    assert ax is not None and min(abs(ax - yaw % math.pi), math.pi - abs(ax - yaw % math.pi)) < math.radians(3)
+    vm, why = V.build(np.vstack([rear, back])[:300], [], lid, viewer_xy=viewer, axis_prior=ax)
+    assert vm is not None, why
+    d = (vm.frame.yaw - yaw) % math.pi
+    assert min(d, math.pi - d) < math.radians(5), vm.summary()
+
+
+def test_doors_kept_and_added_safely():
+    """엉터리 문(가까이서 본 것)은 무시하고 직전 문 유지, 떨어져서 본 그럴듯한 새 문은 정합 실패여도 추가."""
+    yaw = math.radians(95)
+    viewer = M.VehicleFrame((2.2, -7.9), yaw).to_world([[0.0, -3.0]])[0]
+    l1, d1 = car_points((2.2, -7.9), yaw, doors=[(-0.2, -1, 70, 1.0)])           # 처음: 뒷문 하나만
+    vm0, _ = V.build(l1[:300], d1, l1, viewer_xy=viewer)
+    assert len(vm0.doors) == 1, vm0.summary()
+    l2, d2 = car_points((2.2, -7.9), yaw, doors=[(-0.2, -1, 25, 0.5), (0.9, -1, 70, 1.0)])   # 뒷문은 엉터리, 앞문은 정상
+    vm1, why = V.build(np.zeros((0, 3)), d2, l2, prev=vm0, viewer_xy=viewer)
+    assert vm1 is not None, why
+    angs = sorted(round(d["angle_deg"]) for d in vm1.doors)
+    assert len(vm1.doors) == 2 and all(abs(a - 70) < 8 for a in angs), vm1.summary()
+
+
 def test_track_without_seed():
     lidar, _ = car_points((2.2, -7.9), math.radians(90))
     vm, _ = V.build(lidar[:200], [], lidar)

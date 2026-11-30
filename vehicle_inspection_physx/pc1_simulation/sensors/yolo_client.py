@@ -70,11 +70,10 @@ class YoloClient:
         self.proc = None
 
 
-_CLIENT = None
-
-
 def get_client():
-    global _CLIENT
-    if _CLIENT is None:
-        _CLIENT = YoloClient()
-    return _CLIENT
+    """세션 전역 클라이언트 하나만 (모듈을 다시 불러와도 서버를 새로 띄우지 않음 - 24회차: 서버 10여 개가 GPU 메모리를 채움)."""
+    import builtins
+    c = builtins.__dict__.get("VINSP_YOLO_CLIENT")
+    if c is None:
+        c = builtins.VINSP_YOLO_CLIENT = YoloClient()
+    return c
