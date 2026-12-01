@@ -316,6 +316,35 @@ def lynx_pose():
     return robot2.pose2d()
 
 
+# [수정] 진단 (2026-12-01): 주행이 막혔을 때 여유를 정한 것이 무엇인지 (베이스 / 코 원 i / Lynx) + 가장 가까운 점.
+#        들고 있는 물품·손끝 패드처럼 로봇과 같이 움직이는 점을 장애물로 보는지 확인용. 동작은 바꾸지 않는다.
+def clear_breakdown(pose3, nose=None):
+    grid = AUTO["grid"]
+    K = AUTO["kin"]
+    x, y, th = pose3
+    out = dict(base=round(float(grid.clearance((x, y)) - K["r_base"]), 3),
+               lynx=round(float(lynx_rect_clear((x, y), K["r_base"]) - 0.03), 3), nose=[])
+    B = np.array([x, y])
+    if nose:
+        R_ = rot2(th)
+        for i, (nx, ny, nr, zl, zh) in enumerate([nose] if isinstance(nose[0], (int, float)) else nose):
+            p = B + R_ @ np.array([nx, ny])
+            t, P = grid.tree(zl, zh)
+            if t is None:
+                out["nose"].append(dict(i=i, clear=99.0))
+                continue
+            d, j = t.query(p)
+            q = P[j]
+            ql = rot2(-th) @ (q[:2] - B)                                    # 가장 가까운 점 (로봇 좌표: x 앞, y 왼쪽)
+            out["nose"].append(dict(i=i, disc=[round(nx, 3), round(ny, 3), round(nr, 3), round(zl, 2), round(zh, 2)],
+                                    clear=round(float(d - nr), 3), pt_robot=np.round([ql[0], ql[1], q[2]], 3).tolist()))
+    held = AUTO.get("held")
+    if held:
+        out["held"] = dict(prim=held.get("prim"), n_nose=len(nose) if nose and not isinstance(nose[0], (int, float)) else 1)
+    return out
+# [원본] (없음)
+
+
 def lynx_rect_clear(xy, r=0.0):
     """점(반지름 r 원)에서 Lynx 몸체 사각형(바구니 포함, 공유 자세)까지 거리. 원 근사보다 정확 (회수 위치에서 필요)."""
     G = AUTO["geo"]
@@ -769,6 +798,7 @@ def _drive_step(dt):
         if D["blocked_t"] > 1.5:
             D["status"] = "blocked"
             log("nav blocked", tag=D["tag"], clear=round(clr, 3))
+            log("blocked breakdown", tag=D["tag"], **clear_breakdown((x, y, th), nose))   # [수정] 진단 ([원본] 없음)
         return
     D["stopped"] = False
     if sc * D["vmax"] < PRM["v_creep"]:
@@ -779,6 +809,7 @@ def _drive_step(dt):
             D["status"] = "blocked"
             _actuate(np.zeros(2), 0.0, dt, emergency=True)
             log("nav blocked (creep)", tag=D["tag"], clear=round(clr, 3))
+            log("blocked breakdown", tag=D["tag"], **clear_breakdown((x, y, th), nose))   # [수정] 진단 ([원본] 없음)
             return
     else:
         D["blocked_t"] = max(0.0, D["blocked_t"] - 0.5 * dt)
@@ -808,6 +839,7 @@ def _drive_step(dt):
                 D["status"] = "blocked"
                 _actuate(np.zeros(2), 0.0, dt, emergency=True)
                 log("nav blocked (deadband near obstacle)", tag=D["tag"], clear=round(clr, 3))
+                log("blocked breakdown", tag=D["tag"], **clear_breakdown((x, y, th), nose))   # [수정] 진단 ([원본] 없음)
                 return
     _actuate(vel_out, w_out, dt)
     # [원본] _actuate(vel * sc, w * max(sc, 0.5), dt)

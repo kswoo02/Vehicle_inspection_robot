@@ -1135,7 +1135,10 @@ async def go_other_side(car):
     v = (P - c) @ n
     m = (sgn * (s - end) > -0.8) & (sgn * (s - end) < 0.3) & (v < 0.3) & (v > -3.0)
     width = float(-np.percentile(v[m], 2)) if m.sum() > 20 else 1.9
-    width = float(np.clip(width, 1.5, 2.3))
+    # [수정] 하한 1.5 -> 1.8 m (2026-12-01: 끝 스캔 폭이 1.5 로 나와 반대편 목표가 차 모서리에 붙음 -> around2 막힘 -> B쪽 건너뜀.
+    #        실제 차 폭 1.86 m, 일반 승용차 1.75~1.9 m)
+    width = float(np.clip(width, 1.8, 2.3))
+    # [원본] width = float(np.clip(width, 1.5, 2.3))
     log("car width from end scan", width=round(width, 2), n=int(m.sum()))
     W2 = c + u * (end + sgn * 1.0) - n * (width + 0.6)
     W2 = nearest_free(AUTO["grid"], W2, AUTO["kin"]["r_base"] + PRM["nav_margin"], search=1.0)
