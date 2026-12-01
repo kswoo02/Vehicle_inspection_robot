@@ -1,0 +1,35 @@
+RAW DEPTH INSPECTION
+============================================================
+Encoding: 32FC1
+Shape: (360, 640)
+Dtype: float32
+
+[FULL IMAGE]
+Total: 230400
+Finite: 162329
+NaN: 0
+Inf: 68071
+Zero: 0
+Negative: 0
+Valid 0.1~10m: 144858
+Min: 2.7206685543060303
+Max: 20.696170806884766
+Median: 6.208010673522949
+Mean: 6.930787086486816
+
+[TARGET ROI]
+Total: 441
+Finite: 0
+NaN: 0
+Inf: 441
+Zero: 0
+Negative: 0
+Valid 0.1~10m: 0
+
+[SAMPLE PIXELS]
+Pixel (327, 137): inf
+Pixel (320, 180): inf
+Pixel (320, 250): 5.231623649597168
+Pixel (320, 300): 4.052789688110352
+Pixel (100, 180): 7.9380106925964355
+Pixel (540, 180): inf

@@ -1,0 +1,75 @@
+
+==================================================
+SCAN TYPE: FILTERED
+Frame ID: robot2_lidar_frame
+Total points: 3200
+Range min: 0.05000000074505806
+Range max: 30.0
+Angle min: -180.00
+Angle max: 179.89
+valid: 663
+zero: 0
+nan: 462
+positive_inf: 0
+negative_inf: 0
+below_min: 2075
+above_max: 0
+Minimum valid: 0.565m
+Maximum valid: 28.118m
+Front zero: 0
+Front invalid: 181
+
+Invalid examples:
+below_min: ['180.0deg=-1.0', '-179.9deg=-1.0', '-179.8deg=-1.0', '-179.7deg=-1.0', '-179.6deg=-1.0']
+nan: ['-141.0deg=nan', '-140.9deg=nan', '-140.7deg=nan', '-140.6deg=nan', '-140.5deg=nan']
+==================================================
+
+==================================================
+SCAN TYPE: RAW
+Frame ID: robot2_lidar_frame
+Total points: 3200
+Range min: 0.05000000074505806
+Range max: 30.0
+Angle min: -180.00
+Angle max: 179.89
+valid: 802
+zero: 70
+nan: 0
+positive_inf: 0
+negative_inf: 0
+below_min: 2328
+above_max: 0
+Minimum valid: 0.242m
+Maximum valid: 27.512m
+Front zero: 0
+Front invalid: 182
+
+Invalid examples:
+below_min: ['180.0deg=-1.0', '-179.9deg=-1.0', '-179.8deg=-1.0', '-179.7deg=-1.0', '-179.6deg=-1.0']
+zero: ['-113.7deg=0.0', '-113.6deg=0.0', '-113.5deg=0.0', '-113.4deg=0.0', '-113.2deg=0.0']
+==================================================
+
+==================================================
+SCAN TYPE: FILTERED
+Frame ID: robot2_lidar_frame
+Total points: 3200
+Range min: 0.05000000074505806
+Range max: 30.0
+Angle min: -180.00
+Angle max: 179.89
+valid: 615
+zero: 0
+nan: 462
+positive_inf: 0
+negative_inf: 0
+below_min: 2123
+above_max: 0
+Minimum valid: 0.564m
+Maximum valid: 28.129m
+Front zero: 0
+Front invalid: 346
+
+Invalid examples:
+below_min: ['180.0deg=-1.0', '-179.9deg=-1.0', '-179.8deg=-1.0', '-179.7deg=-1.0', '-179.6deg=-1.0']
+nan: ['-141.0deg=nan', '-140.9deg=nan', '-140.7deg=nan', '-140.6deg=nan', '-140.5deg=nan']
+==================================================

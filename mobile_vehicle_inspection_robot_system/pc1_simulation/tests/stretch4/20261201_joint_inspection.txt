@@ -1,0 +1,493 @@
+============================================================
+STRETCH 4 JOINT INSPECTION
+============================================================
+
+[Articulation Root] /World/stretch/base_footprint
+
+------------------------------------------------------------
+Joint Name: wrist_yaw_joint
+Prim Path: /World/stretch/joints/wrist_yaw_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/wrist_link')]
+Body 1: [Sdf.Path('/World/stretch/wrist_yaw_link')]
+Angular Drive: EXISTS
+Stiffness: 6.981317043304443
+Damping: 0.07504915446043015
+Max Force: 4.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: wrist_pitch_joint
+Prim Path: /World/stretch/joints/wrist_pitch_joint
+Axis: Y
+Body 0: [Sdf.Path('/World/stretch/wrist_yaw_link')]
+Body 1: [Sdf.Path('/World/stretch/wrist_pitch_link')]
+Angular Drive: EXISTS
+Stiffness: 6.981317043304443
+Damping: 0.06108652427792549
+Max Force: 4.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: wrist_roll_joint
+Prim Path: /World/stretch/joints/wrist_roll_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wrist_pitch_link')]
+Body 1: [Sdf.Path('/World/stretch/wrist_roll_link')]
+Angular Drive: EXISTS
+Stiffness: 4.363323211669922
+Damping: 0.02094395086169243
+Max Force: 4.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: gripper_finger_left_joint
+Prim Path: /World/stretch/joints/gripper_finger_left_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/quick_connect_interface_link')]
+Body 1: [Sdf.Path('/World/stretch/gripper_finger_left_link')]
+Angular Drive: EXISTS
+Stiffness: 8.726646423339844
+Damping: 0.3490658402442932
+Max Force: 30.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: gripper_finger_right_joint
+Prim Path: /World/stretch/joints/gripper_finger_right_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/quick_connect_interface_link')]
+Body 1: [Sdf.Path('/World/stretch/gripper_finger_right_link')]
+Angular Drive: EXISTS
+Stiffness: 8.726646423339844
+Damping: 0.3490658402442932
+Max Force: 30.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: wheel_0_joint
+Prim Path: /World/stretch/joints/wheel_0_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/base_link')]
+Body 1: [Sdf.Path('/World/stretch/wheel_0_link')]
+Angular Drive: EXISTS
+Stiffness: 0.0
+Damping: 1.0
+Max Force: 10.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: wheel_1_joint
+Prim Path: /World/stretch/joints/wheel_1_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/base_link')]
+Body 1: [Sdf.Path('/World/stretch/wheel_1_link')]
+Angular Drive: EXISTS
+Stiffness: 0.0
+Damping: 1.0
+Max Force: 10.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: wheel_2_joint
+Prim Path: /World/stretch/joints/wheel_2_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/base_link')]
+Body 1: [Sdf.Path('/World/stretch/wheel_2_link')]
+Angular Drive: EXISTS
+Stiffness: 0.0
+Damping: 1.0
+Max Force: 10.0
+Target Velocity: 0.0
+Drive Type: force
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_0_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_0_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_0')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_1_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_1_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_1')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_2_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_2_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_2')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_3_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_3_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_3')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_4_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_4_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_4')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_5_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_5_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_5')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_6_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_6_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_6')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_0_7_joint
+Prim Path: /World/stretch/joints/roller_v3_0_0_7_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_0_7')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_0_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_0_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_0')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_1_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_1_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_1')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_2_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_2_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_2')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_3_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_3_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_3')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_4_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_4_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_4')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_5_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_5_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_5')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_6_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_6_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_6')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_0_1_7_joint
+Prim Path: /World/stretch/joints/roller_v3_0_1_7_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_0_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_0_1_7')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_0_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_0_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_0')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_1_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_1_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_1')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_2_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_2_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_2')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_3_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_3_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_3')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_4_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_4_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_4')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_5_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_5_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_5')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_6_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_6_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_6')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_0_7_joint
+Prim Path: /World/stretch/joints/roller_v3_1_0_7_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_0_7')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_0_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_0_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_0')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_1_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_1_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_1')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_2_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_2_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_2')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_3_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_3_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_3')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_4_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_4_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_4')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_5_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_5_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_5')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_6_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_6_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_6')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_1_1_7_joint
+Prim Path: /World/stretch/joints/roller_v3_1_1_7_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_1_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_1_1_7')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_0_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_0_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_0')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_1_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_1_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_1')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_2_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_2_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_2')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_3_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_3_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_3')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_4_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_4_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_4')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_5_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_5_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_5')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_6_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_6_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_6')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_0_7_joint
+Prim Path: /World/stretch/joints/roller_v3_2_0_7_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_0_7')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_0_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_0_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_0')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_1_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_1_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_1')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_2_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_2_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_2')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_3_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_3_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_3')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_4_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_4_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_4')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_5_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_5_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_5')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_6_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_6_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_6')]
+Angular Drive: NONE
+
+------------------------------------------------------------
+Joint Name: roller_v3_2_1_7_joint
+Prim Path: /World/stretch/joints/roller_v3_2_1_7_joint
+Axis: X
+Body 0: [Sdf.Path('/World/stretch/wheel_2_link')]
+Body 1: [Sdf.Path('/World/stretch/PassiveRollersV3/roller_v3_2_1_7')]
+Angular Drive: NONE

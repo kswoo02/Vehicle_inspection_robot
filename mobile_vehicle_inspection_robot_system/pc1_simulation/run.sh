@@ -2,7 +2,7 @@
 set -eo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
-export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-116}"
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-115}"
 export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
 ISAAC_SIM="${ISAAC_SIM:-$HOME/isaacsim}"
 ROS_SETUP="${ROS_SETUP:-/opt/ros/jazzy/setup.bash}"

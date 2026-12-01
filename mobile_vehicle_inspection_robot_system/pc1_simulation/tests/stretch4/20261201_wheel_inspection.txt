@@ -1,0 +1,47 @@
+[Articulation Root] /World/stretch/base_footprint
+
+------------------------------------------------------------
+Joint Name: wrist_yaw_joint
+Prim Path: /World/stretch/joints/wrist_yaw_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/wrist_link')]
+Body 1: [Sdf.Path('/World/stretch/wrist_yaw_link')]
+Angular Drive: EXISTS
+Stiffness: 6.981317043304443
+Damping: 0.07504915446043015
+--
+Joint Name: wheel_0_joint
+Prim Path: /World/stretch/joints/wheel_0_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/base_link')]
+Body 1: [Sdf.Path('/World/stretch/wheel_0_link')]
+Angular Drive: EXISTS
+Stiffness: 0.0
+Damping: 1.0
+Max Force: 10.0
+Target Velocity: 0.0
+Drive Type: force
+--
+Joint Name: wheel_1_joint
+Prim Path: /World/stretch/joints/wheel_1_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/base_link')]
+Body 1: [Sdf.Path('/World/stretch/wheel_1_link')]
+Angular Drive: EXISTS
+Stiffness: 0.0
+Damping: 1.0
+Max Force: 10.0
+Target Velocity: 0.0
+Drive Type: force
+--
+Joint Name: wheel_2_joint
+Prim Path: /World/stretch/joints/wheel_2_joint
+Axis: Z
+Body 0: [Sdf.Path('/World/stretch/base_link')]
+Body 1: [Sdf.Path('/World/stretch/wheel_2_link')]
+Angular Drive: EXISTS
+Stiffness: 0.0
+Damping: 1.0
+Max Force: 10.0
+Target Velocity: 0.0
+Drive Type: force

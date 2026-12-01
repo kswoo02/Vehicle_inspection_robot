@@ -1,0 +1,128 @@
+CAMERA GRAPH DETAIL INSPECTION
+============================================================
+Graph: /World/lynx/ROS2_Camera_Graph
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph
+Type: OmniGraph
+Active: True
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/OnPlaybackTick
+Type: OmniGraphNode
+Active: True
+node:type: omni.graph.action.OnPlaybackTick
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/CameraInfoPublish
+Type: OmniGraphNode
+Active: True
+inputs:context: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/Context.outputs:context')]
+inputs:enabled: None
+inputs:execIn: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RenderProduct.outputs:execOut')]
+inputs:frameId: robot2_camera_optical_frame
+inputs:frameIdRight: None
+inputs:frameSkipCount: None
+inputs:nodeNamespace: robot2/camera
+inputs:qosProfile: None
+inputs:queueSize: None
+inputs:renderProductPath: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RenderProduct.outputs:renderProductPath')]
+inputs:renderProductPathRight: None
+inputs:resetSimulationTimeOnStop: True
+inputs:topicName: camera_info
+inputs:topicNameRight: None
+inputs:useSystemTime: None
+node:type: isaacsim.ros2.bridge.ROS2CameraInfoHelper
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/RenderProduct
+Type: OmniGraphNode
+Active: True
+inputs:enabled: None
+inputs:execIn: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RunOnce.outputs:step')]
+inputs:height: 360
+inputs:width: 640
+node:type: isaacsim.core.nodes.IsaacCreateRenderProduct
+Relationship: inputs:cameraPrim
+  Target: /World/lynx/front_camera_link/rgbd_camera, Valid: True
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/RunOnce
+Type: OmniGraphNode
+Active: True
+inputs:execIn: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/OnPlaybackTick.outputs:tick')]
+node:type: isaacsim.core.nodes.OgnIsaacRunOneSimulationFrame
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/Context
+Type: OmniGraphNode
+Active: True
+inputs:domain_id: None
+inputs:useDomainIDEnvVar: None
+node:type: isaacsim.ros2.bridge.ROS2Context
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/RGBPublish
+Type: OmniGraphNode
+Active: True
+inputs:context: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/Context.outputs:context')]
+inputs:enabled: None
+inputs:enableSemanticLabels: None
+inputs:execIn: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RenderProduct.outputs:execOut')]
+inputs:frameId: robot2_camera_optical_frame
+inputs:frameSkipCount: None
+inputs:nodeNamespace: robot2/camera
+inputs:qosProfile: None
+inputs:queueSize: None
+inputs:renderProductPath: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RenderProduct.outputs:renderProductPath')]
+inputs:resetSimulationTimeOnStop: True
+inputs:semanticLabelsTopicName: None
+inputs:stereoOffset: None
+inputs:topicName: rgb
+inputs:type: rgb
+inputs:useSystemTime: None
+inputs:viewport: None
+node:type: isaacsim.ros2.bridge.ROS2CameraHelper
+
+--------------------------------------------------
+Prim: /World/lynx/ROS2_Camera_Graph/DepthPublish
+Type: OmniGraphNode
+Active: True
+inputs:context: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/Context.outputs:context')]
+inputs:enabled: None
+inputs:enableSemanticLabels: None
+inputs:execIn: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RenderProduct.outputs:execOut')]
+inputs:frameId: robot2_camera_optical_frame
+inputs:frameSkipCount: None
+inputs:nodeNamespace: robot2/camera
+inputs:qosProfile: None
+inputs:queueSize: None
+inputs:renderProductPath: None
+  Connections: [Sdf.Path('/World/lynx/ROS2_Camera_Graph/RenderProduct.outputs:renderProductPath')]
+inputs:resetSimulationTimeOnStop: True
+inputs:semanticLabelsTopicName: None
+inputs:stereoOffset: None
+inputs:topicName: depth
+inputs:type: depth
+inputs:useSystemTime: None
+inputs:viewport: None
+node:type: isaacsim.ros2.bridge.ROS2CameraHelper
+
+[AVAILABLE CAMERAS]
+/World/lynx/front_camera_link/_
+/World/lynx/front_camera_link/rgbd_camera
+/World/korean_checkpoint_short/Cameras/TopView
+/OmniverseKit_Persp
+/OmniverseKit_Front
+/OmniverseKit_Top
+/OmniverseKit_Right

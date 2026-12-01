@@ -1,0 +1,19 @@
+
+=== YOLO CENTER TEST ===
+09:42:50 | Frame=1 | Confidence=0.767 | Center=(337.2, 179.9) | ErrorX=+17.2px | Normalized=+0.054 | Direction=RIGHT | Inference=1138.7ms
+09:42:51 | Frame=32 | Confidence=0.745 | Center=(335.9, 179.8) | ErrorX=+15.9px | Normalized=+0.050 | Direction=CENTER | Inference=28.2ms
+09:42:52 | Frame=64 | Confidence=0.724 | Center=(336.5, 179.9) | ErrorX=+16.5px | Normalized=+0.052 | Direction=RIGHT | Inference=28.4ms
+09:42:53 | Frame=95 | Confidence=0.742 | Center=(336.5, 179.9) | ErrorX=+16.5px | Normalized=+0.052 | Direction=RIGHT | Inference=30.1ms
+09:42:54 | Frame=127 | Confidence=0.772 | Center=(337.0, 179.9) | ErrorX=+17.0px | Normalized=+0.053 | Direction=RIGHT | Inference=30.5ms
+09:42:55 | Frame=158 | Confidence=0.741 | Center=(336.5, 179.9) | ErrorX=+16.5px | Normalized=+0.051 | Direction=RIGHT | Inference=31.6ms
+09:42:56 | Frame=190 | Confidence=0.756 | Center=(336.3, 179.9) | ErrorX=+16.3px | Normalized=+0.051 | Direction=RIGHT | Inference=26.9ms
+09:42:57 | Frame=221 | Confidence=0.741 | Center=(336.8, 179.9) | ErrorX=+16.8px | Normalized=+0.052 | Direction=RIGHT | Inference=31.8ms
+09:42:58 | Frame=252 | Confidence=0.782 | Center=(337.5, 179.9) | ErrorX=+17.5px | Normalized=+0.055 | Direction=RIGHT | Inference=27.2ms
+09:42:59 | Frame=283 | Confidence=0.759 | Center=(337.1, 179.9) | ErrorX=+17.1px | Normalized=+0.053 | Direction=RIGHT | Inference=30.3ms
+09:43:00 | Frame=314 | Confidence=0.766 | Center=(336.4, 179.9) | ErrorX=+16.4px | Normalized=+0.051 | Direction=RIGHT | Inference=27.8ms
+09:43:01 | Frame=345 | Confidence=0.751 | Center=(336.6, 179.9) | ErrorX=+16.6px | Normalized=+0.052 | Direction=RIGHT | Inference=28.7ms
+09:43:02 | Frame=376 | Confidence=0.775 | Center=(333.2, 180.0) | ErrorX=+13.2px | Normalized=+0.041 | Direction=CENTER | Inference=30.4ms
+09:43:03 | Frame=407 | Confidence=0.761 | Center=(337.2, 179.9) | ErrorX=+17.2px | Normalized=+0.054 | Direction=RIGHT | Inference=29.6ms
+09:43:04 | Frame=438 | Confidence=0.756 | Center=(336.7, 179.9) | ErrorX=+16.7px | Normalized=+0.052 | Direction=RIGHT | Inference=28.6ms
+09:43:05 | Frame=469 | Confidence=0.742 | Center=(336.4, 179.9) | ErrorX=+16.4px | Normalized=+0.051 | Direction=RIGHT | Inference=32.5ms
+09:43:07 | Frame=501 | Confidence=0.761 | Center=(336.4, 179.9) | ErrorX=+16.4px | Normalized=+0.051 | Direction=RIGHT | Inference=28.2ms

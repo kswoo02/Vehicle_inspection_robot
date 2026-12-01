@@ -1,0 +1,22 @@
+STRETCH 4 WHEEL GEOMETRY
+==================================================
+Up Axis: Z
+Meters Per Unit: 1.0
+
+[Wheel 0]
+Joint: /World/stretch/joints/wheel_0_joint
+Local Position: (0.15068842, 0.087, 0.072000004)
+Local Rotation: (0.35355335, -0.35355335, -0.61237246, 0.61237246)
+Axis in Base Frame: (-0.8660253, -0.5000001, 5.9604645e-8)
+
+[Wheel 1]
+Joint: /World/stretch/joints/wheel_1_joint
+Local Position: (-0.15068842, 0.087, 0.072000004)
+Local Rotation: (0.35355335, -0.35355335, 0.61237246, -0.61237246)
+Axis in Base Frame: (0.8660253, -0.5000001, 5.9604645e-8)
+
+[Wheel 2]
+Joint: /World/stretch/joints/wheel_2_joint
+Local Position: (0, -0.174, 0.072000004)
+Local Rotation: (0.70710677, -0.70710677, 0, 0)
+Axis in Base Frame: (0, 1, 0)

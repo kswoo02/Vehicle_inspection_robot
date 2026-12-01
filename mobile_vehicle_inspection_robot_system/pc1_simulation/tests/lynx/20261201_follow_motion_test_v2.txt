@@ -1,0 +1,60 @@
+
+=== FOLLOW MOTION TEST V1 ===
+11:52:51 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:52 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:53 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:54 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:55 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:56 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:57 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:58 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:52:59 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:00 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:01 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:02 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:03 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:04 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:05 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:06 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:07 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:08 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+
+=== FOLLOW MOTION TEST V1 ===
+11:53:18 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:19 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:20 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:21 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:22 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:53:23 | State=HOLD | Elapsed=0.18s | Linear=0.000 | Angular=0.000
+11:53:24 | State=TEST_FINISHED | Elapsed=1.23s | Linear=0.000 | Angular=0.000
+11:53:25 | State=TEST_FINISHED | Elapsed=2.28s | Linear=0.000 | Angular=0.000
+11:53:26 | State=TEST_FINISHED | Elapsed=3.28s | Linear=0.000 | Angular=0.000
+11:53:27 | State=TEST_FINISHED | Elapsed=4.33s | Linear=0.000 | Angular=0.000
+11:53:28 | State=TEST_FINISHED | Elapsed=5.33s | Linear=0.000 | Angular=0.000
+11:53:29 | State=TEST_FINISHED | Elapsed=6.38s | Linear=0.000 | Angular=0.000
+11:53:30 | State=TEST_FINISHED | Elapsed=7.43s | Linear=0.000 | Angular=0.000
+11:53:31 | State=TEST_FINISHED | Elapsed=8.48s | Linear=0.000 | Angular=0.000
+11:53:32 | State=TEST_FINISHED | Elapsed=9.48s | Linear=0.000 | Angular=0.000
+11:53:33 | State=TEST_FINISHED | Elapsed=10.53s | Linear=0.000 | Angular=0.000
+11:53:34 | State=TEST_FINISHED | Elapsed=11.58s | Linear=0.000 | Angular=0.000
+11:53:35 | State=TEST_FINISHED | Elapsed=12.63s | Linear=0.000 | Angular=0.000
+11:53:36 | State=TEST_FINISHED | Elapsed=13.63s | Linear=0.000 | Angular=0.000
+11:53:37 | State=TEST_FINISHED | Elapsed=14.68s | Linear=0.000 | Angular=0.000
+11:53:38 | State=TEST_FINISHED | Elapsed=15.73s | Linear=0.000 | Angular=0.000
+11:53:39 | State=TEST_FINISHED | Elapsed=16.73s | Linear=0.000 | Angular=0.000
+
+=== FOLLOW MOTION TEST V1 ===
+11:54:55 | State=WAITING_COMMAND | Elapsed=0.00s | Linear=0.000 | Angular=0.000
+11:54:56 | State=ALIGN | Elapsed=0.94s | Linear=0.000 | Angular=0.053
+11:54:57 | State=ALIGN | Elapsed=1.94s | Linear=0.000 | Angular=0.050
+11:54:58 | State=ALIGN | Elapsed=2.99s | Linear=0.000 | Angular=0.051
+11:54:59 | State=ALIGN | Elapsed=3.99s | Linear=0.000 | Angular=0.050
+11:55:00 | State=ALIGN | Elapsed=4.99s | Linear=0.000 | Angular=0.050
+11:55:02 | State=ALIGN | Elapsed=6.04s | Linear=0.000 | Angular=0.049
+11:55:03 | State=HOLD | Elapsed=7.09s | Linear=0.000 | Angular=0.000
+11:55:04 | State=ALIGN | Elapsed=8.09s | Linear=0.000 | Angular=0.048
+11:55:05 | State=ALIGN | Elapsed=9.14s | Linear=0.000 | Angular=0.049
+11:55:06 | State=ALIGN | Elapsed=10.14s | Linear=0.000 | Angular=0.049
+11:55:07 | State=ALIGN | Elapsed=11.19s | Linear=0.000 | Angular=0.047
+11:55:08 | State=ALIGN | Elapsed=12.24s | Linear=0.000 | Angular=0.046
+11:55:09 | State=ALIGN | Elapsed=13.29s | Linear=0.000 | Angular=0.046

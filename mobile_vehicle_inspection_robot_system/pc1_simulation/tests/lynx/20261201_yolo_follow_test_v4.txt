@@ -1,0 +1,525 @@
+
+=== YOLO RGB-D FOLLOW TEST V4 - DRY RUN ===
+10:58:25 | State=RGB_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:26 | Frame=1 | Confidence=0.940 | Center=(329.0, 136.7) | ErrorX=+9.0px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=33.3ms | State=STALE_RESULT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:26 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:27 | Frame=28 | Confidence=0.935 | Center=(329.4, 136.7) | ErrorX=+9.4px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:28 | Frame=56 | Confidence=0.935 | Center=(329.3, 136.6) | ErrorX=+9.3px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:28 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:29 | Frame=83 | Confidence=0.941 | Center=(329.1, 136.6) | ErrorX=+9.1px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:30 | Frame=111 | Confidence=0.941 | Center=(329.3, 136.7) | ErrorX=+9.3px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:31 | Frame=139 | Confidence=0.940 | Center=(329.5, 136.7) | ErrorX=+9.5px | Normalized=+0.030 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:32 | Frame=167 | Confidence=0.939 | Center=(329.2, 136.7) | ErrorX=+9.2px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:33 | Frame=194 | Confidence=0.940 | Center=(329.4, 136.7) | ErrorX=+9.4px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:34 | Frame=222 | Confidence=0.938 | Center=(329.1, 136.8) | ErrorX=+9.1px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:35 | Frame=250 | Confidence=0.941 | Center=(329.2, 136.8) | ErrorX=+9.2px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:36 | Frame=278 | Confidence=0.940 | Center=(329.1, 136.8) | ErrorX=+9.1px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:37 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:37 | Frame=306 | Confidence=0.942 | Center=(329.1, 136.7) | ErrorX=+9.1px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:38 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:38 | Frame=333 | Confidence=0.942 | Center=(329.2, 136.7) | ErrorX=+9.2px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:39 | Frame=361 | Confidence=0.942 | Center=(329.1, 136.8) | ErrorX=+9.1px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:40 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:58:40 | Frame=388 | Confidence=0.940 | Center=(329.1, 136.7) | ErrorX=+9.1px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:41 | Frame=415 | Confidence=0.941 | Center=(329.1, 136.6) | ErrorX=+9.1px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:58:42 | Frame=443 | Confidence=0.940 | Center=(329.4, 136.7) | ErrorX=+9.4px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+
+=== YOLO RGB-D FOLLOW TEST V4 - DRY RUN ===
+10:59:25 | State=RGB_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:26 | Frame=1 | Confidence=0.940 | Center=(329.4, 136.7) | ErrorX=+9.4px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=STALE_RESULT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:26 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:27 | Frame=29 | Confidence=0.937 | Center=(329.3, 136.7) | ErrorX=+9.3px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:27 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:28 | Frame=57 | Confidence=0.940 | Center=(329.3, 136.7) | ErrorX=+9.3px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:29 | Frame=84 | Confidence=0.943 | Center=(328.9, 136.2) | ErrorX=+8.9px | Normalized=+0.028 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:29 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:30 | Frame=111 | Confidence=0.941 | Center=(329.3, 136.7) | ErrorX=+9.3px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:31 | Frame=138 | Confidence=0.941 | Center=(329.1, 136.8) | ErrorX=+9.1px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:32 | Frame=165 | Confidence=0.940 | Center=(329.5, 136.6) | ErrorX=+9.5px | Normalized=+0.030 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:33 | Frame=192 | Confidence=0.941 | Center=(329.2, 136.6) | ErrorX=+9.2px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:34 | Frame=220 | Confidence=0.939 | Center=(329.4, 136.8) | ErrorX=+9.4px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:35 | Frame=247 | Confidence=0.938 | Center=(329.4, 136.7) | ErrorX=+9.4px | Normalized=+0.029 | Depth=5.289 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+10:59:36 | Frame=274 | Confidence=0.940 | Center=(253.5, 136.4) | ErrorX=-66.5px | Normalized=-0.208 | Depth=5.295 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.104 | Motion=False
+10:59:37 | Frame=284 | Confidence=0.957 | Center=(48.2, 136.4) | ErrorX=-271.8px | Normalized=-0.849 | Depth=5.251 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:37 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:38 | Frame=300 | Confidence=0.949 | Center=(48.0, 136.9) | ErrorX=-272.0px | Normalized=-0.850 | Depth=5.238 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:39 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:39 | Frame=311 | Confidence=0.952 | Center=(46.2, 137.3) | ErrorX=-273.8px | Normalized=-0.856 | Depth=5.248 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:41 | Frame=326 | Confidence=0.955 | Center=(48.1, 137.6) | ErrorX=-271.9px | Normalized=-0.850 | Depth=5.247 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:41 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:42 | Frame=342 | Confidence=0.943 | Center=(109.0, 137.2) | ErrorX=-211.0px | Normalized=-0.659 | Depth=5.241 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:43 | Frame=356 | Confidence=0.930 | Center=(104.0, 137.5) | ErrorX=-216.0px | Normalized=-0.675 | Depth=5.112 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:44 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:44 | Frame=369 | Confidence=0.934 | Center=(106.3, 137.7) | ErrorX=-213.7px | Normalized=-0.668 | Depth=5.116 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:45 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:45 | Frame=377 | Confidence=0.942 | Center=(102.9, 137.6) | ErrorX=-217.1px | Normalized=-0.679 | Depth=5.117 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:46 | Frame=391 | Confidence=0.934 | Center=(104.6, 137.7) | ErrorX=-215.4px | Normalized=-0.673 | Depth=5.116 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:46 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:47 | Frame=406 | Confidence=0.935 | Center=(104.7, 137.7) | ErrorX=-215.3px | Normalized=-0.673 | Depth=5.117 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:48 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:48 | Frame=419 | Confidence=0.933 | Center=(104.5, 137.8) | ErrorX=-215.5px | Normalized=-0.674 | Depth=5.117 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:49 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:49 | Frame=431 | Confidence=0.943 | Center=(101.6, 137.3) | ErrorX=-218.4px | Normalized=-0.683 | Depth=5.118 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:50 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:50 | Frame=443 | Confidence=0.932 | Center=(103.5, 137.6) | ErrorX=-216.5px | Normalized=-0.677 | Depth=5.117 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:52 | Frame=460 | Confidence=0.941 | Center=(102.7, 137.7) | ErrorX=-217.3px | Normalized=-0.679 | Depth=5.118 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:52 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:53 | Frame=473 | Confidence=0.939 | Center=(102.8, 137.7) | ErrorX=-217.2px | Normalized=-0.679 | Depth=5.118 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:53 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:54 | Frame=487 | Confidence=0.935 | Center=(104.0, 137.6) | ErrorX=-216.0px | Normalized=-0.675 | Depth=5.117 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:54 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:55 | Frame=501 | Confidence=0.933 | Center=(106.2, 137.6) | ErrorX=-213.8px | Normalized=-0.668 | Depth=5.117 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:56 | Frame=510 | Confidence=0.939 | Center=(103.2, 137.8) | ErrorX=-216.8px | Normalized=-0.678 | Depth=5.118 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:56 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:57 | Frame=521 | Confidence=0.938 | Center=(103.0, 137.7) | ErrorX=-217.0px | Normalized=-0.678 | Depth=5.118 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:57 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:58 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:58 | Frame=533 | Confidence=0.935 | Center=(103.6, 137.7) | ErrorX=-216.4px | Normalized=-0.676 | Depth=5.118 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+10:59:59 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+10:59:59 | Frame=546 | Confidence=0.930 | Center=(105.6, 137.5) | ErrorX=-214.4px | Normalized=-0.670 | Depth=5.118 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:00 | Frame=559 | Confidence=0.935 | Center=(103.5, 137.6) | ErrorX=-216.5px | Normalized=-0.677 | Depth=5.118 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:01 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:01 | Frame=576 | Confidence=0.935 | Center=(103.4, 137.7) | ErrorX=-216.6px | Normalized=-0.677 | Depth=5.118 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:02 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:02 | Frame=591 | Confidence=0.931 | Center=(105.5, 137.8) | ErrorX=-214.5px | Normalized=-0.670 | Depth=5.118 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:03 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:03 | Frame=597 | Confidence=0.940 | Center=(102.6, 137.9) | ErrorX=-217.4px | Normalized=-0.680 | Depth=5.118 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:04 | Frame=611 | Confidence=0.948 | Center=(101.4, 137.6) | ErrorX=-218.6px | Normalized=-0.683 | Depth=5.119 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:04 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:05 | Frame=625 | Confidence=0.940 | Center=(102.6, 137.8) | ErrorX=-217.4px | Normalized=-0.679 | Depth=5.119 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:06 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:06 | Frame=633 | Confidence=0.944 | Center=(101.3, 137.5) | ErrorX=-218.7px | Normalized=-0.683 | Depth=5.119 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=0.300 | Motion=False
+11:00:07 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:08 | Frame=648 | Confidence=0.925 | Center=(607.6, 137.0) | ErrorX=+287.6px | Normalized=+0.899 | Depth=5.180 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:09 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:09 | Frame=663 | Confidence=0.648 | Center=(625.9, 137.3) | ErrorX=+305.9px | Normalized=+0.956 | Depth=5.202 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:10 | Frame=679 | Confidence=0.642 | Center=(625.8, 138.7) | ErrorX=+305.8px | Normalized=+0.955 | Depth=5.189 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:11 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:11 | Frame=690 | Confidence=0.931 | Center=(536.6, 137.0) | ErrorX=+216.6px | Normalized=+0.677 | Depth=5.144 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:12 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:12 | Frame=707 | Confidence=0.825 | Center=(537.9, 137.8) | ErrorX=+217.9px | Normalized=+0.681 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:13 | Frame=719 | Confidence=0.549 | Center=(539.1, 137.8) | ErrorX=+219.1px | Normalized=+0.685 | Depth=5.143 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:13 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:14 | Frame=731 | Confidence=0.681 | Center=(538.3, 137.9) | ErrorX=+218.3px | Normalized=+0.682 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:15 | Frame=747 | Confidence=0.637 | Center=(538.9, 137.6) | ErrorX=+218.9px | Normalized=+0.684 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:16 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:16 | Frame=758 | Confidence=0.921 | Center=(537.9, 137.9) | ErrorX=+217.9px | Normalized=+0.681 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:17 | Frame=772 | Confidence=0.932 | Center=(538.2, 138.1) | ErrorX=+218.2px | Normalized=+0.682 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:18 | Frame=783 | Confidence=0.914 | Center=(538.0, 138.4) | ErrorX=+218.0px | Normalized=+0.681 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:18 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:19 | Frame=798 | Confidence=0.769 | Center=(536.9, 137.9) | ErrorX=+216.9px | Normalized=+0.678 | Depth=5.144 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:20 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:20 | Frame=814 | Confidence=0.895 | Center=(538.0, 138.1) | ErrorX=+218.0px | Normalized=+0.681 | Depth=5.144 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:21 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:22 | Frame=825 | Confidence=0.812 | Center=(538.8, 138.4) | ErrorX=+218.8px | Normalized=+0.684 | Depth=5.143 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:22 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:23 | Frame=840 | Confidence=0.799 | Center=(538.3, 138.0) | ErrorX=+218.3px | Normalized=+0.682 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:24 | Frame=856 | Confidence=0.927 | Center=(538.6, 137.8) | ErrorX=+218.6px | Normalized=+0.683 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:24 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:25 | Frame=866 | Confidence=0.915 | Center=(538.8, 138.5) | ErrorX=+218.8px | Normalized=+0.684 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:25 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:26 | Frame=875 | Confidence=0.928 | Center=(538.9, 138.4) | ErrorX=+218.9px | Normalized=+0.684 | Depth=5.143 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:26 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:27 | Frame=888 | Confidence=0.887 | Center=(538.0, 138.6) | ErrorX=+218.0px | Normalized=+0.681 | Depth=5.143 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:27 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:28 | Frame=905 | Confidence=0.939 | Center=(538.7, 138.2) | ErrorX=+218.7px | Normalized=+0.683 | Depth=5.142 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:29 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:29 | Frame=916 | Confidence=0.844 | Center=(535.5, 138.0) | ErrorX=+215.5px | Normalized=+0.673 | Depth=5.144 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:30 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:30 | Frame=930 | Confidence=0.918 | Center=(538.5, 138.1) | ErrorX=+218.5px | Normalized=+0.683 | Depth=5.142 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:31 | Frame=944 | Confidence=0.914 | Center=(538.4, 138.1) | ErrorX=+218.4px | Normalized=+0.682 | Depth=5.142 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:32 | Frame=959 | Confidence=0.933 | Center=(539.4, 138.1) | ErrorX=+219.4px | Normalized=+0.686 | Depth=5.142 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:33 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:33 | Frame=972 | Confidence=0.934 | Center=(539.5, 137.8) | ErrorX=+219.5px | Normalized=+0.686 | Depth=5.142 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:34 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:00:34 | Frame=986 | Confidence=0.921 | Center=(539.1, 138.0) | ErrorX=+219.1px | Normalized=+0.685 | Depth=5.142 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:35 | Frame=1002 | Confidence=0.936 | Center=(539.5, 138.4) | ErrorX=+219.5px | Normalized=+0.686 | Depth=5.142 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:00:36 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+
+=== YOLO RGB-D FOLLOW TEST V4 - DRY RUN ===
+11:02:28 | State=RGB_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:29 | Frame=1 | Confidence=0.903 | Center=(325.5, 143.4) | ErrorX=+5.5px | Normalized=+0.017 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=STALE_RESULT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:29 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:30 | Frame=28 | Confidence=0.910 | Center=(325.2, 142.3) | ErrorX=+5.2px | Normalized=+0.016 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:31 | Frame=55 | Confidence=0.909 | Center=(324.9, 141.4) | ErrorX=+4.9px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:32 | Frame=82 | Confidence=0.933 | Center=(324.3, 141.8) | ErrorX=+4.3px | Normalized=+0.014 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:33 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:33 | Frame=109 | Confidence=0.927 | Center=(324.8, 142.6) | ErrorX=+4.8px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:34 | Frame=136 | Confidence=0.932 | Center=(324.6, 140.9) | ErrorX=+4.6px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:35 | Frame=164 | Confidence=0.925 | Center=(325.4, 140.2) | ErrorX=+5.4px | Normalized=+0.017 | Depth=4.947 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:36 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:36 | Frame=190 | Confidence=0.928 | Center=(325.0, 139.7) | ErrorX=+5.0px | Normalized=+0.016 | Depth=4.947 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:37 | Frame=217 | Confidence=0.920 | Center=(325.1, 141.0) | ErrorX=+5.1px | Normalized=+0.016 | Depth=4.947 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:38 | Frame=244 | Confidence=0.907 | Center=(326.3, 141.6) | ErrorX=+6.3px | Normalized=+0.020 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:39 | Frame=270 | Confidence=0.914 | Center=(324.2, 144.6) | ErrorX=+4.2px | Normalized=+0.013 | Depth=4.949 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:40 | Frame=297 | Confidence=0.928 | Center=(324.7, 141.3) | ErrorX=+4.7px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:41 | Frame=325 | Confidence=0.921 | Center=(324.7, 141.7) | ErrorX=+4.7px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:42 | Frame=352 | Confidence=0.918 | Center=(324.8, 140.9) | ErrorX=+4.8px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:43 | Frame=379 | Confidence=0.915 | Center=(324.7, 142.1) | ErrorX=+4.7px | Normalized=+0.015 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:44 | Frame=406 | Confidence=0.925 | Center=(324.6, 140.8) | ErrorX=+4.6px | Normalized=+0.014 | Depth=4.947 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:44 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:45 | Frame=433 | Confidence=0.925 | Center=(325.0, 140.7) | ErrorX=+5.0px | Normalized=+0.016 | Depth=4.947 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:46 | Frame=459 | Confidence=0.930 | Center=(324.6, 140.4) | ErrorX=+4.6px | Normalized=+0.014 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:47 | Frame=485 | Confidence=0.923 | Center=(325.0, 139.9) | ErrorX=+5.0px | Normalized=+0.016 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:48 | Frame=512 | Confidence=0.922 | Center=(324.4, 143.2) | ErrorX=+4.4px | Normalized=+0.014 | Depth=4.948 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:49 | Frame=539 | Confidence=0.927 | Center=(324.3, 143.3) | ErrorX=+4.3px | Normalized=+0.013 | Depth=4.948 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:50 | Frame=566 | Confidence=0.928 | Center=(324.3, 141.7) | ErrorX=+4.3px | Normalized=+0.014 | Depth=4.947 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:51 | Frame=594 | Confidence=0.918 | Center=(324.5, 143.1) | ErrorX=+4.5px | Normalized=+0.014 | Depth=4.892 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:52 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:02:52 | Frame=621 | Confidence=0.914 | Center=(323.1, 140.8) | ErrorX=+3.1px | Normalized=+0.010 | Depth=4.805 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:53 | Frame=648 | Confidence=0.886 | Center=(326.9, 141.7) | ErrorX=+6.9px | Normalized=+0.022 | Depth=4.729 m | Valid=100.0% | Sync=33.3ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:54 | Frame=675 | Confidence=0.877 | Center=(321.1, 145.8) | ErrorX=+1.1px | Normalized=+0.004 | Depth=4.714 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:55 | Frame=702 | Confidence=0.859 | Center=(321.0, 145.5) | ErrorX=+1.0px | Normalized=+0.003 | Depth=4.713 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:57 | Frame=729 | Confidence=0.851 | Center=(326.6, 145.9) | ErrorX=+6.6px | Normalized=+0.021 | Depth=4.712 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:58 | Frame=755 | Confidence=0.901 | Center=(323.8, 143.9) | ErrorX=+3.8px | Normalized=+0.012 | Depth=4.712 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:59 | Frame=782 | Confidence=0.885 | Center=(323.1, 144.8) | ErrorX=+3.1px | Normalized=+0.010 | Depth=4.713 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:02:59 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:03:00 | Frame=808 | Confidence=0.876 | Center=(325.6, 145.4) | ErrorX=+5.6px | Normalized=+0.018 | Depth=4.712 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:01 | Frame=834 | Confidence=0.869 | Center=(326.4, 144.2) | ErrorX=+6.4px | Normalized=+0.020 | Depth=4.712 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:02 | Frame=860 | Confidence=0.875 | Center=(324.4, 146.1) | ErrorX=+4.4px | Normalized=+0.014 | Depth=4.713 m | Valid=100.0% | Sync=16.7ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:03 | Frame=887 | Confidence=0.864 | Center=(322.8, 146.5) | ErrorX=+2.8px | Normalized=+0.009 | Depth=4.714 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:04 | Frame=913 | Confidence=0.849 | Center=(321.7, 146.4) | ErrorX=+1.7px | Normalized=+0.005 | Depth=4.714 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:05 | Frame=940 | Confidence=0.823 | Center=(323.7, 148.2) | ErrorX=+3.7px | Normalized=+0.011 | Depth=4.714 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:06 | Frame=967 | Confidence=0.823 | Center=(323.1, 147.6) | ErrorX=+3.1px | Normalized=+0.010 | Depth=4.714 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:06 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:03:07 | Frame=994 | Confidence=0.848 | Center=(325.7, 145.0) | ErrorX=+5.7px | Normalized=+0.018 | Depth=4.712 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:08 | Frame=1022 | Confidence=0.863 | Center=(323.9, 146.2) | ErrorX=+3.9px | Normalized=+0.012 | Depth=4.713 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:09 | Frame=1050 | Confidence=0.862 | Center=(324.0, 145.9) | ErrorX=+4.0px | Normalized=+0.013 | Depth=4.713 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:10 | Frame=1077 | Confidence=0.874 | Center=(324.2, 145.0) | ErrorX=+4.2px | Normalized=+0.013 | Depth=4.702 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:11 | Frame=1105 | Confidence=0.897 | Center=(328.0, 147.3) | ErrorX=+8.0px | Normalized=+0.025 | Depth=4.626 m | Valid=100.0% | Sync=0.0ms | State=FOLLOW | Linear=0.150 | Angular=0.000 | Motion=False
+11:03:12 | Frame=1133 | Confidence=0.891 | Center=(350.2, 148.8) | ErrorX=+30.2px | Normalized=+0.094 | Depth=4.563 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.047 | Motion=False
+11:03:13 | Frame=1160 | Confidence=0.888 | Center=(398.5, 147.6) | ErrorX=+78.5px | Normalized=+0.245 | Depth=4.550 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.123 | Motion=False
+11:03:14 | Frame=1188 | Confidence=0.915 | Center=(397.8, 147.4) | ErrorX=+77.8px | Normalized=+0.243 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.122 | Motion=False
+11:03:15 | Frame=1215 | Confidence=0.917 | Center=(397.8, 147.6) | ErrorX=+77.8px | Normalized=+0.243 | Depth=4.550 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.122 | Motion=False
+11:03:16 | Frame=1244 | Confidence=0.917 | Center=(397.0, 148.2) | ErrorX=+77.0px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:17 | Frame=1271 | Confidence=0.919 | Center=(397.1, 148.7) | ErrorX=+77.1px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:18 | Frame=1297 | Confidence=0.912 | Center=(397.2, 148.2) | ErrorX=+77.2px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:19 | Frame=1325 | Confidence=0.923 | Center=(396.7, 149.6) | ErrorX=+76.7px | Normalized=+0.240 | Depth=4.552 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:20 | Frame=1352 | Confidence=0.911 | Center=(396.9, 148.2) | ErrorX=+76.9px | Normalized=+0.240 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:21 | Frame=1379 | Confidence=0.911 | Center=(396.8, 147.6) | ErrorX=+76.8px | Normalized=+0.240 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:22 | Frame=1405 | Confidence=0.918 | Center=(397.0, 148.0) | ErrorX=+77.0px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:23 | Frame=1432 | Confidence=0.923 | Center=(397.0, 147.2) | ErrorX=+77.0px | Normalized=+0.241 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:23 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:03:24 | Frame=1459 | Confidence=0.930 | Center=(397.6, 147.9) | ErrorX=+77.6px | Normalized=+0.242 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:25 | Frame=1485 | Confidence=0.925 | Center=(397.5, 148.1) | ErrorX=+77.5px | Normalized=+0.242 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:26 | Frame=1512 | Confidence=0.931 | Center=(397.1, 147.3) | ErrorX=+77.1px | Normalized=+0.241 | Depth=4.550 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:27 | Frame=1540 | Confidence=0.929 | Center=(396.8, 147.9) | ErrorX=+76.8px | Normalized=+0.240 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:28 | Frame=1569 | Confidence=0.937 | Center=(396.6, 147.2) | ErrorX=+76.6px | Normalized=+0.239 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:29 | Frame=1597 | Confidence=0.930 | Center=(397.0, 147.2) | ErrorX=+77.0px | Normalized=+0.241 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:30 | Frame=1625 | Confidence=0.912 | Center=(396.5, 148.7) | ErrorX=+76.5px | Normalized=+0.239 | Depth=4.552 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:31 | Frame=1654 | Confidence=0.908 | Center=(398.2, 148.3) | ErrorX=+78.2px | Normalized=+0.244 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.122 | Motion=False
+11:03:32 | Frame=1682 | Confidence=0.912 | Center=(397.3, 148.0) | ErrorX=+77.3px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:33 | Frame=1711 | Confidence=0.922 | Center=(396.8, 147.6) | ErrorX=+76.8px | Normalized=+0.240 | Depth=4.551 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:34 | Frame=1739 | Confidence=0.931 | Center=(396.6, 147.2) | ErrorX=+76.6px | Normalized=+0.239 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:35 | Frame=1768 | Confidence=0.921 | Center=(396.8, 146.9) | ErrorX=+76.8px | Normalized=+0.240 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:36 | Frame=1796 | Confidence=0.926 | Center=(396.8, 147.0) | ErrorX=+76.8px | Normalized=+0.240 | Depth=4.550 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:37 | Frame=1824 | Confidence=0.920 | Center=(396.9, 146.9) | ErrorX=+76.9px | Normalized=+0.240 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:38 | Frame=1852 | Confidence=0.912 | Center=(397.6, 147.5) | ErrorX=+77.6px | Normalized=+0.243 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:39 | Frame=1881 | Confidence=0.923 | Center=(397.0, 147.8) | ErrorX=+77.0px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.120 | Motion=False
+11:03:40 | Frame=1909 | Confidence=0.924 | Center=(397.1, 147.7) | ErrorX=+77.1px | Normalized=+0.241 | Depth=4.551 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:41 | Frame=1937 | Confidence=0.924 | Center=(397.4, 147.0) | ErrorX=+77.4px | Normalized=+0.242 | Depth=4.550 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:42 | Frame=1965 | Confidence=0.917 | Center=(397.5, 146.9) | ErrorX=+77.5px | Normalized=+0.242 | Depth=4.550 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:43 | Frame=1994 | Confidence=0.921 | Center=(397.3, 147.0) | ErrorX=+77.3px | Normalized=+0.242 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:44 | Frame=2023 | Confidence=0.908 | Center=(397.8, 147.2) | ErrorX=+77.8px | Normalized=+0.243 | Depth=4.550 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.121 | Motion=False
+11:03:45 | Frame=2053 | Confidence=0.904 | Center=(403.6, 146.6) | ErrorX=+83.6px | Normalized=+0.261 | Depth=4.548 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.131 | Motion=False
+11:03:46 | Frame=2083 | Confidence=0.896 | Center=(441.0, 147.2) | ErrorX=+121.0px | Normalized=+0.378 | Depth=4.536 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.189 | Motion=False
+11:03:47 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:03:47 | Frame=2111 | Confidence=0.839 | Center=(505.8, 146.9) | ErrorX=+185.8px | Normalized=+0.581 | Depth=4.508 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.290 | Motion=False
+11:03:48 | Frame=2140 | Confidence=0.930 | Center=(526.5, 147.6) | ErrorX=+206.5px | Normalized=+0.645 | Depth=4.495 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:49 | Frame=2168 | Confidence=0.877 | Center=(526.8, 148.9) | ErrorX=+206.8px | Normalized=+0.646 | Depth=4.496 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:51 | Frame=2198 | Confidence=0.881 | Center=(526.3, 148.7) | ErrorX=+206.3px | Normalized=+0.645 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:52 | Frame=2225 | Confidence=0.911 | Center=(526.2, 147.9) | ErrorX=+206.2px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:53 | Frame=2254 | Confidence=0.905 | Center=(526.2, 148.8) | ErrorX=+206.2px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:54 | Frame=2283 | Confidence=0.905 | Center=(526.9, 149.1) | ErrorX=+206.9px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:55 | Frame=2312 | Confidence=0.895 | Center=(526.7, 148.9) | ErrorX=+206.7px | Normalized=+0.646 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:56 | Frame=2340 | Confidence=0.917 | Center=(528.1, 148.5) | ErrorX=+208.1px | Normalized=+0.650 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:57 | Frame=2368 | Confidence=0.918 | Center=(527.9, 147.3) | ErrorX=+207.9px | Normalized=+0.650 | Depth=4.495 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:58 | Frame=2397 | Confidence=0.918 | Center=(527.5, 147.4) | ErrorX=+207.5px | Normalized=+0.648 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:03:59 | Frame=2425 | Confidence=0.923 | Center=(527.2, 147.0) | ErrorX=+207.2px | Normalized=+0.647 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:00 | Frame=2453 | Confidence=0.920 | Center=(526.2, 149.9) | ErrorX=+206.2px | Normalized=+0.644 | Depth=4.497 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:01 | Frame=2481 | Confidence=0.916 | Center=(526.9, 150.1) | ErrorX=+206.9px | Normalized=+0.647 | Depth=4.497 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:02 | Frame=2510 | Confidence=0.931 | Center=(527.1, 149.4) | ErrorX=+207.1px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:03 | Frame=2538 | Confidence=0.908 | Center=(526.6, 148.5) | ErrorX=+206.6px | Normalized=+0.646 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:04 | Frame=2565 | Confidence=0.922 | Center=(526.2, 147.1) | ErrorX=+206.2px | Normalized=+0.644 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:05 | Frame=2594 | Confidence=0.919 | Center=(526.1, 147.9) | ErrorX=+206.1px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:06 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:06 | Frame=2622 | Confidence=0.926 | Center=(526.1, 147.5) | ErrorX=+206.1px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:07 | Frame=2650 | Confidence=0.926 | Center=(526.4, 148.5) | ErrorX=+206.4px | Normalized=+0.645 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:08 | Frame=2678 | Confidence=0.922 | Center=(527.5, 148.5) | ErrorX=+207.5px | Normalized=+0.649 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:09 | Frame=2706 | Confidence=0.933 | Center=(527.1, 147.7) | ErrorX=+207.1px | Normalized=+0.647 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:10 | Frame=2734 | Confidence=0.926 | Center=(527.2, 148.9) | ErrorX=+207.2px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:11 | Frame=2762 | Confidence=0.919 | Center=(526.8, 147.3) | ErrorX=+206.8px | Normalized=+0.646 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:12 | Frame=2790 | Confidence=0.918 | Center=(526.9, 148.2) | ErrorX=+206.9px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:13 | Frame=2818 | Confidence=0.895 | Center=(526.5, 148.8) | ErrorX=+206.5px | Normalized=+0.645 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:14 | Frame=2846 | Confidence=0.912 | Center=(528.2, 147.2) | ErrorX=+208.2px | Normalized=+0.651 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:15 | Frame=2874 | Confidence=0.939 | Center=(527.4, 146.9) | ErrorX=+207.4px | Normalized=+0.648 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:16 | Frame=2902 | Confidence=0.922 | Center=(526.9, 148.7) | ErrorX=+206.9px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:17 | Frame=2930 | Confidence=0.889 | Center=(527.4, 150.8) | ErrorX=+207.4px | Normalized=+0.648 | Depth=4.497 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:17 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:18 | Frame=2958 | Confidence=0.895 | Center=(527.0, 151.4) | ErrorX=+207.0px | Normalized=+0.647 | Depth=4.499 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:19 | Frame=2986 | Confidence=0.897 | Center=(527.0, 150.2) | ErrorX=+207.0px | Normalized=+0.647 | Depth=4.497 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:20 | Frame=3014 | Confidence=0.929 | Center=(527.6, 147.4) | ErrorX=+207.6px | Normalized=+0.649 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:21 | Frame=3043 | Confidence=0.927 | Center=(527.8, 147.8) | ErrorX=+207.8px | Normalized=+0.650 | Depth=4.495 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:22 | Frame=3072 | Confidence=0.932 | Center=(527.1, 147.1) | ErrorX=+207.1px | Normalized=+0.647 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:22 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:23 | Frame=3101 | Confidence=0.914 | Center=(526.9, 146.7) | ErrorX=+206.9px | Normalized=+0.647 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:24 | Frame=3130 | Confidence=0.916 | Center=(527.7, 147.5) | ErrorX=+207.7px | Normalized=+0.649 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:25 | Frame=3158 | Confidence=0.927 | Center=(527.3, 148.2) | ErrorX=+207.3px | Normalized=+0.648 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:26 | Frame=3185 | Confidence=0.912 | Center=(527.7, 147.9) | ErrorX=+207.7px | Normalized=+0.649 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:27 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:27 | Frame=3213 | Confidence=0.901 | Center=(527.3, 148.6) | ErrorX=+207.3px | Normalized=+0.648 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:28 | Frame=3240 | Confidence=0.915 | Center=(528.3, 148.5) | ErrorX=+208.3px | Normalized=+0.651 | Depth=4.495 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:29 | Frame=3268 | Confidence=0.910 | Center=(528.2, 149.1) | ErrorX=+208.2px | Normalized=+0.651 | Depth=4.496 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:30 | Frame=3297 | Confidence=0.903 | Center=(525.8, 149.5) | ErrorX=+205.8px | Normalized=+0.643 | Depth=4.497 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:31 | Frame=3325 | Confidence=0.923 | Center=(525.8, 148.5) | ErrorX=+205.8px | Normalized=+0.643 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:32 | Frame=3353 | Confidence=0.921 | Center=(526.1, 148.0) | ErrorX=+206.1px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:33 | Frame=3381 | Confidence=0.923 | Center=(526.1, 148.2) | ErrorX=+206.1px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:34 | Frame=3409 | Confidence=0.924 | Center=(526.4, 148.0) | ErrorX=+206.4px | Normalized=+0.645 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:35 | Frame=3437 | Confidence=0.924 | Center=(528.7, 147.1) | ErrorX=+208.7px | Normalized=+0.652 | Depth=4.494 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:36 | Frame=3466 | Confidence=0.925 | Center=(527.8, 147.5) | ErrorX=+207.8px | Normalized=+0.649 | Depth=4.495 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:37 | Frame=3494 | Confidence=0.929 | Center=(527.7, 147.4) | ErrorX=+207.7px | Normalized=+0.649 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:38 | Frame=3522 | Confidence=0.937 | Center=(526.0, 148.2) | ErrorX=+206.0px | Normalized=+0.644 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:39 | Frame=3550 | Confidence=0.942 | Center=(525.1, 146.2) | ErrorX=+205.1px | Normalized=+0.641 | Depth=4.495 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:40 | Frame=3578 | Confidence=0.923 | Center=(527.0, 147.6) | ErrorX=+207.0px | Normalized=+0.647 | Depth=4.495 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:41 | Frame=3606 | Confidence=0.921 | Center=(527.2, 148.8) | ErrorX=+207.2px | Normalized=+0.648 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:42 | Frame=3634 | Confidence=0.927 | Center=(526.8, 148.4) | ErrorX=+206.8px | Normalized=+0.646 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:43 | Frame=3662 | Confidence=0.931 | Center=(527.3, 147.5) | ErrorX=+207.3px | Normalized=+0.648 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:44 | Frame=3690 | Confidence=0.908 | Center=(526.5, 148.0) | ErrorX=+206.5px | Normalized=+0.645 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:45 | Frame=3718 | Confidence=0.907 | Center=(527.0, 148.3) | ErrorX=+207.0px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:46 | Frame=3746 | Confidence=0.904 | Center=(527.4, 148.5) | ErrorX=+207.4px | Normalized=+0.648 | Depth=4.496 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:47 | Frame=3774 | Confidence=0.921 | Center=(527.5, 146.3) | ErrorX=+207.5px | Normalized=+0.648 | Depth=4.495 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:48 | Frame=3802 | Confidence=0.916 | Center=(526.9, 148.7) | ErrorX=+206.9px | Normalized=+0.647 | Depth=4.496 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.300 | Motion=False
+11:04:49 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:49 | Frame=3828 | Confidence=0.915 | Center=(500.0, 150.7) | ErrorX=+180.0px | Normalized=+0.562 | Depth=4.508 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.281 | Motion=False
+11:04:50 | Frame=3852 | Confidence=0.937 | Center=(463.6, 148.7) | ErrorX=+143.6px | Normalized=+0.449 | Depth=4.520 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:51 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:52 | Frame=3880 | Confidence=0.938 | Center=(463.7, 147.1) | ErrorX=+143.7px | Normalized=+0.449 | Depth=4.519 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.225 | Motion=False
+11:04:53 | Frame=3908 | Confidence=0.946 | Center=(463.2, 147.2) | ErrorX=+143.2px | Normalized=+0.447 | Depth=4.519 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:54 | Frame=3936 | Confidence=0.946 | Center=(463.3, 146.9) | ErrorX=+143.3px | Normalized=+0.448 | Depth=4.519 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:55 | Frame=3964 | Confidence=0.938 | Center=(463.4, 148.3) | ErrorX=+143.4px | Normalized=+0.448 | Depth=4.519 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:56 | Frame=3992 | Confidence=0.937 | Center=(463.2, 148.7) | ErrorX=+143.2px | Normalized=+0.448 | Depth=4.520 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:57 | Frame=4020 | Confidence=0.944 | Center=(463.5, 147.7) | ErrorX=+143.5px | Normalized=+0.448 | Depth=4.519 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:58 | Frame=4049 | Confidence=0.946 | Center=(463.6, 147.6) | ErrorX=+143.6px | Normalized=+0.449 | Depth=4.502 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.224 | Motion=False
+11:04:59 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:04:59 | Frame=4078 | Confidence=0.945 | Center=(465.6, 147.0) | ErrorX=+145.6px | Normalized=+0.455 | Depth=4.421 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.228 | Motion=False
+11:05:00 | Frame=4105 | Confidence=0.935 | Center=(468.6, 156.2) | ErrorX=+148.6px | Normalized=+0.464 | Depth=4.354 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.232 | Motion=False
+11:05:01 | Frame=4133 | Confidence=0.928 | Center=(471.0, 151.7) | ErrorX=+151.0px | Normalized=+0.472 | Depth=4.295 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.236 | Motion=False
+11:05:02 | Frame=4162 | Confidence=0.936 | Center=(471.0, 151.9) | ErrorX=+151.0px | Normalized=+0.472 | Depth=4.294 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.236 | Motion=False
+11:05:03 | Frame=4191 | Confidence=0.938 | Center=(470.7, 153.5) | ErrorX=+150.7px | Normalized=+0.471 | Depth=4.297 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.236 | Motion=False
+11:05:04 | Frame=4220 | Confidence=0.933 | Center=(471.1, 153.1) | ErrorX=+151.1px | Normalized=+0.472 | Depth=4.296 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.236 | Motion=False
+11:05:05 | Frame=4248 | Confidence=0.941 | Center=(471.4, 153.6) | ErrorX=+151.4px | Normalized=+0.473 | Depth=4.296 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.237 | Motion=False
+11:05:05 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:06 | Frame=4276 | Confidence=0.937 | Center=(471.5, 155.9) | ErrorX=+151.5px | Normalized=+0.473 | Depth=4.296 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.237 | Motion=False
+11:05:07 | Frame=4306 | Confidence=0.940 | Center=(473.9, 157.5) | ErrorX=+153.9px | Normalized=+0.481 | Depth=4.215 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.240 | Motion=False
+11:05:07 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:08 | Frame=4335 | Confidence=0.949 | Center=(477.4, 157.8) | ErrorX=+157.4px | Normalized=+0.492 | Depth=4.137 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.246 | Motion=False
+11:05:08 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:09 | Frame=4357 | Confidence=0.948 | Center=(479.1, 161.2) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.082 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:10 | Frame=4384 | Confidence=0.937 | Center=(480.1, 156.5) | ErrorX=+160.1px | Normalized=+0.500 | Depth=4.073 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.250 | Motion=False
+11:05:11 | Frame=4412 | Confidence=0.941 | Center=(478.6, 158.1) | ErrorX=+158.6px | Normalized=+0.495 | Depth=4.076 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:12 | Frame=4441 | Confidence=0.934 | Center=(479.1, 155.4) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:13 | Frame=4469 | Confidence=0.936 | Center=(479.2, 155.3) | ErrorX=+159.2px | Normalized=+0.498 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:14 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:14 | Frame=4496 | Confidence=0.945 | Center=(479.5, 159.7) | ErrorX=+159.5px | Normalized=+0.498 | Depth=4.078 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:15 | Frame=4523 | Confidence=0.938 | Center=(479.3, 156.8) | ErrorX=+159.3px | Normalized=+0.498 | Depth=4.074 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:16 | Frame=4552 | Confidence=0.945 | Center=(479.1, 158.1) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.075 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:17 | Frame=4579 | Confidence=0.945 | Center=(478.5, 159.1) | ErrorX=+158.5px | Normalized=+0.495 | Depth=4.077 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:18 | Frame=4607 | Confidence=0.941 | Center=(478.9, 156.0) | ErrorX=+158.9px | Normalized=+0.497 | Depth=4.073 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:19 | Frame=4635 | Confidence=0.939 | Center=(479.6, 153.4) | ErrorX=+159.6px | Normalized=+0.499 | Depth=4.071 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:20 | Frame=4664 | Confidence=0.940 | Center=(478.9, 155.4) | ErrorX=+158.9px | Normalized=+0.496 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:21 | Frame=4693 | Confidence=0.943 | Center=(478.6, 155.2) | ErrorX=+158.6px | Normalized=+0.496 | Depth=4.072 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:22 | Frame=4720 | Confidence=0.945 | Center=(479.2, 157.6) | ErrorX=+159.2px | Normalized=+0.497 | Depth=4.075 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:23 | Frame=4749 | Confidence=0.943 | Center=(479.9, 158.4) | ErrorX=+159.9px | Normalized=+0.500 | Depth=4.076 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.250 | Motion=False
+11:05:24 | Frame=4777 | Confidence=0.937 | Center=(479.0, 156.0) | ErrorX=+159.0px | Normalized=+0.497 | Depth=4.073 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:25 | Frame=4805 | Confidence=0.944 | Center=(479.1, 157.8) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.075 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:26 | Frame=4833 | Confidence=0.936 | Center=(479.6, 154.4) | ErrorX=+159.6px | Normalized=+0.499 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:27 | Frame=4861 | Confidence=0.938 | Center=(479.2, 155.0) | ErrorX=+159.2px | Normalized=+0.497 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:28 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:28 | Frame=4889 | Confidence=0.943 | Center=(480.8, 152.7) | ErrorX=+160.8px | Normalized=+0.503 | Depth=4.071 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.251 | Motion=False
+11:05:29 | Frame=4917 | Confidence=0.942 | Center=(480.2, 155.4) | ErrorX=+160.2px | Normalized=+0.501 | Depth=4.072 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.250 | Motion=False
+11:05:29 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:30 | Frame=4944 | Confidence=0.941 | Center=(479.0, 157.9) | ErrorX=+159.0px | Normalized=+0.497 | Depth=4.075 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:31 | Frame=4972 | Confidence=0.939 | Center=(478.8, 156.5) | ErrorX=+158.8px | Normalized=+0.496 | Depth=4.074 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:32 | Frame=5000 | Confidence=0.941 | Center=(478.8, 155.7) | ErrorX=+158.8px | Normalized=+0.496 | Depth=4.073 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:33 | Frame=5028 | Confidence=0.941 | Center=(479.3, 152.9) | ErrorX=+159.3px | Normalized=+0.498 | Depth=4.071 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:34 | Frame=5056 | Confidence=0.937 | Center=(478.6, 154.7) | ErrorX=+158.6px | Normalized=+0.496 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:35 | Frame=5084 | Confidence=0.944 | Center=(478.0, 154.0) | ErrorX=+158.0px | Normalized=+0.494 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.247 | Motion=False
+11:05:36 | Frame=5112 | Confidence=0.940 | Center=(478.8, 152.5) | ErrorX=+158.8px | Normalized=+0.496 | Depth=4.071 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:37 | Frame=5140 | Confidence=0.940 | Center=(479.1, 156.4) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.073 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:38 | Frame=5167 | Confidence=0.934 | Center=(479.1, 154.4) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:39 | Frame=5195 | Confidence=0.939 | Center=(479.2, 152.9) | ErrorX=+159.2px | Normalized=+0.498 | Depth=4.071 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:40 | Frame=5223 | Confidence=0.938 | Center=(479.3, 155.7) | ErrorX=+159.3px | Normalized=+0.498 | Depth=4.073 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:41 | Frame=5251 | Confidence=0.942 | Center=(478.7, 154.6) | ErrorX=+158.7px | Normalized=+0.496 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:42 | Frame=5279 | Confidence=0.943 | Center=(478.7, 155.0) | ErrorX=+158.7px | Normalized=+0.496 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:43 | Frame=5307 | Confidence=0.945 | Center=(478.2, 156.8) | ErrorX=+158.2px | Normalized=+0.494 | Depth=4.074 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.247 | Motion=False
+11:05:44 | Frame=5336 | Confidence=0.945 | Center=(478.5, 156.2) | ErrorX=+158.5px | Normalized=+0.495 | Depth=4.073 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:46 | Frame=5364 | Confidence=0.944 | Center=(478.6, 155.3) | ErrorX=+158.6px | Normalized=+0.496 | Depth=4.072 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:47 | Frame=5392 | Confidence=0.939 | Center=(479.1, 153.6) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.071 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:48 | Frame=5420 | Confidence=0.932 | Center=(479.1, 154.7) | ErrorX=+159.1px | Normalized=+0.497 | Depth=4.072 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:49 | Frame=5447 | Confidence=0.937 | Center=(478.4, 153.3) | ErrorX=+158.4px | Normalized=+0.495 | Depth=4.071 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.247 | Motion=False
+11:05:50 | Frame=5475 | Confidence=0.941 | Center=(478.4, 157.2) | ErrorX=+158.4px | Normalized=+0.495 | Depth=4.075 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.248 | Motion=False
+11:05:51 | Frame=5503 | Confidence=0.939 | Center=(479.3, 157.7) | ErrorX=+159.3px | Normalized=+0.498 | Depth=4.075 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:52 | Frame=5531 | Confidence=0.937 | Center=(479.6, 156.3) | ErrorX=+159.6px | Normalized=+0.499 | Depth=4.073 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:53 | Frame=5560 | Confidence=0.941 | Center=(479.2, 156.9) | ErrorX=+159.2px | Normalized=+0.497 | Depth=4.074 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:54 | Frame=5589 | Confidence=0.941 | Center=(479.5, 158.3) | ErrorX=+159.5px | Normalized=+0.498 | Depth=4.076 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.249 | Motion=False
+11:05:55 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:05:55 | Frame=5617 | Confidence=0.945 | Center=(481.3, 162.5) | ErrorX=+161.3px | Normalized=+0.504 | Depth=4.039 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.252 | Motion=False
+11:05:56 | Frame=5642 | Confidence=0.950 | Center=(484.7, 165.9) | ErrorX=+164.7px | Normalized=+0.515 | Depth=3.964 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.257 | Motion=False
+11:05:57 | Frame=5667 | Confidence=0.935 | Center=(486.1, 163.7) | ErrorX=+166.1px | Normalized=+0.519 | Depth=3.889 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.260 | Motion=False
+11:05:58 | Frame=5696 | Confidence=0.926 | Center=(490.8, 169.9) | ErrorX=+170.8px | Normalized=+0.534 | Depth=3.852 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:05:59 | Frame=5725 | Confidence=0.928 | Center=(489.1, 161.2) | ErrorX=+169.1px | Normalized=+0.529 | Depth=3.850 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:05:59 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:00 | Frame=5753 | Confidence=0.933 | Center=(491.0, 154.7) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:01 | Frame=5781 | Confidence=0.943 | Center=(490.1, 152.5) | ErrorX=+170.1px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:01 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:02 | Frame=5808 | Confidence=0.944 | Center=(490.4, 152.8) | ErrorX=+170.4px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:03 | Frame=5836 | Confidence=0.946 | Center=(489.6, 152.8) | ErrorX=+169.6px | Normalized=+0.530 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:04 | Frame=5865 | Confidence=0.937 | Center=(491.1, 153.3) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:05 | Frame=5893 | Confidence=0.927 | Center=(489.8, 157.1) | ErrorX=+169.8px | Normalized=+0.531 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:06 | Frame=5921 | Confidence=0.933 | Center=(491.0, 153.3) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:07 | Frame=5949 | Confidence=0.942 | Center=(491.4, 152.3) | ErrorX=+171.4px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:08 | Frame=5977 | Confidence=0.939 | Center=(491.0, 152.5) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:09 | Frame=6005 | Confidence=0.935 | Center=(489.8, 152.3) | ErrorX=+169.8px | Normalized=+0.531 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:10 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:10 | Frame=6033 | Confidence=0.942 | Center=(490.8, 152.2) | ErrorX=+170.8px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:11 | Frame=6061 | Confidence=0.936 | Center=(490.1, 151.4) | ErrorX=+170.1px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:12 | Frame=6089 | Confidence=0.937 | Center=(490.5, 152.4) | ErrorX=+170.5px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:13 | Frame=6117 | Confidence=0.938 | Center=(491.6, 153.4) | ErrorX=+171.6px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:14 | Frame=6145 | Confidence=0.934 | Center=(491.0, 153.6) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:15 | Frame=6173 | Confidence=0.939 | Center=(488.2, 152.8) | ErrorX=+168.2px | Normalized=+0.526 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:06:16 | Frame=6201 | Confidence=0.936 | Center=(490.0, 152.0) | ErrorX=+170.0px | Normalized=+0.531 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:17 | Frame=6229 | Confidence=0.940 | Center=(491.9, 151.3) | ErrorX=+171.9px | Normalized=+0.537 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.269 | Motion=False
+11:06:18 | Frame=6257 | Confidence=0.944 | Center=(490.4, 152.1) | ErrorX=+170.4px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:19 | Frame=6285 | Confidence=0.934 | Center=(488.9, 155.0) | ErrorX=+168.9px | Normalized=+0.528 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:06:20 | Frame=6314 | Confidence=0.935 | Center=(491.4, 152.7) | ErrorX=+171.4px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:21 | Frame=6342 | Confidence=0.943 | Center=(489.5, 153.1) | ErrorX=+169.5px | Normalized=+0.530 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:22 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:22 | Frame=6370 | Confidence=0.934 | Center=(490.9, 152.7) | ErrorX=+170.9px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:23 | Frame=6398 | Confidence=0.936 | Center=(490.9, 152.3) | ErrorX=+170.9px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:24 | Frame=6426 | Confidence=0.931 | Center=(490.9, 153.6) | ErrorX=+170.9px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:25 | Frame=6454 | Confidence=0.931 | Center=(490.2, 153.6) | ErrorX=+170.2px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:26 | Frame=6482 | Confidence=0.930 | Center=(490.6, 155.8) | ErrorX=+170.6px | Normalized=+0.533 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:27 | Frame=6511 | Confidence=0.934 | Center=(490.9, 161.7) | ErrorX=+170.9px | Normalized=+0.534 | Depth=3.850 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:28 | Frame=6540 | Confidence=0.936 | Center=(491.0, 152.3) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:29 | Frame=6569 | Confidence=0.942 | Center=(490.8, 152.2) | ErrorX=+170.8px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:30 | Frame=6597 | Confidence=0.937 | Center=(490.3, 153.4) | ErrorX=+170.3px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:31 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:31 | Frame=6624 | Confidence=0.937 | Center=(491.6, 152.6) | ErrorX=+171.6px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:32 | Frame=6652 | Confidence=0.930 | Center=(491.0, 157.8) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:33 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:33 | Frame=6681 | Confidence=0.931 | Center=(491.3, 153.1) | ErrorX=+171.3px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:34 | Frame=6709 | Confidence=0.937 | Center=(490.7, 152.5) | ErrorX=+170.7px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:35 | Frame=6737 | Confidence=0.944 | Center=(488.6, 152.6) | ErrorX=+168.6px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:06:36 | Frame=6765 | Confidence=0.933 | Center=(489.4, 153.5) | ErrorX=+169.4px | Normalized=+0.529 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:36 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:37 | Frame=6793 | Confidence=0.940 | Center=(489.0, 152.5) | ErrorX=+169.0px | Normalized=+0.528 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:06:38 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:38 | Frame=6820 | Confidence=0.944 | Center=(489.2, 151.8) | ErrorX=+169.2px | Normalized=+0.529 | Depth=3.845 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:06:39 | Frame=6848 | Confidence=0.938 | Center=(489.4, 152.6) | ErrorX=+169.4px | Normalized=+0.529 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:40 | Frame=6876 | Confidence=0.940 | Center=(490.0, 153.0) | ErrorX=+170.0px | Normalized=+0.531 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:41 | Frame=6903 | Confidence=0.933 | Center=(489.6, 151.9) | ErrorX=+169.6px | Normalized=+0.530 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:42 | Frame=6932 | Confidence=0.939 | Center=(489.4, 154.7) | ErrorX=+169.4px | Normalized=+0.529 | Depth=3.845 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:43 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:06:43 | Frame=6959 | Confidence=0.937 | Center=(490.7, 159.9) | ErrorX=+170.7px | Normalized=+0.533 | Depth=3.848 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:45 | Frame=6987 | Confidence=0.939 | Center=(491.0, 151.9) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:46 | Frame=7015 | Confidence=0.939 | Center=(491.5, 151.8) | ErrorX=+171.5px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:47 | Frame=7043 | Confidence=0.932 | Center=(489.3, 152.6) | ErrorX=+169.3px | Normalized=+0.529 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:06:48 | Frame=7071 | Confidence=0.929 | Center=(490.8, 153.5) | ErrorX=+170.8px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:49 | Frame=7099 | Confidence=0.934 | Center=(488.6, 153.1) | ErrorX=+168.6px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:06:50 | Frame=7127 | Confidence=0.935 | Center=(491.2, 152.1) | ErrorX=+171.2px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:51 | Frame=7155 | Confidence=0.938 | Center=(490.2, 152.4) | ErrorX=+170.2px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:06:52 | Frame=7182 | Confidence=0.930 | Center=(491.4, 152.6) | ErrorX=+171.4px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:53 | Frame=7210 | Confidence=0.935 | Center=(489.5, 152.8) | ErrorX=+169.5px | Normalized=+0.530 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:54 | Frame=7238 | Confidence=0.929 | Center=(489.5, 155.1) | ErrorX=+169.5px | Normalized=+0.530 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:06:55 | Frame=7266 | Confidence=0.932 | Center=(488.8, 154.5) | ErrorX=+168.8px | Normalized=+0.528 | Depth=3.845 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:06:56 | Frame=7293 | Confidence=0.929 | Center=(491.1, 160.8) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.849 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:57 | Frame=7321 | Confidence=0.935 | Center=(491.6, 154.4) | ErrorX=+171.6px | Normalized=+0.536 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:06:58 | Frame=7349 | Confidence=0.937 | Center=(491.1, 154.0) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:06:59 | Frame=7378 | Confidence=0.940 | Center=(490.2, 152.5) | ErrorX=+170.2px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:00 | Frame=7406 | Confidence=0.938 | Center=(490.0, 152.6) | ErrorX=+170.0px | Normalized=+0.531 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:01 | Frame=7435 | Confidence=0.924 | Center=(490.3, 158.9) | ErrorX=+170.3px | Normalized=+0.532 | Depth=3.847 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:02 | Frame=7463 | Confidence=0.939 | Center=(488.6, 155.3) | ErrorX=+168.6px | Normalized=+0.527 | Depth=3.846 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:07:02 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:03 | Frame=7491 | Confidence=0.931 | Center=(488.8, 161.7) | ErrorX=+168.8px | Normalized=+0.528 | Depth=3.851 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:07:03 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:04 | Frame=7520 | Confidence=0.930 | Center=(490.8, 156.0) | ErrorX=+170.8px | Normalized=+0.534 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:05 | Frame=7548 | Confidence=0.909 | Center=(490.1, 154.2) | ErrorX=+170.1px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:06 | Frame=7576 | Confidence=0.929 | Center=(491.7, 153.7) | ErrorX=+171.7px | Normalized=+0.537 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:07 | Frame=7604 | Confidence=0.942 | Center=(491.5, 152.4) | ErrorX=+171.5px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:08 | Frame=7633 | Confidence=0.934 | Center=(491.7, 154.4) | ErrorX=+171.7px | Normalized=+0.536 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:09 | Frame=7661 | Confidence=0.940 | Center=(491.3, 152.1) | ErrorX=+171.3px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:10 | Frame=7690 | Confidence=0.941 | Center=(491.1, 152.1) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:11 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:11 | Frame=7718 | Confidence=0.939 | Center=(491.0, 152.5) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:12 | Frame=7745 | Confidence=0.935 | Center=(490.4, 152.3) | ErrorX=+170.4px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:13 | Frame=7772 | Confidence=0.941 | Center=(491.2, 152.1) | ErrorX=+171.2px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:14 | Frame=7800 | Confidence=0.938 | Center=(491.5, 152.6) | ErrorX=+171.5px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:15 | Frame=7828 | Confidence=0.936 | Center=(491.4, 153.0) | ErrorX=+171.4px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:16 | Frame=7856 | Confidence=0.935 | Center=(491.0, 157.6) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:17 | Frame=7884 | Confidence=0.940 | Center=(489.3, 165.4) | ErrorX=+169.3px | Normalized=+0.529 | Depth=3.859 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:07:18 | Frame=7912 | Confidence=0.934 | Center=(490.5, 167.4) | ErrorX=+170.5px | Normalized=+0.533 | Depth=3.856 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:19 | Frame=7941 | Confidence=0.929 | Center=(489.7, 155.1) | ErrorX=+169.7px | Normalized=+0.530 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:07:20 | Frame=7970 | Confidence=0.940 | Center=(490.5, 153.2) | ErrorX=+170.5px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:21 | Frame=7998 | Confidence=0.943 | Center=(489.3, 152.9) | ErrorX=+169.3px | Normalized=+0.529 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:07:22 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:22 | Frame=8026 | Confidence=0.934 | Center=(491.2, 154.8) | ErrorX=+171.2px | Normalized=+0.535 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:23 | Frame=8054 | Confidence=0.927 | Center=(491.1, 155.2) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:24 | Frame=8082 | Confidence=0.938 | Center=(490.7, 155.1) | ErrorX=+170.7px | Normalized=+0.534 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:25 | Frame=8110 | Confidence=0.942 | Center=(489.0, 152.9) | ErrorX=+169.0px | Normalized=+0.528 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:07:26 | Frame=8137 | Confidence=0.938 | Center=(490.6, 153.0) | ErrorX=+170.6px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:27 | Frame=8165 | Confidence=0.939 | Center=(491.3, 153.9) | ErrorX=+171.3px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:28 | Frame=8193 | Confidence=0.924 | Center=(489.4, 156.5) | ErrorX=+169.4px | Normalized=+0.529 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:07:29 | Frame=8220 | Confidence=0.936 | Center=(488.7, 152.3) | ErrorX=+168.7px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:07:30 | Frame=8248 | Confidence=0.938 | Center=(488.4, 153.2) | ErrorX=+168.4px | Normalized=+0.526 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:07:31 | Frame=8277 | Confidence=0.930 | Center=(490.8, 154.4) | ErrorX=+170.8px | Normalized=+0.534 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:32 | Frame=8305 | Confidence=0.932 | Center=(491.5, 165.3) | ErrorX=+171.5px | Normalized=+0.536 | Depth=3.858 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:33 | Frame=8333 | Confidence=0.935 | Center=(491.5, 154.0) | ErrorX=+171.5px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:34 | Frame=8361 | Confidence=0.935 | Center=(490.7, 165.5) | ErrorX=+170.7px | Normalized=+0.533 | Depth=3.858 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:35 | Frame=8389 | Confidence=0.933 | Center=(490.4, 154.7) | ErrorX=+170.4px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:36 | Frame=8417 | Confidence=0.936 | Center=(491.5, 154.8) | ErrorX=+171.5px | Normalized=+0.536 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:37 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:37 | Frame=8444 | Confidence=0.938 | Center=(490.6, 152.6) | ErrorX=+170.6px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:39 | Frame=8472 | Confidence=0.929 | Center=(491.1, 157.0) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:40 | Frame=8500 | Confidence=0.941 | Center=(488.6, 153.1) | ErrorX=+168.6px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:07:41 | Frame=8528 | Confidence=0.935 | Center=(490.6, 153.4) | ErrorX=+170.6px | Normalized=+0.533 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:42 | Frame=8556 | Confidence=0.933 | Center=(490.3, 154.0) | ErrorX=+170.3px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:42 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:43 | Frame=8584 | Confidence=0.929 | Center=(490.4, 156.5) | ErrorX=+170.4px | Normalized=+0.532 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:44 | Frame=8612 | Confidence=0.936 | Center=(491.0, 152.5) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:45 | Frame=8640 | Confidence=0.930 | Center=(490.4, 153.6) | ErrorX=+170.4px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:46 | Frame=8668 | Confidence=0.937 | Center=(490.1, 152.0) | ErrorX=+170.1px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:47 | Frame=8696 | Confidence=0.935 | Center=(490.4, 153.3) | ErrorX=+170.4px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:48 | Frame=8724 | Confidence=0.938 | Center=(490.2, 153.0) | ErrorX=+170.2px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:49 | Frame=8752 | Confidence=0.944 | Center=(490.9, 152.2) | ErrorX=+170.9px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:50 | Frame=8780 | Confidence=0.930 | Center=(490.9, 154.1) | ErrorX=+170.9px | Normalized=+0.534 | Depth=3.845 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:51 | Frame=8808 | Confidence=0.938 | Center=(490.1, 152.8) | ErrorX=+170.1px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:52 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:52 | Frame=8835 | Confidence=0.940 | Center=(491.6, 152.5) | ErrorX=+171.6px | Normalized=+0.536 | Depth=3.844 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:07:53 | Frame=8863 | Confidence=0.935 | Center=(491.1, 153.0) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:54 | Frame=8891 | Confidence=0.948 | Center=(488.5, 152.7) | ErrorX=+168.5px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:07:54 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:07:55 | Frame=8919 | Confidence=0.936 | Center=(490.2, 153.2) | ErrorX=+170.2px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:56 | Frame=8947 | Confidence=0.943 | Center=(488.5, 152.2) | ErrorX=+168.5px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:07:57 | Frame=8975 | Confidence=0.935 | Center=(490.3, 154.5) | ErrorX=+170.3px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:07:58 | Frame=9003 | Confidence=0.932 | Center=(490.7, 156.7) | ErrorX=+170.7px | Normalized=+0.534 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:59 | Frame=9031 | Confidence=0.939 | Center=(491.1, 153.0) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:07:59 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:08:00 | Frame=9059 | Confidence=0.937 | Center=(489.6, 162.4) | ErrorX=+169.6px | Normalized=+0.530 | Depth=3.852 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:08:01 | Frame=9088 | Confidence=0.931 | Center=(490.7, 157.0) | ErrorX=+170.7px | Normalized=+0.533 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:08:02 | Frame=9117 | Confidence=0.935 | Center=(489.3, 154.0) | ErrorX=+169.3px | Normalized=+0.529 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:08:03 | Frame=9145 | Confidence=0.930 | Center=(490.3, 154.3) | ErrorX=+170.3px | Normalized=+0.532 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:08:04 | Frame=9173 | Confidence=0.925 | Center=(489.5, 157.9) | ErrorX=+169.5px | Normalized=+0.530 | Depth=3.847 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:08:05 | Frame=9201 | Confidence=0.942 | Center=(490.2, 152.7) | ErrorX=+170.2px | Normalized=+0.532 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:08:06 | Frame=9229 | Confidence=0.941 | Center=(489.4, 152.4) | ErrorX=+169.4px | Normalized=+0.529 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:08:06 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False
+11:08:07 | Frame=9256 | Confidence=0.936 | Center=(491.0, 152.5) | ErrorX=+171.0px | Normalized=+0.534 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:08:08 | Frame=9284 | Confidence=0.939 | Center=(491.4, 152.1) | ErrorX=+171.4px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:08:09 | Frame=9312 | Confidence=0.930 | Center=(490.7, 155.8) | ErrorX=+170.7px | Normalized=+0.533 | Depth=3.845 m | Valid=100.0% | Sync=33.3ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:08:10 | Frame=9339 | Confidence=0.934 | Center=(489.0, 154.9) | ErrorX=+169.0px | Normalized=+0.528 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.264 | Motion=False
+11:08:11 | Frame=9367 | Confidence=0.935 | Center=(489.7, 152.9) | ErrorX=+169.7px | Normalized=+0.530 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:08:12 | Frame=9395 | Confidence=0.942 | Center=(488.5, 152.5) | ErrorX=+168.5px | Normalized=+0.527 | Depth=3.845 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.263 | Motion=False
+11:08:13 | Frame=9424 | Confidence=0.939 | Center=(489.3, 152.8) | ErrorX=+169.3px | Normalized=+0.529 | Depth=3.844 m | Valid=100.0% | Sync=16.7ms | State=ALIGN | Linear=0.000 | Angular=-0.265 | Motion=False
+11:08:14 | Frame=9451 | Confidence=0.936 | Center=(490.0, 152.2) | ErrorX=+170.0px | Normalized=+0.531 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.266 | Motion=False
+11:08:15 | Frame=9479 | Confidence=0.936 | Center=(491.1, 152.5) | ErrorX=+171.1px | Normalized=+0.535 | Depth=3.844 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.267 | Motion=False
+11:08:16 | Frame=9507 | Confidence=0.933 | Center=(491.4, 157.1) | ErrorX=+171.4px | Normalized=+0.536 | Depth=3.846 m | Valid=100.0% | Sync=0.0ms | State=ALIGN | Linear=0.000 | Angular=-0.268 | Motion=False
+11:08:17 | State=DEPTH_SYNC_OR_TIMEOUT | Linear=0.000 | Angular=0.000 | Motion=False

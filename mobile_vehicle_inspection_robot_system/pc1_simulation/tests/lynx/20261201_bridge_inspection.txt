@@ -1,0 +1,12 @@
+ROS2 BRIDGE INSPECTION
+============================================================
+ROS2 Bridge Enabled: True
+
+[Environment Variables]
+ROS_DISTRO: jazzy
+ROS_DOMAIN_ID: 115
+RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+FASTRTPS_DEFAULT_PROFILES_FILE: /home/rokey/.ros/fastdds_whitelist.xml
+ROS_LOCALHOST_ONLY: NOT SET
+ROS_AUTOMATIC_DISCOVERY_RANGE: SUBNET
+Fast DDS XML Exists: True

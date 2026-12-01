@@ -1,0 +1,7 @@
+/parameter_events [rcl_interfaces/msg/ParameterEvent]
+/robot2/camera/camera_info [sensor_msgs/msg/CameraInfo]
+/robot2/camera/depth [sensor_msgs/msg/Image]
+/robot2/camera/rgb [sensor_msgs/msg/Image]
+/robot2/scan [sensor_msgs/msg/LaserScan]
+/robot2/wheel_commands [sensor_msgs/msg/JointState]
+/rosout [rcl_interfaces/msg/Log]

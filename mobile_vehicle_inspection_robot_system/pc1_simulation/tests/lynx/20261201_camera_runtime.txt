@@ -1,0 +1,11 @@
+CAMERA GRAPH RUNTIME INSPECTION
+============================================================
+Timeline Playing: True
+Context.inputs:domain_id: 0
+Context.inputs:useDomainIDEnvVar: True
+Context.outputs:context: 94812949308872
+RenderProduct.inputs:enabled: True
+RenderProduct.outputs:renderProductPath: /Render/OmniverseKit/HydraTextures/Replicator_01
+RGBPublish.inputs:enabled: True
+DepthPublish.inputs:enabled: True
+CameraInfoPublish.inputs:enabled: True

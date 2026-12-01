@@ -1,0 +1,12 @@
+header:
+  stamp:
+    sec: 304
+    nanosec: 66682524
+  frame_id: robot2_camera_optical_frame
+height: 360
+width: 640
+encoding: 32FC1
+is_bigendian: 0
+step: 2560
+data: '<sequence type: uint8, length: 921600>'
+---

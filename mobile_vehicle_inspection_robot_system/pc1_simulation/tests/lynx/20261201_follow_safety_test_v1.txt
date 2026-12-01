@@ -1,0 +1,14 @@
+
+=== FOLLOW SAFETY TEST V1 ===
+11:15:49 | State=WAIT_COMMAND | Front=infm | AllMin=infm | RawV=0.000 | RawW=0.000 | SafeV=0.000 | SafeW=0.000 | Zero=0 | Invalid=0 | Inf=0 | Masked=0 | Motion=False
+11:15:50 | State=INVALID_SCAN | Front=4.229m | AllMin=0.564m | RawV=0.000 | RawW=-0.268 | SafeV=0.000 | SafeW=0.000 | Zero=28 | Invalid=2290 | Inf=0 | Masked=462 | Motion=False
+11:15:51 | State=INVALID_SCAN | Front=4.225m | AllMin=0.567m | RawV=0.000 | RawW=-0.266 | SafeV=0.000 | SafeW=0.000 | Zero=73 | Invalid=2326 | Inf=0 | Masked=462 | Motion=False
+11:15:52 | State=INVALID_SCAN | Front=7.200m | AllMin=0.568m | RawV=0.000 | RawW=-0.266 | SafeV=0.000 | SafeW=0.000 | Zero=29 | Invalid=2314 | Inf=0 | Masked=462 | Motion=False
+11:15:53 | State=INVALID_SCAN | Front=4.227m | AllMin=0.568m | RawV=0.000 | RawW=-0.268 | SafeV=0.000 | SafeW=0.000 | Zero=27 | Invalid=2245 | Inf=0 | Masked=462 | Motion=False
+11:15:54 | State=INVALID_SCAN | Front=4.217m | AllMin=0.564m | RawV=0.000 | RawW=-0.268 | SafeV=0.000 | SafeW=0.000 | Zero=29 | Invalid=2214 | Inf=0 | Masked=462 | Motion=False
+11:15:55 | State=INVALID_SCAN | Front=7.207m | AllMin=0.569m | RawV=0.000 | RawW=-0.268 | SafeV=0.000 | SafeW=0.000 | Zero=28 | Invalid=2314 | Inf=0 | Masked=462 | Motion=False
+11:15:56 | State=INVALID_SCAN | Front=4.237m | AllMin=0.566m | RawV=0.000 | RawW=-0.268 | SafeV=0.000 | SafeW=0.000 | Zero=29 | Invalid=2286 | Inf=0 | Masked=462 | Motion=False
+11:15:57 | State=INVALID_SCAN | Front=4.222m | AllMin=0.569m | RawV=0.000 | RawW=-0.266 | SafeV=0.000 | SafeW=0.000 | Zero=30 | Invalid=2283 | Inf=0 | Masked=462 | Motion=False
+11:15:58 | State=INVALID_SCAN | Front=4.232m | AllMin=0.568m | RawV=0.000 | RawW=-0.267 | SafeV=0.000 | SafeW=0.000 | Zero=0 | Invalid=2315 | Inf=0 | Masked=462 | Motion=False
+11:15:59 | State=INVALID_SCAN | Front=4.230m | AllMin=0.567m | RawV=0.000 | RawW=-0.264 | SafeV=0.000 | SafeW=0.000 | Zero=37 | Invalid=2157 | Inf=0 | Masked=462 | Motion=False
+11:16:00 | State=INVALID_SCAN | Front=4.232m | AllMin=0.567m | RawV=0.000 | RawW=-0.267 | SafeV=0.000 | SafeW=0.000 | Zero=28 | Invalid=2155 | Inf=0 | Masked=462 | Motion=False

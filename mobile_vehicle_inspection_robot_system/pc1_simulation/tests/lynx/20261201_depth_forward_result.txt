@@ -1,0 +1,12 @@
+10:03:55 | Frame=1223 | Confidence=0.920 | Center=(327.1, 136.9) | ErrorX=+7.1px | Normalized=+0.022 | Depth=5.261 m | Valid=100.0% | Sync=16.7ms
+10:03:56 | Frame=1251 | Confidence=0.925 | Center=(325.5, 136.8) | ErrorX=+5.5px | Normalized=+0.017 | Depth=5.262 m | Valid=100.0% | Sync=16.7ms
+10:03:57 | Frame=1278 | Confidence=0.914 | Center=(326.6, 136.8) | ErrorX=+6.6px | Normalized=+0.021 | Depth=5.261 m | Valid=100.0% | Sync=16.7ms
+10:03:58 | Frame=1305 | Confidence=0.940 | Center=(326.6, 136.9) | ErrorX=+6.6px | Normalized=+0.021 | Depth=5.261 m | Valid=100.0% | Sync=16.7ms
+10:03:59 | Frame=1319 | Confidence=0.929 | Center=(325.3, 136.9) | ErrorX=+5.3px | Normalized=+0.017 | Depth=5.294 m | Valid=100.0% | Sync=16.7ms
+10:04:00 | Frame=1332 | Confidence=0.950 | Center=(322.5, 136.7) | ErrorX=+2.5px | Normalized=+0.008 | Depth=5.337 m | Valid=100.0% | Sync=0.0ms
+10:04:01 | Frame=1344 | Confidence=0.944 | Center=(320.2, 136.6) | ErrorX=+0.2px | Normalized=+0.001 | Depth=5.367 m | Valid=100.0% | Sync=0.0ms
+10:04:02 | Frame=1355 | Confidence=0.872 | Center=(316.1, 137.1) | ErrorX=-3.9px | Normalized=-0.012 | Depth=5.412 m | Valid=100.0% | Sync=0.0ms
+10:04:03 | Frame=1369 | Confidence=0.879 | Center=(314.6, 136.5) | ErrorX=-5.4px | Normalized=-0.017 | Depth=5.445 m | Valid=100.0% | Sync=0.0ms
+10:04:04 | Frame=1388 | Confidence=0.921 | Center=(316.6, 136.0) | ErrorX=-3.4px | Normalized=-0.011 | Depth=5.446 m | Valid=100.0% | Sync=0.0ms
+10:04:06 | Frame=1398 | Confidence=0.899 | Center=(315.4, 136.5) | ErrorX=-4.6px | Normalized=-0.014 | Depth=5.448 m | Valid=100.0% | Sync=16.7ms
+10:04:07 | Frame=1414 | Confidence=0.906 | Center=(316.8, 135.5) | ErrorX=-3.2px | Normalized=-0.010 | Depth=5.443 m | Valid=100.0% | Sync=16.7ms

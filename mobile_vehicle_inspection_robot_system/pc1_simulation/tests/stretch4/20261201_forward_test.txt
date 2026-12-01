@@ -1,0 +1,6 @@
+STRETCH 4 FORWARD TEST
+wheel_0_joint: -30.0 deg/s
+wheel_1_joint: -30.0 deg/s
+wheel_2_joint: 60.0 deg/s
+Drive command test finished
+Stop command sent: 0.0 deg/s

@@ -1,0 +1,7 @@
+STRETCH 4 YOLO MOTION TEST
+wheel_0_joint: -30.0 deg/s
+wheel_1_joint: -30.0 deg/s
+wheel_2_joint: 60.0 deg/s
+Elapsed: 8.03 sec
+Stop command sent
+Timeline Playing: True

@@ -1,0 +1,26 @@
+STRETCH 4 DEPTH REGION INSPECTION
+==================================================
+
+[CENTER]
+Total Pixels: 441
+Valid Pixels: 0
+Valid Ratio: 0.0%
+Depth: INVALID
+
+[MAST]
+Total Pixels: 800
+Valid Pixels: 800
+Valid Ratio: 100.0%
+Min: 5.334 m
+Max: 5.350 m
+Median: 5.336 m
+Std: 0.005 m
+
+[BASE]
+Total Pixels: 2240
+Valid Pixels: 2240
+Valid Ratio: 100.0%
+Min: 5.230 m
+Max: 5.290 m
+Median: 5.249 m
+Std: 0.015 m
