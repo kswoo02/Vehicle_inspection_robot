@@ -27,6 +27,7 @@ import os
 import queue
 import threading
 import urllib.error
+import urllib.parse   # [수정] 이미지 업로드 쿼리 ([원본] 없음)
 import urllib.request
 
 import rclpy
@@ -47,7 +48,12 @@ TOPICS = {
     "/inspection/retrieval": "retrieval",
     "/inspection/alerts": "alert",
     "/inspection/done": "done",
+    "/inspection/vehicle": "vehicle",   # [수정] 차량 정차 {"stopped": true} ([원본] 없음)
 }
+# [수정] 이미지 토픽 (sensor_msgs/CompressedImage, format "png", header.frame_id = JSON 메타):
+#   /inspection/capture_image  frame_id {"inspection_id", "zone", "kind"} -> POST /api/images 후 capture 이벤트
+#   /inspection/view_image     frame_id {"name": "lidar", "caption"}      -> POST /api/view/<name> (진행 상황 라이다 화면)
+# [원본] (없음)
 
 
 class InspectionBridge(Node):
@@ -57,6 +63,10 @@ class InspectionBridge(Node):
         self.outbox: queue.Queue = queue.Queue(maxsize=1000)  # 콜백을 막지 않도록 HTTP 전송은 별도 스레드
         for topic, kind in TOPICS.items():
             self.create_subscription(String, topic, lambda msg, k=kind, t=topic: self.on_topic(k, t, msg), 10)
+        # [수정] 이미지 토픽 구독 ([원본] 없음)
+        from sensor_msgs.msg import CompressedImage
+        self.create_subscription(CompressedImage, "/inspection/capture_image", lambda m: self.on_image("capture", m), 5)
+        self.create_subscription(CompressedImage, "/inspection/view_image", lambda m: self.on_image("view", m), 2)
         self.command_pub = self.create_publisher(String, "/inspection/command", 10)
         self.start_client = self.create_client(Trigger, "/inspection/start")
         threading.Thread(target=self.sender, daemon=True).start()
@@ -80,9 +90,61 @@ class InspectionBridge(Node):
         except queue.Full:
             self.get_logger().warning("전송 대기열이 가득 참 — 이벤트 버림")
 
+    # [수정] 이미지 토픽 -> 전송 대기열 (실제 업로드는 sender 스레드)
+    def on_image(self, kind: str, msg) -> None:
+        try:
+            meta = json.loads(msg.header.frame_id or "{}")
+        except ValueError:
+            self.get_logger().warning(f"{kind} 이미지: frame_id JSON 해석 실패 — 무시")
+            return
+        job = {"_image": kind, "meta": meta, "ext": (msg.format or "png").split(";")[0].strip().lower() or "png",
+               "data": bytes(msg.data)}
+        if kind == "view":                                     # 라이다 화면은 최신 1장만 의미 있음: 가득 차면 버림
+            try:
+                self.outbox.put_nowait(job)
+            except queue.Full:
+                pass
+            return
+        try:
+            self.outbox.put_nowait(job)
+        except queue.Full:
+            self.get_logger().warning("전송 대기열이 가득 참 — 사진 버림")
+
+    def send_image(self, job: dict) -> None:
+        meta = job["meta"]
+        if job["_image"] == "view":
+            q = urllib.parse.urlencode({"caption": meta.get("caption", "")})
+            req = urllib.request.Request(f"{SERVER_URL}/api/view/{meta.get('name', 'lidar')}?{q}", data=job["data"], method="POST",
+                                         headers={"Content-Type": "application/octet-stream"})
+            urllib.request.urlopen(req, timeout=5).read()
+            return
+        iid = meta.get("inspection_id", self.inspection_id)
+        q = urllib.parse.urlencode({"inspection_id": iid, "zone": meta.get("zone"), "ext": job["ext"]})
+        req = urllib.request.Request(f"{SERVER_URL}/api/images?{q}", data=job["data"], method="POST",
+                                     headers={"Content-Type": "application/octet-stream"})
+        ok, path = True, None
+        try:
+            path = json.loads(urllib.request.urlopen(req, timeout=15).read() or b"{}").get("path")
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            ok = False
+            self.get_logger().warning(f"사진 업로드 실패: {e}")
+        ev = {"type": "capture", "inspection_id": iid, "zone": meta.get("zone"), "kind": meta.get("kind", "수색"),
+              "ok": ok and bool(path), "image": path, "reason": None if (ok and path) else "사진 업로드 실패"}
+        r = urllib.request.Request(SERVER_URL + "/api/events", data=json.dumps(ev).encode(), method="POST",
+                                   headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(r, timeout=5).read()
+    # [원본] (없음)
+
     def sender(self) -> None:
         while True:
             body = self.outbox.get()
+            # [수정] 이미지 작업 ([원본] 없음)
+            if "_image" in body:
+                try:
+                    self.send_image(body)
+                except (urllib.error.URLError, TimeoutError) as e:
+                    self.get_logger().warning(f"이미지 전송 실패: {e}")
+                continue
             req = urllib.request.Request(SERVER_URL + "/api/events", data=json.dumps(body).encode(), method="POST",
                                          headers={"Content-Type": "application/json"})
             try:

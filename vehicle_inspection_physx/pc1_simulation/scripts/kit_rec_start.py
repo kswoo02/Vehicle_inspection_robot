@@ -1,0 +1,9 @@
+"""Isaac 안에서 실행: 녹화용 ROS 2 토픽 발행 시작 (kit_setup_scene.py 다음, 시나리오 시작 전에).
+호스트에서 bag 은 따로:  ~/vehicle_inspection_physx/pc1_simulation/scripts/record_bag.sh <이름>
+"""
+import builtins
+import os
+
+_ROOT = os.path.expanduser("~/vehicle_inspection_physx/pc1_simulation")
+exec(open(_ROOT + "/ros2_bridge/ros2_record.py").read(), builtins.AUTO_NS)
+exec("rec_start()", builtins.AUTO_NS)

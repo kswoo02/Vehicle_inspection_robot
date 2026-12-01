@@ -132,7 +132,7 @@
     validate();
     $('#progress-meta').innerHTML = `${UI.esc(insp.inspection_no)} · ${UI.plate(insp.plate, true)}${insp.precise_mode ? ' <span class="tag-precise">정밀 검사</span>' : ''}`;
     log(`검사 시작 — ${insp.inspection_no}`);
-    showAbort(insp.status === '진행 중');
+    showAbort(insp.status !== '완료' && insp.status !== '중단');   // [수정] 검사 중단 버튼 ([원본] 없음)
   }
 
   // [수정] 검사 중단: 서버 상태를 '중단'으로 바꾸면 Isaac 브리지가 1초 안에 미션을 멈춘다
@@ -140,7 +140,7 @@
   function showAbort(on) { if (abortBtn) abortBtn.hidden = !on; }
   if (abortBtn) abortBtn.addEventListener('click', async () => {
     const cur = state.current;
-    if (!cur || cur.status !== '진행 중') return;
+    if (!cur || cur.status === '완료' || cur.status === '중단') return;
     if (!confirm('검사를 중단할까요? 로봇이 멈추고 결과는 중단으로 기록됩니다.')) return;
     abortBtn.disabled = true;
     try {

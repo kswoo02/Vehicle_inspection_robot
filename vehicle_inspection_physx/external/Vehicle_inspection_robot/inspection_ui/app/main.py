@@ -109,6 +109,9 @@ def create_app() -> FastAPI:
         d, msgs = run(service.decide, iid, body.action, body.unverified_confirmed)
         for m in msgs:
             await hub.broadcast(m)
+        # [수정] 조치(통과/차단) 끝 -> 로봇에 알림 (다음 차량 준비: 장면 재구성·정차 재확인)
+        await hub.send_robot({"cmd": "released", "inspection_id": iid, "action": body.action})
+        # [원본] (없음)
         return d
 
     # ---------- 로봇 → 서버 ----------
@@ -119,6 +122,10 @@ def create_app() -> FastAPI:
             await hub.broadcast(m)
         for c in cmds:
             await hub.send_robot(c)
+        # [수정] 검사가 '중단'으로 끝나면(근무자 [검사 중단] 포함) 로봇에도 stop 명령 (ROS 2 연결 로봇은 서버를 조회하지 않음)
+        if e.get("type") == "done" and e.get("status") == "중단":
+            await hub.send_robot({"cmd": "stop", "inspection_id": e.get("inspection_id"), "reason": e.get("reason")})
+        # [원본] (없음)
         return resp
 
     @app.post("/api/images")

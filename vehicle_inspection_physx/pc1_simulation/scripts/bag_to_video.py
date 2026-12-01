@@ -73,6 +73,29 @@ def latest(seq, t):
     return best
 
 
+# [수정] 판정 화면(YOLO)은 판정할 때만 들어옴 -> 오래된 사진은 어둡게 + "마지막 판정 N초 전" 표시 (멈춘 화면을 실시간으로 오해하지 않게)
+def latest_fresh(seq, t, fresh=15.0):
+    best = None
+    for tt, v in seq:
+        if tt <= t:
+            best = (tt, v)
+        else:
+            break
+    if best is None:
+        return None
+    age = t - best[0]
+    a = best[1]
+    if age <= fresh:
+        return a
+    img = Image.fromarray((np.asarray(a) * 0.45).astype(np.uint8))
+    dr = ImageDraw.Draw(img)
+    w, h = img.size
+    f = font(max(16, w // 22))
+    dr.text((w * 0.05, h * 0.42), "마지막 판정 %d초 전 (판정할 때만 갱신)" % int(age), fill=(255, 230, 90), font=f)
+    return np.asarray(img)
+# [원본] (없음)
+
+
 def topview(D, t, size=(560, 560), x_rng=(-3.0, 5.0), y_rng=(-17.0, -3.0)):
     W, H = size
     s = min(W / (x_rng[1] - x_rng[0]), H / (y_rng[1] - y_rng[0]))
@@ -195,8 +218,8 @@ def main(bag, out_dir, span="pick", screen=None, offset=0.0):
         f1[:80] = hd
         f1[80:, :360] = label(fit(head, 360, 640), "머리 카메라")
         f1[80:, 360:1000] = label(fit(tv, 640, 640, (250, 250, 250)), "위에서 본 지도", color=(255, 255, 255))
-        yv = latest(D["/yolo/vehicle/image"], t)
-        yi = latest(D["/yolo/items/image"], t)
+        yv = latest_fresh(D["/yolo/vehicle/image"], t)              # [수정] ([원본] latest(...))
+        yi = latest_fresh(D["/yolo/items/image"], t)                # [수정] ([원본] latest(...))
         f1[80:400, 1000:] = label(fit(yv, 280, 320), "차량 YOLO", 15)
         f1[400:, 1000:] = label(fit(yi, 280, 320), "물품 YOLO", 15)
         v1.write(cv2.cvtColor(f1, cv2.COLOR_RGB2BGR))

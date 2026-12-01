@@ -591,9 +591,15 @@ def _install(B):
             # [수정] UI 에서 [검사 중단]을 누르면 서버 상태가 '중단'이 됨 -> 1 s 마다 확인해서 미션을 멈춘다
             if now - t_chk >= 1.0:
                 t_chk = now
-                st_i, d_i = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/inspections/%d" % iid)
-                insp = (d_i or {}).get("inspection", d_i) if isinstance(d_i, dict) else {}
-                if st_i == 200 and isinstance(insp, dict) and insp.get("status") not in (None, "진행 중"):
+                # [수정] ROS 2 연결이면 서버를 조회하지 않고 /inspection/command 의 stop 으로 판단
+                if B.get("ros"):
+                    aborted = B.get("abort_req") == iid
+                else:
+                    st_i, d_i = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/inspections/%d" % iid)
+                    insp = (d_i or {}).get("inspection", d_i) if isinstance(d_i, dict) else {}
+                    aborted = st_i == 200 and isinstance(insp, dict) and insp.get("status") not in (None, "진행 중")
+                # [원본] st_i, d_i = ... GET /api/inspections/<iid> ... if st_i == 200 and ... status not in (None, "진행 중"):
+                if aborted:
                     task.cancel()
                     try:
                         A["drive"] = None
@@ -658,6 +664,37 @@ def _install(B):
         B["last_result"] = res
         B["status"] = "검사 끝 #%d — UI 에서 조치(통과/차단)하면 다음 차량 준비" % iid
         B["iid"] = None
+
+    # [수정] ROS 2 연결 (UI_TRANSPORT=ros2): 서버를 조회하지 않고 /inspection/command 로 시작·조치를 받는다.
+    #        start -> 검사 실행, released(조치 끝) -> 다음 차량 준비, stop -> run_inspection 이 abort_req 로 멈춤
+    async def main_ros():
+        B["t0"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        await build_scene()
+        await announce_vehicle()
+        while B["alive"]:
+            await asyncio.sleep(0.2)
+            try:
+                cmd = B["poster"].cmds.get_nowait()
+            except queue.Empty:
+                continue
+            c = cmd.get("cmd")
+            if c == "start" and cmd.get("inspection_id") is not None and B.get("iid") is None:
+                iid = int(cmd["inspection_id"])
+                B["abort_req"] = None
+                try:
+                    await run_inspection(iid)
+                except Exception:
+                    import traceback
+                    B["errors"].append(("run_inspection", traceback.format_exc()))
+                    ev(type="done", inspection_id=iid, status="중단", reason="브리지 오류: 로그 확인")
+                    B["iid"] = None
+            elif c == "released" and B.get("iid") is None:
+                if B.get("scene_used"):
+                    await build_scene()
+                    await announce_vehicle()
+                else:
+                    ev(type="vehicle", stopped=True)
+    # [원본] (없음)
 
     async def main():
         B["t0"] = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -746,7 +783,87 @@ def _install(B):
 
     B["view_task"] = asyncio.ensure_future(view_loop())
     # [원본] (없음)
-    B["task"] = asyncio.ensure_future(main())
+    B["task"] = asyncio.ensure_future(main_ros() if B.get("ros") else main())   # [수정] ([원본] main())
+
+
+# [수정] ROS 2 전송 (UI_TRANSPORT=ros2). Poster 와 같은 모양(event/capture/view/stop) 이라 나머지 코드는 그대로.
+#   로봇 -> UI: std_msgs/String JSON  /inspection/{state,pose,detection,retrieval,alerts,done,vehicle,capture}
+#               sensor_msgs/CompressedImage(png, frame_id=JSON 메타)  /inspection/capture_image, /inspection/view_image
+#   UI -> 로봇: /inspection/command (String JSON: start / stop / released),  /inspection/start (std_srvs/Trigger)
+#   Isaac Sim 5.1 Kit 안 rclpy (isaacsim.ros2.bridge). ROS_DOMAIN_ID 가 없으면 115.
+class RosPoster:
+    TOPIC = {"state": "/inspection/state", "pose": "/inspection/pose", "detection": "/inspection/detection",
+             "retrieval": "/inspection/retrieval", "alert": "/inspection/alerts", "done": "/inspection/done",
+             "vehicle": "/inspection/vehicle", "capture": "/inspection/capture"}
+
+    def __init__(self, B):
+        os.environ.setdefault("ROS_DOMAIN_ID", "115")
+        from isaacsim.core.utils.extensions import enable_extension
+        enable_extension("isaacsim.ros2.bridge")
+        import omni.kit.app
+        import rclpy
+        from sensor_msgs.msg import CompressedImage
+        from std_msgs.msg import String
+        from std_srvs.srv import Trigger
+        self.B, self.String, self.Img = B, String, CompressedImage
+        self.views = {}
+        self.cmds = queue.Queue()
+        if not rclpy.ok():
+            rclpy.init()
+        self.node = rclpy.create_node("isaac_inspection_robot")
+        self.pub = {k: self.node.create_publisher(String, t, 10) for k, t in self.TOPIC.items()}
+        self.img_pub = self.node.create_publisher(CompressedImage, "/inspection/capture_image", 5)
+        self.view_pub = self.node.create_publisher(CompressedImage, "/inspection/view_image", 2)
+        self.node.create_subscription(String, "/inspection/command", self._on_cmd, 10)
+        self.node.create_service(Trigger, "/inspection/start", self._on_start_srv)
+        self._sub = omni.kit.app.get_app().get_update_event_stream().create_subscription_to_pop(
+            lambda _e: rclpy.spin_once(self.node, timeout_sec=0.0), name="vinsp.ui_ros2")
+        B["ros"] = True
+
+    def _on_cmd(self, msg):
+        try:
+            cmd = json.loads(msg.data)
+        except ValueError:
+            return
+        if cmd.get("cmd") == "stop":
+            self.B["abort_req"] = cmd.get("inspection_id")             # run_inspection 이 1 s 안에 미션을 멈춤
+        else:
+            self.cmds.put(cmd)
+
+    def _on_start_srv(self, req, resp):
+        resp.success = self.B.get("iid") is None and "대기" in str(self.B.get("status"))
+        resp.message = str(self.B.get("status"))
+        return resp
+
+    def event(self, ev):
+        t = ev.get("type")
+        if t not in self.pub:
+            return
+        body = {k: v for k, v in ev.items() if k not in ("type", "_key")}
+        self.pub[t].publish(self.String(data=json.dumps(body, ensure_ascii=False, default=str)))
+        self.B["sent"] += 1
+
+    def _img(self, pub, data, meta):
+        m = self.Img()
+        m.header.frame_id = json.dumps(meta, ensure_ascii=False)
+        m.format = "png"
+        m.data = bytes(data)
+        pub.publish(m)
+
+    def capture(self, iid, zone, kind, png_path):
+        with open(png_path, "rb") as f:
+            self._img(self.img_pub, f.read(), {"inspection_id": iid, "zone": zone, "kind": kind})
+
+    def view(self, name, data, caption=""):
+        self._img(self.view_pub, data, {"name": name, "caption": caption})
+
+    def stop(self):
+        self._sub = None
+        try:
+            self.node.destroy_node()
+        except Exception:
+            pass
+# [원본] (없음)
 
 
 def start():
@@ -756,7 +873,8 @@ def start():
         old["stop"]()
     B = dict(alive=True, status="시작", errors=[], sent=0, handled=set(), iid=None, zone=None, dets={}, det_world={},
              det_ids={}, touches=set(), seen_hinges=[], server=SERVER)
-    B["poster"] = Poster(B)
+    # [수정] UI_TRANSPORT=ros2 면 ROS 2, 아니면 HTTP ([원본] B["poster"] = Poster(B))
+    B["poster"] = RosPoster(B) if os.environ.get("UI_TRANSPORT", "http").lower() == "ros2" else Poster(B)
 
     def stop():
         B["alive"] = False
@@ -769,7 +887,9 @@ def start():
     B["stop"] = stop
     builtins.UI_BRIDGE = B
     _install(B)
-    print("[ui-bridge] 시작: 서버 %s, 상태 UI_BRIDGE['status']" % SERVER)
+    # [수정] 연결 방식 표시 ([원본] print("[ui-bridge] 시작: 서버 %s, 상태 UI_BRIDGE['status']" % SERVER))
+    print("[ui-bridge] 시작: %s, 상태 UI_BRIDGE['status']" % (
+        "ROS 2 (ROS_DOMAIN_ID=%s, /inspection/*)" % os.environ.get("ROS_DOMAIN_ID") if B.get("ros") else "HTTP 서버 %s" % SERVER))
     return B
 
 
