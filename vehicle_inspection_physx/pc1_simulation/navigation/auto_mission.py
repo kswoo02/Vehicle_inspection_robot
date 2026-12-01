@@ -391,6 +391,26 @@ def _attach_prim(item_cls):
     return best, bd
 
 
+TRACK_PRM = dict(
+    max_jump=0.35,        # [2026-12-01 사용자] 다시 잴 때 이 거리 안이면 옮겨진 같은 물체로 봄 [m] ([이전] 0.12, 넘으면 옛 위치로 그냥 진행 - 버그)
+    move_tol=0.012,       # 이보다 많이 옮겨졌으면 베이스·팔을 다시 맞춤 [m]
+    max_rounds=4,         # 최종 진입 뒤 다시 재고 맞추는 최대 횟수
+    base_step_max=0.25,   # 한 번에 베이스를 옮길 최대 거리 [m] (넘으면 진입 시작점으로 물러나 다시 계획)
+)
+
+
+async def track_item(item, item_cls, tag=""):
+    """[2026-12-01 사용자] 물체 위치를 손목 카메라로 지금 다시 잰다 (상대 좌표 -> 월드). 반환 (새 item 또는 None, 이동 벡터 xy 또는 None, 측정 info)."""
+    me, info = await measure_best(item_cls, near_xy=item["center"], max_d=TRACK_PRM["max_jump"])
+    if me is None:
+        log("물체 다시 재기 실패", tag=tag, **info)
+        return None, None, info
+    d = np.asarray(me["center"], float) - np.asarray(item["center"], float)
+    new = dict(item, center=np.asarray(me["center"], float), radius=me["width"] / 2, z_bot=me["z_bot"], z_top=me["z_top"])
+    log("물체 다시 재기", tag=tag, moved_mm=np.round(d * 1000, 1).tolist(), new=np.round(new["center"], 3).tolist(), src=info.get("src"))
+    return new, d, info
+
+
 async def wait_base_still(tag="", tmax=3.0, still_s=0.5, d_tol=0.0005, a_tol=0.0005):
     """[2026-12-01 사용자 승인] straight() 가 도착을 알린 뒤에도 베이스가 약 13 mm·1.7° 더 움직임 (시험대 측정).
     팔 IK 를 풀기 전에 베이스가 멈출 때까지 기다린다: still_s 동안 위치 변화 < d_tol [m], 방향 변화 < a_tol [rad]. 반환 기다린 시간 [s].
@@ -444,8 +464,12 @@ async def grasp(item, item_cls, plan, up):
         await straight((px, py), yaw, 0.08, tag="pre_return")
     # [변형 tip 2026-12-01] 진입점에서 손목 카메라로 재서(item_measure) 모양·폭·높이·중심 -> 공통 규칙으로 잡는 점과 벌림
     #   [복사본] new_c = relocate_item(item, item_cls) (중심만, 지름은 클래스 사전값)
-    me, minfo = await measure_best(item_cls, near_xy=item["center"])
+    me, minfo = await measure_best(item_cls, near_xy=item["center"], max_d=TRACK_PRM["max_jump"])
     gr = grasp_from_measure(me) if me is not None else None
+    if me is None:                                                   # [2026-12-01] 못 찾으면 옛 위치로 팔을 뻗지 않음 -> 물러나 다시 보기
+        log("집기 전 측정 실패 -> 다시 보기", **minfo)
+        await fold_arm()
+        return False, "물체를 다시 찾지 못함 (옮겨졌을 수 있음)"
     log("집기 전 측정", found=me is not None, old=np.round(item["center"], 3).tolist(),
         new=None if me is None else np.round(me["center"], 3).tolist(), mode=None if gr is None else gr["mode"], **minfo)
     from pc1_simulation.navigation import item_policy as _IPt
@@ -473,6 +497,25 @@ async def grasp(item, item_cls, plan, up):
     if not ok:
         return False, "최종 진입 정지 (거리 감시)"
     await wait_base_still(tag="grasp")                                # [2026-12-01] 베이스가 멈춘 뒤 IK ([이전] 도착 직후 바로 IK)
+    # [2026-12-01 사용자] 물체가 움직여도 따라가서 잡기: 최종 진입 뒤 손목 카메라로 다시 재고, 옮겨졌으면 베이스를 그만큼 옮겨 다시 잼
+    if item_cls not in ("dagger",):
+        for _rnd in range(TRACK_PRM["max_rounds"]):
+            new, dmv, _ti = await track_item(item, item_cls, tag="final_%d" % _rnd)
+            if new is None:
+                await fold_arm()
+                await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_track_lost")
+                return False, "물체를 다시 찾지 못함 (최종 진입 뒤)"
+            item = new
+            if float(np.hypot(*dmv)) <= TRACK_PRM["move_tol"]:
+                break
+            if float(np.hypot(*dmv)) > TRACK_PRM["base_step_max"]:
+                await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_track_far")
+                return False, "물체 이동 %.2f m (다시 계획)" % float(np.hypot(*dmv))
+            bx_, by_, _ = base_pose2d()
+            if not await straight((bx_ + dmv[0], by_ + dmv[1]), yaw, PRM["v_final"], nose=None, final=True, tag="track_follow"):
+                await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_track_block")
+                return False, "물체 이동: 따라가는 중 정지 (거리 감시)"
+            await wait_base_still(tag="track_follow")
     # [복사본 접근 2번] 실제 도착한 베이스 자세에서 IK (checkpoint ToolSolver 방식): 리프트·팔·손목 yaw 로 남은 오차를 메움
     tz = plan.get("z", item["z_bot"] + item.get("com_h", 0.6 * (item["z_top"] - item["z_bot"])))
     sol = reach_solve([float(item["center"][0]), float(item["center"][1]), float(tz)])
@@ -514,6 +557,20 @@ async def grasp(item, item_cls, plan, up):
         await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_side_err")
         return False, "옆 방향 어긋남 %.3f m (진입 정지)" % d_side
     await joints(**arm_targets(ext=max(K["ext_min"], ext_new - item["radius"] - 0.07)))
+    if item_cls not in ("dagger",):                                  # [2026-12-01 사용자] 뻗기 직전 한 번 더 재기 (손끝 앞 7 cm + 반지름)
+        new, dmv, _ti = await track_item(item, item_cls, tag="pre_close")
+        if new is not None and float(np.hypot(*dmv)) > TRACK_PRM["move_tol"]:
+            item = new
+            rx, ry, rth = base_pose2d(); Rb = rot2(rth)
+            pad_pred = np.array([rx, ry]) + Rb @ np.array([K["PAD_X0"] + plan["ext"], K["PAD_Y"]])
+            dv = np.asarray(item["center"], float) - pad_pred
+            d_along, d_side = float(dv @ Rb[:, 0]), float(dv @ Rb[:, 1])
+            if abs(d_side) >= max(0.005, half - item["radius"] - 0.012) or not (K["ext_min"] <= plan["ext"] + d_along <= K["ext_max"]):
+                await joints(**arm_targets(ext=0.0))
+                await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_track_reach")
+                return False, "물체 이동: 뻗는 중 (다시 계획)"
+            ext_new = float(plan["ext"] + d_along)
+            log("뻗기 직전 다시 맞춤", d_along=round(d_along, 3), d_side=round(d_side, 3), ext_new=round(ext_new, 3))
     await joints(vlin=0.05, **arm_targets(ext=ext_new))
     # [원본] await joints(**arm_targets(ext=plan["ext_pre"])); await joints(vlin=0.05, **arm_targets(ext=plan["ext"]))
     if _car_touch_count() > n0:
@@ -994,7 +1051,7 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                     log("grasp failed: %s -> retry with bigger margins" % why, attempt=attempt)
                     m_b, m_a = m_b + 0.03, m_a + 0.02
                     # [수정] 잡기 실패 뒤에는 물품을 다시 본다 (밀렸을 수 있음 - 8회차: 첫 시도에 13 cm 밀린 뒤 옛 위치로 2번 더 실패)
-                    if "잡기 확인 실패" in why or "접촉" in why:
+                    if "잡기 확인 실패" in why or "접촉" in why or "다시 찾지" in why or "물체 이동" in why:   # [2026-12-01] 옮겨진 물체도 다시 보기
                         await fold_arm()
                         again = await look_items(item_cls, car, shift=False)
                         same = [i for i in again if i.get("cls", item_cls) == item_cls]
