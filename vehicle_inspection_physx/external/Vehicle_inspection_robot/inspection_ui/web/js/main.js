@@ -132,7 +132,26 @@
     validate();
     $('#progress-meta').innerHTML = `${UI.esc(insp.inspection_no)} · ${UI.plate(insp.plate, true)}${insp.precise_mode ? ' <span class="tag-precise">정밀 검사</span>' : ''}`;
     log(`검사 시작 — ${insp.inspection_no}`);
+    showAbort(insp.status === '진행 중');
   }
+
+  // [수정] 검사 중단: 서버 상태를 '중단'으로 바꾸면 Isaac 브리지가 1초 안에 미션을 멈춘다
+  const abortBtn = $('#btn-abort');
+  function showAbort(on) { if (abortBtn) abortBtn.hidden = !on; }
+  if (abortBtn) abortBtn.addEventListener('click', async () => {
+    const cur = state.current;
+    if (!cur || cur.status !== '진행 중') return;
+    if (!confirm('검사를 중단할까요? 로봇이 멈추고 결과는 중단으로 기록됩니다.')) return;
+    abortBtn.disabled = true;
+    try {
+      const r = await fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'done', inspection_id: cur.id, status: '중단', reason: '근무자 중단' }) });
+      if (!r.ok) log(`검사 중단 실패 (${r.status})`, 'fail');
+    } catch (e) {
+      log('검사 중단 실패 (서버 연결)', 'fail');
+    } finally { abortBtn.disabled = false; }
+  });
+  // [원본] (없음)
 
   function renderCurrent() {
     const cc = $('#current-card');
@@ -192,6 +211,20 @@
   }
   const mine = (m) => state.current && m.inspection_id === state.current.id;
 
+  // [수정] 라이다 탐지 화면 (lidar = 실시간 지도, plan = 마지막 경로 계획). 처음 열 때도 최신 그림을 불러온다.
+  function showView(name, v, caption) {
+    const img = $(name === 'plan' ? '#plan-view' : '#lidar-view');
+    const empty = $(name === 'plan' ? '#plan-empty' : '#lidar-empty');
+    if (!img || !v) return;
+    img.src = `/api/view/${name}.png?v=${v}`;
+    img.hidden = false;
+    if (empty) empty.hidden = true;
+    const cap = $(name === 'plan' ? '#plan-cap' : '#lidar-cap');
+    if (cap && caption) cap.textContent = caption;
+  }
+  ['lidar', 'plan'].forEach((n) => fetch(`/api/view/${n}`).then((r) => r.json()).then((d) => showView(n, d.v, d.caption)).catch(() => {}));
+  // [원본] (없음)
+
   API.subscribe((m) => {
     switch (m.type) {
       case 'checkpoint':
@@ -212,6 +245,11 @@
         if (!mine(m)) break;
         plan.robot(m.robot, m.x, m.y);
         break;
+      // [수정] 라이다 탐지 화면: 새 그림 번호(v)가 오면 다시 불러온다
+      case 'view':
+        showView(m.name, m.v, m.caption);
+        break;
+      // [원본] (없음)
       case 'capture': {
         if (!mine(m)) break;
         const c = m.capture;
@@ -250,6 +288,7 @@
       case 'done':
         if (!mine(m)) break;
         state.current = { ...state.current, status: m.status, grade: m.grade };
+        showAbort(false);                                              // [수정] 검사 끝 -> 중단 버튼 숨김 ([원본] 없음)
         finishZone(state.activeZone);
         // 중단된 경우 촬영하지 않은 구간을 미검사로 표시
         REF.ZONES.forEach((z) => { const s = plan.get(z.code); if (s === 'pending' || s === 'active') plan.set(z.code, 'skip'); });

@@ -44,6 +44,7 @@ STATE_KO = {
     "back_out": "물러나기", "face_lynx": "넘겨주기 준비", "call_lynx": "Lynx 호출", "measure_basket": "바구니 측정",
     "place": "바구니에 넣기", "rendezvous": "회수 지점 이동", "put_back": "제자리에 돌려놓기", "go_around": "반대편으로 이동",
     "done": "완료", "error": "오류",
+    "approach_car": "차량 YOLO 로 접근", "return_home": "복귀",   # [수정] 새 미션 상태 이름 ([원본] 없음)
 }
 LYNX_KO = {"follow": "추종", "hold": "대기", "goto": "회수 위치로 이동", "back": "물러나기"}
 
@@ -68,6 +69,80 @@ class VehicleFrame:
         """월드 yaw(rad) -> 차량 기준 yaw(도, 0 = 차 앞, 시계 방향 +)."""
         a = math.atan2(math.sin(yaw_world), math.cos(yaw_world)) - math.atan2(self.f[1], self.f[0])
         return round(-math.degrees(math.atan2(math.sin(a), math.cos(a))), 1)
+
+
+# [수정] UI '라이다 탐지' 화면: 차량 기준 좌표(x 오른쪽, y 앞)로 위에서 본 그림 -> PNG bytes (omni 없음, PIL)
+VIEW_X, VIEW_Y = (-5.0, 5.0), (-10.0, 5.0)              # [수정] 라이다 화면 범위 (차량 기준 m, x 오른쪽 / y 앞) ([원본] 없음)
+
+
+# [수정] 민코프스키 합 확장 장애물 (차량 기준 격자): 높이 층마다 그 높이의 라이다 점 ⊕ (-그 높이 로봇 모양), 마지막에 ⊕ 여유 원.
+#        미션의 raster_minkowski 와 같은 계산 (방향 = 지금 로봇 방향). 반환 (mask[ny, nx] bool, res) 또는 (None, res)
+def cobs_vehicle(vf, pts_w, layers, yaw_w, margin=0.08, res=0.05, x_rng=VIEW_X, y_rng=VIEW_Y):
+    from pc1_simulation.navigation import raster_minkowski as RM
+    P = np.asarray(pts_w, float).reshape(-1, 3) if pts_w is not None and len(pts_w) else np.zeros((0, 3))
+    cs = RM.RasterCSpace(x_rng[0], x_rng[1], y_rng[0], y_rng[1], res)
+    if len(P):
+        d = P[:, :2] - vf.c
+        P = np.c_[d @ vf.r, d @ vf.f, P[:, 2]]
+    h = np.array([math.cos(yaw_w), math.sin(yaw_w)])
+    yaw_v = math.atan2(h @ vf.f, h @ vf.r)                     # 로봇 방향 (차량 기준)
+    for z0, z1, circles in layers:
+        sel = P[(P[:, 2] >= z0) & (P[:, 2] < z1)] if len(P) else P
+        if len(sel):
+            cs.add_layer(sel[:, :2], RM.part_shape(circles, yaw_v))
+    cs.add_margin(margin)
+    return cs.cobs, res
+# [원본] (없음)
+
+
+def render_lidar_view(vf, pts_w, robots=(), path_w=None, polys_w=(), x_rng=VIEW_X, y_rng=VIEW_Y, ppm=40, cobs=None):
+    """pts_w (N,2|3) 월드 라이다 점, robots [(xy, yaw, 반지름, 색)], path_w (K,2) 경로, polys_w [다각형 (M,2)] 차 모델,
+    cobs [수정] 민코프스키 확장 장애물 격자 mask (cobs_vehicle 결과, 주황으로 칠함)."""
+    import io
+    from PIL import Image, ImageDraw
+    W, H = int((x_rng[1] - x_rng[0]) * ppm), int((y_rng[1] - y_rng[0]) * ppm)
+
+    def to_px(P):
+        d = np.asarray(P, float).reshape(-1, 2) - vf.c
+        return np.c_[((d @ vf.r) - x_rng[0]) * ppm, (y_rng[1] - (d @ vf.f)) * ppm]
+    pim = Image.new("RGB", (W, H), (250, 250, 248))
+    dr = ImageDraw.Draw(pim)
+    for gx in range(int(math.ceil(x_rng[0])), int(x_rng[1]) + 1):          # 1 m 격자
+        u = (gx - x_rng[0]) * ppm
+        dr.line([u, 0, u, H], fill=(228, 230, 226) if gx else (205, 208, 200))
+    for gy in range(int(math.ceil(y_rng[0])), int(y_rng[1]) + 1):
+        v = (y_rng[1] - gy) * ppm
+        dr.line([0, v, W, v], fill=(228, 230, 226) if gy else (205, 208, 200))
+    img = np.asarray(pim).copy()
+    # [수정] 민코프스키 확장 장애물 (연한 주황) - 라이다 점보다 먼저 칠함
+    if cobs is not None and cobs.any():
+        m = Image.fromarray(np.flipud(cobs).astype(np.uint8) * 255).resize((W, H), Image.NEAREST)
+        img[np.asarray(m) > 0] = (250, 205, 160)
+    # [원본] (없음)
+    if pts_w is not None and len(pts_w):
+        uv = to_px(np.asarray(pts_w, float)[:, :2]).astype(int)
+        ok = (uv[:, 0] >= 0) & (uv[:, 0] < W - 1) & (uv[:, 1] >= 0) & (uv[:, 1] < H - 1)
+        uv = uv[ok]
+        for du, dv in ((0, 0), (1, 0), (0, 1), (1, 1)):                       # 점 2x2 픽셀
+            img[uv[:, 1] + dv, uv[:, 0] + du] = (115, 118, 122)
+    pim = Image.fromarray(img)
+    dr = ImageDraw.Draw(pim)
+    for poly in polys_w or ():
+        q = [tuple(p) for p in to_px(poly)]
+        if len(q) >= 2:
+            dr.line(q + [q[0]], fill=(40, 60, 160), width=2)
+    if path_w is not None and len(path_w) > 1:
+        dr.line([tuple(p) for p in to_px(path_w)], fill=(20, 170, 40), width=4)
+    for xy, yaw, r, col in robots:
+        u, v = to_px(xy)[0]
+        rr = r * ppm
+        dr.ellipse([u - rr, v - rr, u + rr, v + rr], outline=col, width=3)
+        h = np.array([math.cos(yaw), math.sin(yaw)])
+        dr.line([u, v, u + (h @ vf.r) * rr * 1.6, v - (h @ vf.f) * rr * 1.6], fill=col, width=3)
+    buf = io.BytesIO()
+    pim.save(buf, "PNG")
+    return buf.getvalue()
+# [원본] (없음)
 
 
 def door_zone(vf, hinge, other_hinges=()):
@@ -187,6 +262,8 @@ class Poster:
     def __init__(self, B):
         self.B = B
         self.q = queue.Queue()
+        self.views = {}                                   # [수정] 라이다 탐지 화면 최신 그림 ([원본] 없음)
+        self.views_lock = threading.Lock()
         self.alive = True
         self.t = threading.Thread(target=self._run, name="isaac-ui-poster", daemon=True)
         self.t.start()
@@ -196,6 +273,15 @@ class Poster:
 
     def capture(self, iid, zone, kind, png_path):
         self.q.put(("capture", dict(iid=iid, zone=zone, kind=kind), png_path))
+
+    # [수정] 라이다 탐지 화면: 최신 그림 1장만 보냄 (밀린 그림은 버림)
+    def view(self, name, data, caption=""):
+        with self.views_lock:
+            pending = name in self.views
+            self.views[name] = (data, caption)
+            if not pending:
+                self.q.put(("view", name, None))
+    # [원본] (없음)
 
     def stop(self):
         self.alive = False
@@ -208,6 +294,16 @@ class Poster:
                 break
             kind, a, b = job
             try:
+                # [수정] 라이다 탐지 화면 PNG
+                if kind == "view":
+                    with self.views_lock:
+                        data, cap = self.views.pop(a, (None, ""))
+                    if data:
+                        st, resp = _http("POST", "/api/view/%s?%s" % (a, urllib.parse.urlencode(dict(caption=cap))), raw=data)
+                        if st != 200:
+                            self.B["errors"].append(("view", a, st, resp))
+                    continue
+                # [원본] (없음)
                 if kind == "event":
                     st, resp = _http("POST", "/api/events", a)
                     if st != 200:
@@ -423,6 +519,7 @@ def _install(B):
         NS = {"__name__": "auto_ns"}
         builtins.AUTO_NS = NS
         exec(open(DOOR_SCRIPTS + "setup_auto.py").read(), NS)
+        builtins.__dict__.get("VEH_APPROACH", {}).pop("path_world", None)   # [수정] 지난 검사의 경로가 라이다 화면에 남지 않게 ([원본] 없음)
         hook(NS)
         B["NS"] = NS
         B["vf"] = vehicle_frame(NS)
@@ -446,6 +543,19 @@ def _install(B):
                 ev(type="vehicle", stopped=True)
                 B["status"] = "대기: UI 에서 검사 시작 (라이다 점 %d, 열린 문 %d)" % (len(P), len(car["doors"]))
                 return True
+            # [수정] 멀리서(차 뒤) 출발하면 옆면이 안 보여 위 방식이 실패함 -> 미션과 같은 차량 YOLO + 라이다 차 모델로 확인
+            if "sense_vehicle" in NS:
+                try:
+                    m = await NS["sense_vehicle"](face_xy=None, tag="ui_announce")
+                except Exception as e:
+                    m = None
+                    B["errors"].append(("announce sense_vehicle", str(e)))
+                if m is not None:
+                    B["vehicle_doors"] = len(getattr(m, "doors", []) or [])
+                    ev(type="vehicle", stopped=True)
+                    B["status"] = "대기: UI 에서 검사 시작 (차량 YOLO + 라이다, 열린 문 %d)" % B["vehicle_doors"]
+                    return True
+            # [원본] (없음 - 옆면 라이다 맞추기만)
             await frames(30)
         B["status"] = "차를 찾지 못함 (라이다)"
         return False
@@ -468,13 +578,32 @@ def _install(B):
         set_view(B["vf"])
         ev(type="state", robot="robot1", state="검사 시작", event="Isaac Sim mission() 시작 · 물품 판정: %s" % (
             "Roboflow (썬연료·도검류=위험, 생수·티슈=안전)" if B["rf"] else "로컬 YOLO (생수만, Roboflow 검사 서비스 꺼짐)"))
-        task = asyncio.ensure_future(NS["mission"]())
+        # [수정] 정차는 announce_vehicle 이 이미 확인함 -> 차 기다리기 끄고 시작 (멀리서 출발하면 wait_for_car 의 옆면 맞추기가 실패), 양쪽 검사
+        task = asyncio.ensure_future(NS["mission"](wait_car=False, both_sides=True))
+        # [원본] task = asyncio.ensure_future(NS["mission"]())
         last = {"s": None, "l": None, "zone": None}
         t_pose = 0.0
+        t_chk = 0.0                                                    # [수정] UI [검사 중단] 확인 시각 ([원본] 없음)
         while not task.done():
             await frames(3)
             A = NS["AUTO"]
             now = time.monotonic()
+            # [수정] UI 에서 [검사 중단]을 누르면 서버 상태가 '중단'이 됨 -> 1 s 마다 확인해서 미션을 멈춘다
+            if now - t_chk >= 1.0:
+                t_chk = now
+                st_i, d_i = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/inspections/%d" % iid)
+                insp = (d_i or {}).get("inspection", d_i) if isinstance(d_i, dict) else {}
+                if st_i == 200 and isinstance(insp, dict) and insp.get("status") not in (None, "진행 중"):
+                    task.cancel()
+                    try:
+                        A["drive"] = None
+                        NS["lynx_hold"]()
+                        NS["move"](vlin=0.1, **NS["arm_targets"](ext=0.0))
+                    except Exception as e:
+                        B["errors"].append(("abort stop", str(e)))
+                    B["aborted_by_ui"] = True
+                    break
+            # [원본] (없음)
             if now - t_pose >= 0.2:                                   # 위치 5 Hz (실제 시간)
                 t_pose = now
                 try:
@@ -505,6 +634,18 @@ def _install(B):
                                message="%s 접촉: %s" % ("차" if kind == "car_touch" else "Lynx", str(pair)[:80]))
             except Exception as e:
                 B["errors"].append(("contacts", str(e)))
+        # [수정] UI 에서 중단: 서버는 이미 '중단'. 미션이 멈출 때까지 잠깐 기다리고 끝 (done 은 다시 보내지 않음)
+        if B.pop("aborted_by_ui", False):
+            for _ in range(60):
+                if task.done():
+                    break
+                await frames(2)
+            ev(type="state", robot="robot1", state="중단", event="근무자가 검사를 중단함")
+            B["last_result"] = {"error": "UI 에서 중단"}
+            B["status"] = "검사 중단 #%d — UI 에서 조치(통과/차단)하면 다음 차량 준비" % iid
+            B["iid"] = None
+            return
+        # [원본] (없음)
         res = task.result() if not task.cancelled() else {"error": "cancelled"}
         A = NS["AUTO"]
         if A.get("state") == "done":
@@ -520,6 +661,14 @@ def _install(B):
 
     async def main():
         B["t0"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        # [수정] 이전 브리지/Isaac 이 끊기며 남긴 '진행 중' 검사는 중단으로 닫는다 (UI 가 그 검사를 복구하며 입력 칸을 잠그는 문제)
+        st, rows = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/inspections")
+        if st == 200 and isinstance(rows, list):
+            for r in rows:
+                if r.get("status") == "진행 중":
+                    B["poster"].event(dict(type="done", inspection_id=r["id"], status="중단", reason="Isaac 브리지 재시작으로 끊김"))
+                    B["handled"].add(r["id"])
+        # [원본] (없음)
         await build_scene()
         st, _ = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/checkpoint")
         if st != 200:
@@ -551,7 +700,52 @@ def _install(B):
                     await announce_vehicle()
             elif "대기" not in B["status"] and "검사" not in B["status"]:
                 await announce_vehicle()
+            # [수정] 검사 없이 조치(통과/차단)만 해서 정차가 꺼졌는데 장면(차)은 그대로면 정차를 다시 알린다
+            else:
+                st, cp = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/checkpoint")
+                if st == 200 and not cp.get("stopped") and "대기" in B["status"]:
+                    ev(type="vehicle", stopped=True)
+            # [원본] (없음)
 
+    # 재생 중 1초마다 차량 기준 라이다 지도와 경로를 한 그림으로 보냅니다.
+    async def view_loop():
+        while B["alive"]:
+            await asyncio.sleep(1.0)
+            NS = B.get("NS")
+            if NS is None or B.get("vf") is None or not tl.is_playing():
+                continue
+            try:
+                A = NS["AUTO"]
+                g = A.get("ground_z", 0.0)
+                P = np.asarray(NS["lidar_scan"]())
+                if len(P):
+                    P = P[(P[:, 2] > g + 0.05) & (P[:, 2] < g + 2.0)]
+                x, y, th = NS["base_pose2d"]()
+                lx, ly, lth = NS["lynx_pose"]()
+                rb = (A.get("kin") or {}).get("r_base", 0.21)
+                pw = builtins.__dict__.get("VEH_APPROACH", {}).get("path_world")
+                # [수정] 차 모델 윤곽선(파란 줄) 대신 민코프스키 확장 장애물을 실시간으로 (경로 계획과 같은 높이 층·여유),
+                #        '마지막 경로 계획' 그림은 따로 보내지 않음. Lynx 는 주황 장애물과 구분되게 보라색.
+                g3 = getattr(A.get("grid"), "pts3", None)
+                Pc = np.asarray(g3) if g3 is not None and len(g3) else P
+                if len(Pc):
+                    Pc = Pc[Pc[:, 2] > g + 0.05]
+                cobs = None
+                if "_robot_layers" in NS and A.get("grid") is not None:     # [수정] 미션 시작 전(격자 없음)엔 건너뜀 ([원본] if "_robot_layers" in NS:)
+                    cobs, _ = cobs_vehicle(B["vf"], Pc, NS["_robot_layers"](), th, margin=NS["PRM"].get("mk_margin", 0.08))
+                png = render_lidar_view(B["vf"], P, robots=[((x, y), th, rb, (30, 80, 230)), ((lx, ly), lth, 0.42, (140, 60, 190))],
+                                        path_w=pw, cobs=cobs)
+                st_ko = STATE_KO.get(A.get("state"), A.get("state") or "대기") if B.get("iid") is not None else "검사 대기"
+                cap = "%s · 라이다 점 %d" % (st_ko, len(P))
+                B["poster"].view("lidar", png, cap)
+                # [원본] vm = A.get("vehicle_model"); polys = [vm.frame.to_world(o) for o in vm.obstacles()] ...
+                # [원본] png = render_lidar_view(..., ((lx, ly), lth, 0.42, (240, 140, 20))], path_w=pw, polys_w=polys)
+                # [원본] (minkowski_*.png 가 새로 생기면 B["poster"].view("plan", ...) 로 보냄)
+            except Exception as e:
+                B["errors"].append(("view_loop", str(e)))
+
+    B["view_task"] = asyncio.ensure_future(view_loop())
+    # [원본] (없음)
     B["task"] = asyncio.ensure_future(main())
 
 
@@ -566,9 +760,10 @@ def start():
 
     def stop():
         B["alive"] = False
-        t = B.get("task")
-        if t and not t.done():
-            t.cancel()
+        for key in ("task", "view_task"):
+            task = B.get(key)
+            if task and not task.done():
+                task.cancel()
         B["poster"].stop()
         B["status"] = "꺼짐"
     B["stop"] = stop

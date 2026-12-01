@@ -88,6 +88,9 @@
     <div class="progress-head">
       <h2 id="progress-title" class="panel-title">진행 상황</h2>
       <div class="progress-meta" id="progress-meta">대기 중인 검문이 없습니다</div>
+      <!-- [수정] 검사 중단 버튼 (검사 중일 때만 보임) -->
+      <button type="button" class="btn btn-stop" id="btn-abort" hidden>검사 중단</button>
+      <!-- [원본] (없음) -->
     </div>
 
     <div class="robots">
@@ -125,6 +128,19 @@
         <li><i class="lg rmark-2" style="border-radius:50%"></i>Lynx</li>
       </ul>
     </div>
+
+    <!-- [수정] 라이다 탐지 화면 (Isaac 브리지가 보내는 실시간 라이다 지도 + 마지막 경로 계획) -->
+    <div class="lidar-wrap" aria-label="라이다 탐지">
+      <figure class="lidar-fig">
+        <!-- [수정] 라이다 + 민코프스키 확장 장애물 + 경로를 실시간 한 화면으로 ('마지막 경로 계획' 칸·차 모델 윤곽선 뺌) -->
+        <figcaption class="lidar-title">라이다 탐지 · 민코프스키 경로 (실시간) <small id="lidar-cap">대기</small></figcaption>
+        <img id="lidar-view" alt="실시간 라이다 지도: 회색 라이다 점, 연한 주황 민코프스키 확장 장애물, 초록 경로, 파랑 Stretch, 보라 Lynx" hidden>
+        <p class="lidar-empty" id="lidar-empty">검사를 시작하면 라이다로 본 주변이 여기에 표시됩니다.</p>
+        <p class="lidar-legend">회색 = 라이다 점 · 연한 주황 = 확장된 장애물 (민코프스키 합, 로봇 중심이 들어가면 충돌) · 초록 = 경로 · 파랑 = Stretch · 보라 = Lynx</p>
+      </figure>
+      <!-- [원본] 라이다 탐지 칸(남색 = 차 모델) + '마지막 경로 계획 (민코프스키 합)' 칸 (plan-view) 두 개 -->
+    </div>
+    <!-- [원본] (없음) -->
 
     <ol class="eventlog" id="eventlog" aria-label="최근 이벤트" aria-live="polite"></ol>
   </section>

@@ -6,7 +6,12 @@
 # 끄기: Isaac 창 닫기 + 서버는 이 스크립트가 출력한 PID kill
 set -euo pipefail
 UI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BRIDGE="${BRIDGE:-$HOME/door_opening/ui/isaac_ui_bridge.py}"
+PACKAGE_BRIDGE="$UI_DIR/../../../pc1_simulation/ros2_bridge/isaac_ui_bridge.py"
+DEFAULT_BRIDGE="$HOME/door_opening/ui/isaac_ui_bridge.py"
+if [ -f "$PACKAGE_BRIDGE" ]; then
+  DEFAULT_BRIDGE="$PACKAGE_BRIDGE"
+fi
+BRIDGE="${BRIDGE:-$DEFAULT_BRIDGE}"
 ISAAC_RUN="${ISAAC_RUN:-$HOME/tools/isaacsim-mcp-server/scripts/run_isaac_sim.sh}"
 PORT="${PORT:-8000}"
 LOG_DIR="$UI_DIR/data/logs"; mkdir -p "$LOG_DIR"

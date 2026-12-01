@@ -118,6 +118,10 @@ form.locked { opacity: .75; }
 .btn-primary { background: var(--olive); border-color: var(--olive); color: #fff; }
 .btn-primary:hover:not(:disabled) { background: var(--olive-dk); }
 .btn-start { width: 100%; font: 800 19px var(--f-head); padding: 15px; }
+/* [수정] 검사 중단 버튼 */
+.btn-stop { margin-left: auto; background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 800; padding: 6px 16px; }
+.btn-stop:hover:not(:disabled) { background: var(--danger-dk); border-color: var(--danger-dk); }
+/* [원본] (없음) */
 .btn-small { padding: 5px 12px; font-size: 14px; }
 .btn-ghost { background: transparent; }
 .btn-pass { background: var(--ok); border-color: var(--ok); color: #fff; font: 800 18px var(--f-head); padding: 13px 34px; }
@@ -131,8 +135,19 @@ form.locked { opacity: .75; }
 .progress-panel {
   display: grid; gap: 16px 22px;
   grid-template-columns: minmax(360px, 480px) 1fr;
-  grid-template-areas: "head head" "robots robots" "plan log";
+  /* [수정] 라이다 탐지 줄 추가 */
+  grid-template-areas: "head head" "robots robots" "plan log" "lidar lidar";
+  /* [원본] grid-template-areas: "head head" "robots robots" "plan log"; */
 }
+/* [수정] 라이다 탐지 화면 */
+.lidar-wrap { grid-area: lidar; display: grid; grid-template-columns: minmax(0, 640px); gap: 16px; }   /* [수정] 한 칸 ([원본] grid-template-columns: 1fr 1fr) */
+.lidar-fig { margin: 0; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: #fff; }
+.lidar-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.lidar-title small { color: var(--ink-2); font-weight: 400; margin-left: 8px; }
+.lidar-fig img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; background: #FAFAFA; border-radius: 3px; }
+.lidar-empty { color: var(--ink-2); font-size: 14px; padding: 40px 0; text-align: center; margin: 0; }
+.lidar-legend { color: var(--ink-2); font-size: 13px; margin: 8px 0 0; }
+/* [원본] (없음) */
 .progress-head { grid-area: head; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .progress-head .panel-title { margin: 0; }
 .progress-meta { color: var(--ink-2); font-size: 14px; display: flex; align-items: center; gap: 8px; }
@@ -346,6 +361,18 @@ form.locked { opacity: .75; }
 .shot-skip { background: #E4E7E0; color: var(--ink-2); }
 .shot-skip b { font: 800 16px var(--f-head); }
 .dbox { position: absolute; border: 2.5px solid; border-radius: 2px; }
+/* [수정] 사진 크게 보기 (더블클릭) */
+.shot img, #lidar-view { cursor: zoom-in; }
+.zoom { position: fixed; inset: 0; z-index: 60; background: rgba(15, 20, 17, .88); display: grid; place-items: center; padding: 20px; cursor: zoom-out; }
+.zoom-inner { display: flex; flex-direction: column; gap: 10px; max-width: 96vw; }
+.zoom-pic { position: relative; display: inline-block; line-height: 0; }
+.zoom-pic img { display: block; max-width: 94vw; max-height: 84vh; width: auto; height: auto; background: #2E3330; }
+.zoom-pic .dbox span { font-size: 15px; }
+.zoom-bar { display: flex; align-items: center; gap: 16px; color: #E8ECE6; font-size: 15px; }
+.zoom-bar span { flex: 1; }
+.zoom-bar a { color: #FFD27A; font-weight: 700; }
+.zoom-close { font: 700 14px var(--f-body); background: #E8ECE6; border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+/* [원본] (없음) */
 .dbox span { position: absolute; left: -2.5px; bottom: 100%; white-space: nowrap; font: 700 11px/1 var(--f-body); padding: 3px 5px; color: #fff; }
 .dbox-ok { border-color: #E9EFE6; }
 .dbox-ok span { background: rgba(31,42,36,.85); }
@@ -385,7 +412,10 @@ form.locked { opacity: .75; }
 
 /* ---------- 반응형·움직임 ---------- */
 @media (max-width: 1180px) {
-  .progress-panel { grid-template-columns: 1fr; grid-template-areas: "head" "robots" "plan" "log"; }
+  /* [수정] 라이다 탐지 줄 추가 */
+  .progress-panel { grid-template-columns: 1fr; grid-template-areas: "head" "robots" "plan" "lidar" "log"; }
+  .lidar-wrap { grid-template-columns: 1fr; }
+  /* [원본] .progress-panel { grid-template-columns: 1fr; grid-template-areas: "head" "robots" "plan" "log"; } */
   .plan-wrap { max-width: 520px; }
   .eventlog { max-height: 300px; }
 }

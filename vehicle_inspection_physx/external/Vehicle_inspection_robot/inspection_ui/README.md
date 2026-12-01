@@ -6,7 +6,7 @@
 
 - 구현되지 않아 뺀 것: 하부 수색(4구간·오프셋·간극), 외관, 트렁크, 브라우저 데모 모드(`web/js/demo.js`), 가짜 로봇(`tools/mock_robot.py`)과 그 종단 테스트.
   이전 버전은 git `main` 브랜치에 그대로 있습니다.
-- 로봇 쪽 코드: `~/door_opening` (Isaac Sim 5.1). 브리지: `~/door_opening/ui/isaac_ui_bridge.py`
+- 로봇 쪽 코드: `vehicle_inspection_physx` (Isaac Sim 5.1). 브리지: `vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py`
 
 ---
 
@@ -16,15 +16,17 @@
 - Python 3.10+, 브라우저
 
 ## 2. 설치 (처음 한 번)
+저장소 루트에서 실행합니다.
 ```bash
-cd ~/Vehicle_inspection_robot/inspection_ui
+cd vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui
 python3 -m venv --system-site-packages .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
 ## 3. 한 번에 켜기
+앞 단계에서 이동한 UI 폴더에서 실행합니다.
 ```bash
-bash ~/Vehicle_inspection_robot/inspection_ui/tools/start_isaac_ui.sh
+bash tools/start_isaac_ui.sh
 ```
 1. UI 서버 (`:8000`, 로그 `data/logs/server.log`)
 2. Isaac Sim (화면 있음, MCP `:8766`) — 이미 켜져 있으면 그대로 씀
@@ -42,6 +44,8 @@ print(UI_BRIDGE['status'])
 - 차량번호 입력 → **신원 확인 완료**, **하차 확인** 체크 → **검사 시작**
 - Isaac 화면: Stretch 가 문마다 손목 카메라로 실내를 보고(YOLO) 생수를 집어 Lynx 바구니에 넣고, 차 끝을 돌아 반대편 문도 처리
 - 화면(진행 상황): 두 로봇 위치(차량 기준, 5 Hz), 상태, 좌석별 탐색 여부, 발견/회수/회수 실패 개수, 이벤트 기록
+- 라이다 화면에서 현재 경로와 민코프스키 합으로 확장한 장애물 영역을 확인할 수 있습니다. 라이다 화면이나 촬영 사진은 더블클릭하면 확대됩니다.
+- **검사 중단**을 누르면 현재 검문이 중단으로 기록되고 Isaac 브리지가 진행 중인 미션을 종료합니다.
 - 끝나면 결과 팝업: 좌석별 손목 카메라 사진(빨간색 = YOLO 마스크), 물품별 회수 결과 → **통과**
 - 조치가 끝나면 브리지가 장면을 새로 만들고 다시 정차를 확인 → 다음 차량 검사 가능
 - 시간: 시뮬레이션 약 12 분 (실제 시간 약 15~20 분, CPU 물리 + 레이캐스트)

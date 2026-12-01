@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager, closing
 
 from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+# [수정] 라이다 탐지 화면 PNG 응답용 Response 추가
+from fastapi.responses import JSONResponse, Response
+# [원본] from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -123,6 +125,33 @@ def create_app() -> FastAPI:
     async def post_image(request: Request, inspection_id: int, zone: str, ext: str = "svg"):
         data = await request.body()
         return run(service.upload_image, inspection_id, zone, ext, data)
+
+    # [수정] 라이다 탐지 화면 (Isaac 브리지가 PNG 를 보냄). DB 에 저장하지 않고 최신 1장만 메모리에 둔다.
+    #        lidar = 실시간 라이다 지도, plan = 마지막 민코프스키 경로 계획
+    views: dict = {}
+
+    @app.post("/api/view/{name}")
+    async def post_view(name: str, request: Request, caption: str = ""):
+        if name not in ("lidar", "plan"):
+            return JSONResponse({"detail": "알 수 없는 화면: " + name}, status_code=400)
+        data = await request.body()
+        v = views.get(name, {}).get("v", 0) + 1
+        views[name] = {"data": data, "v": v, "caption": caption}
+        await hub.broadcast({"type": "view", "name": name, "v": v, "caption": caption})
+        return {"ok": True, "v": v}
+
+    @app.get("/api/view/{name}.png")
+    async def get_view(name: str):
+        d = views.get(name)
+        if not d:
+            return Response(status_code=404)
+        return Response(d["data"], media_type="image/png", headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/view/{name}")
+    async def get_view_meta(name: str):
+        d = views.get(name)
+        return {"v": d["v"], "caption": d["caption"]} if d else {"v": 0, "caption": ""}
+    # [원본] (없음)
 
     @app.post("/api/alerts/{alert_id}/ack")
     async def ack(alert_id: int):

@@ -222,4 +222,33 @@
   }
 
   window.UI = { clock, esc, hms, ymdhm, dur, secsBetween, badge, plate, buildPlan, result, GCLS };
+
+  // [수정] 사진 크게 보기: 결과·기록의 촬영 사진(.shot img)이나 라이다 화면을 더블클릭하면 화면 가득 원본 크기로.
+  //        감지 상자(dbox)도 같이 보이고, 클릭·Esc 로 닫음. '원본 열기' 는 새 탭에서 사진 파일을 바로 연다.
+  function openZoom(img) {
+    const fig = img.closest('.shot');
+    const box = document.createElement('div');
+    box.className = 'zoom';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', '사진 크게 보기');
+    const boxes = fig ? [...fig.querySelectorAll('.dbox')].map((b) => b.outerHTML).join('') : '';
+    const cap = fig && fig.querySelector('figcaption') ? fig.querySelector('figcaption').textContent : (img.alt || '');
+    box.innerHTML = `<div class="zoom-inner"><div class="zoom-pic"><img src="${esc(img.src)}" alt="${esc(img.alt || '')}">${boxes}</div>
+      <div class="zoom-bar"><span>${esc(cap)}</span><a href="${esc(img.src)}" target="_blank" rel="noopener">원본 열기</a>
+      <button type="button" class="zoom-close">닫기 (Esc)</button></div></div>`;
+    const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    box.addEventListener('click', (e) => { if (!e.target.closest('a')) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(box);
+    box.querySelector('.zoom-close').focus();
+  }
+  document.addEventListener('dblclick', (e) => {
+    const img = e.target.closest('.shot img, .shot .dbox, #lidar-view');
+    if (!img) return;
+    const target = img.tagName === 'IMG' ? img : img.closest('.shot').querySelector('img');
+    if (target && target.src) openZoom(target);
+  });
+  // [원본] (없음)
 })();
