@@ -14,13 +14,14 @@ import numpy as _gn
 GRIP_PRM = dict(
     k_s=25.0,             # [측정] 스프링형 구동 강성 [N·m/rad] (USD 500 대신, 실행 중에만)
     c=1.0,                # [측정] 감쇠 [N·m·s/rad] (2.0·3.0 은 옆 4 N 버팀이 나빠짐)
-    delta=0.18,           # [사용자 승인 2026-12-01] 쥐는 토크 k_s·δ = 4.5 N·m. 서보 FeeTech SM80BL 정지 토크(약 80 kg·cm = 7.8 N·m, 판매처 사양) 이내,
-                          #   정격(약 20 kg·cm = 2.0 N·m)은 넘음 -> 오래 쥐면 발열 가능 (실물에서 전류로 확인 필요). 손끝/서보 토크 비율 미공개 (1:1 가정).
-                          #   근거 시험: 1.96 N·m 에서 썬연료 3/5·대검 0/5, 미션 썬연료 0/2 (접촉 0.234 -> 들다 놓침). 4.5 N·m 에서 썬연료 2/2, 대검 들기 5/5·운반 6/6.
-                          #   [이전] 0.0784 (1.96 N·m, 정격)  [그 전] 0.10 (2.5 N·m)
+    delta=0.24,           # [사용자 결정 2026-12-01] 쥐는 토크 k_s·δ = 6.0 N·m. 서보 FeeTech SM80BL 정지 토크(약 80 kg·cm = 7.8 N·m, 판매처 사양) 이내,
+                          #   정격(약 20 kg·cm = 2.0 N·m)의 3배 -> 실물에서 오래 쥐면 발열 확인 필요. 손끝/서보 토크 비율 미공개 (1:1 가정).
+                          #   근거 시험 (시험대 썬연료, 높이 60%, 깊이 -11 mm): 6.0 N·m 5/5 놓침 없음, 기울기 3.7~5.4° / 4.5 N·m 기울기 5~26°, 미끄러짐 2회.
+                          #   차 안 미션 4.5 N·m: 썬연료 1/6. [이전] 0.18 (4.5 N·m), 0.0784 (1.96 N·m, 정격), 0.10 (2.5 N·m)
     tau_touch=0.3,        # [선정] 접촉 찾기 토크 [N·m] (시편이 밀리지 않을 만큼 작게)
     k_sym=50.0,           # [측정] 대칭 결합 [N·m/rad] (100 은 옆 2 N 에서 밀림)
-    max_force=5.0,        # [측정 USD] 손가락 구동 상한. 조건 k_s·δ <= 0.5·max_force 만족
+    max_force=10.0,       # [2026-12-01] 손가락 구동 상한 [N·m]: USD 값 5 면 6 N·m 를 명령해도 5 에서 잘림 -> 실행 중 장면에서만 10 으로 (URDF effort 20 이내).
+                          #   setup_gripper_model 이 관절 drive maxForce 에 넣음 (에셋 파일은 그대로). [이전] 5.0 (USD 값, 설정 안 함)
     open_margin=0.015,    # [지침] 벌림: 패드 면 간격 = 지름 + 양쪽 15 mm
     stall_dq=0.0005,      # [선정] 멈춤: 이 시간창 동안 양쪽 손가락 변화 < 0.0005 rad
     stall_win=0.1,        # [선정] 멈춤 판정 시간창 [s] (시뮬레이션 시간)
@@ -31,6 +32,7 @@ GRIP_PRM = dict(
     retract_v=0.05,       # [측정 시험대] 들고 팔 접는 전체 속도 [m/s] (gripper_bench_kit retract_v)
     empty_defl=0.02,      # [측정 2026-12-01 시험대] 휨이 이보다 작으면 손이 빔 (잡고 있음 0.062~0.102, 물품이 빠지면 0.05 s 에 0.025, 0.2 s 에 0.0003)
     open_ok=0.48,         # [선정] 놓은 뒤 손가락이 이 각도 이상 열리면 놓기 확인 (최대 0.5 rad)
+    slip_keep_frac=0.6,   # [2026-12-01] 미끄러짐은 휨이 쥘 때의 이 비율 아래로 줄었을 때만 (힘이 남아 있으면 자리 잡음)
     slip_eps=0.015,       # [측정 2026-11-30, 사용자 승인] 들기 이후 손가락이 이만큼 더 닫히면 미끄러짐. 0.005 는 차 안에서 캔이 자리 잡는
                           #   0.0105 rad 를 미끄러짐으로 오판. 시험대: 통과 73회 최대 0.0076, 실제 미끄러짐은 대부분 0.02 이상 -> 0.015 (헛경보 0/73)
     pad_r=0.006, pad_t=0.004, pad_protrude=0.002,   # [변형 tip 2026-12-01] 손끝 끝단 작은 패드 (원래 r 0.015, 손끝 면 가운데)
@@ -61,6 +63,18 @@ def setup_gripper_model(stage, root, items_root="/World/Items", P=None):
         for p in Usd.PrimRange(stage.GetPrimAtPath(root)):
             if p.GetName() == name:
                 return p
+    # [2026-12-01] 손가락 구동 상한 (실행 중 장면만): 쥐는 토크 k_s·δ 가 USD maxForce 에서 잘리지 않게
+    out["finger_max_force"] = []
+    for jn in ("gripper_finger_left_joint", "gripper_finger_right_joint"):
+        jp = find(jn)
+        if jp is None:
+            continue
+        for kind in ("angular", "linear"):
+            d = UsdPhysics.DriveAPI.Get(jp, kind)
+            if d and d.GetMaxForceAttr().Get() is not None:
+                old = d.GetMaxForceAttr().Get()
+                d.GetMaxForceAttr().Set(float(P["max_force"]))
+                out["finger_max_force"].append((jn, round(float(old), 2), float(P["max_force"])))
     mat = UsdShade.Material.Define(stage, "/World/PhysicsMaterials/GripPad")
     pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
     pm.CreateStaticFrictionAttr().Set(float(P["mu_pad"][0])); pm.CreateDynamicFrictionAttr().Set(float(P["mu_pad"][1]))
@@ -203,7 +217,11 @@ def hand_state(q_hold=None):
     defl = qm - max(float(g["target"]), T_.get("q_meet", 0.0))     # [변형 tip] 패드가 서로 닿는 각도 기준
     if defl < GRIP_PRM["empty_defl"]:
         st = "empty"
-    elif q_hold is not None and qm < float(_gn.mean(q_hold)) - GRIP_PRM["slip_eps"]:
+    elif q_hold is not None and qm < float(_gn.mean(q_hold)) - GRIP_PRM["slip_eps"] \
+            and defl < GRIP_PRM.get("slip_keep_frac", 0.6) * (float(_gn.mean(q_hold)) - max(float(g["target"]), T_.get("q_meet", 0.0))):
+        # [2026-12-01 수정] 더 닫혀도 휨(쥐는 힘)이 쥘 때의 60% 넘게 남아 있으면 다시 자리 잡은 것 (6 N·m 차 안 미션:
+        #   0.032 rad 더 닫혔지만 휨 0.223 -> 0.192 로 꽉 쥔 채였는데 '미끄러짐' 으로 손을 열어 떨어뜨림)
+        #   [이전] 손가락이 slip_eps 넘게 더 닫히면 바로 slipping
         st = "slipping"
     else:
         st = "held"
