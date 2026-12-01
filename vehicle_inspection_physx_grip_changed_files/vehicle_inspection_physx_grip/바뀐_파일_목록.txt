@@ -1,0 +1,54 @@
+vehicle_inspection_physx_grip - 바뀐 파일만 모음 (원본 vehicle_inspection_physx 대비, 2026-11-30 ~ 2026-12-01 오전 작업분)
+손끝 패드 변형(_grip_tip) 작업은 들어 있지 않습니다.
+
+폴더 구조는 원본과 같습니다. 원본 위에 덮어쓰면 같은 위치에 들어갑니다.
+어디가 바뀌었는지: CHANGED_LINES.txt (파일별 줄 범위), CHANGES_FULL.diff (코드 전체 차이)
+설치·실행 방법: 설치_및_실행.md
+
+[새로 만든 파일 12개]
+  CHANGED_LINES.txt
+  CHANGES_FULL.diff
+  docs/CHANGES_grip.md
+  install.sh
+  pc1_simulation/assets/items/dagger_glb.usd
+  pc1_simulation/assets/robot/lula/stretch4_robot_description.yaml
+  pc1_simulation/robots/robot1/grip_physical.py
+  pc1_simulation/robots/robot1/reach_ik.py
+  pc1_simulation/scripts/start_mission.py
+  requirements_yolo.txt
+  설치_및_실행.md
+  설치_및_실행_팀원원본.md
+
+[내용이 바뀐 파일 19개]
+  pc1_simulation/config/paths.py
+  pc1_simulation/control/auto_sim.py
+  pc1_simulation/navigation/auto_core.py
+  pc1_simulation/navigation/auto_mission.py
+  pc1_simulation/navigation/item_policy.py
+  pc1_simulation/navigation/vehicle_approach.py
+  pc1_simulation/robots/robot1/stretch.py
+  pc1_simulation/robots/robot1/stretch_task.py
+  pc1_simulation/ros2_bridge/isaac_ui_bridge.py
+  pc1_simulation/scripts/mcp_status.py
+  pc1_simulation/sensors/perception.py
+  pc1_simulation/tests/lidar/check_jt128_scene.py
+  pc1_simulation/tests/ros2/odom_drift_test.py
+  pc1_simulation/tests/ros2/wheel_sign_probe.py
+  pc1_simulation/tests/standalone/test_jt128_config.py
+  pc1_simulation/tests/standalone/test_ui_bridge.py
+  pc1_simulation/world/setup_auto.py
+  pc2_control/web/backend/inspection_rf/server.py
+  pc2_control/web/backend/inspection_rf/test_inspection_rf.py
+
+[넣지 않은 것]
+- 경로만 바뀐 파일 2개 (복사본 폴더 위치 때문에 절대 경로만 다름, 내용 변경 없음):
+    pc1_simulation/ros2_bridge/ros2_io.py
+    pc1_simulation/world/setup_stretch.py
+- external/ (팀원 저장소 zip 의 에셋 묶음 그대로, 약 73 MB), output/ (실행 기록)
+  -> 전체가 필요하면 vehicle_inspection_physx_grip.zip 을 쓰세요.
+
+[주의]
+- 바뀐 파일 안의 절대 경로는 복사본 위치(.../Vehicle_inspection_robot-main/vehicle_inspection_physx_grip)를 가리킵니다.
+  다른 위치에서 쓰려면 install.sh 로 경로를 바꾸세요.
+- 그리퍼 접촉 모양: URDF/USD 파일은 그대로이고, 실행 중에 손끝 패드(반지름 15 mm)를 붙이고 손가락 몸통 충돌을 끕니다 (grip_physical.py).
+  2026-12-01 검증: 이 패드는 공식 손끝 흡착컵(반지름 17.9 mm, 컵 중심)보다 11 mm 손가락 쪽에 있고 2.9 mm 작습니다 (알려진 한계).

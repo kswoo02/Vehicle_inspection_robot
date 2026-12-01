@@ -1,0 +1,1354 @@
+--- 기준/pc1_simulation/config/paths.py
++++ 변경/pc1_simulation/config/paths.py
+@@ -4,6 +4,6 @@
+ HOME = os.path.expanduser("~")
+ DL = HOME + "/Downloads/"
+-ROOT_PKG = HOME + "/vehicle_inspection_physx/"
+-ROOT = HOME + "/vehicle_inspection_physx/"
++ROOT_PKG = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
++ROOT = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
+ 
+ MAP_USD = ROOT_PKG + "pc1_simulation/assets/maps/korean_checkpoint_short.usda"   # 서브레이어로만 사용, 저장 금지 (짧은 판)
+--- 기준/pc1_simulation/control/auto_sim.py
++++ 변경/pc1_simulation/control/auto_sim.py
+@@ -47,5 +47,4 @@
+     m_base=0.08, m_arm=0.03,                   # 집기: 베이스-차/문, 팔-실내 최소 여유
+     look_lift=0.75,                            # 실내 둘러보기 리프트 높이 (기존 검증값)
+-    carry_bottom=0.35,                         # 운반할 때 물품 바닥 높이
+     place_clear=0.06,                          # 놓을 때 물품 바닥 - 바구니 테두리
+     follow=1.5, follow_min=1.0,                # Lynx 추종 거리 (설계 문서 기준 1.0~2.5 m)
+@@ -275,5 +274,36 @@
+     AUTO["kin"] = K
+     log("kinematics calibrated", **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in K.items()})
++    calibrate_lift_floor()                                         # [2026-12-01] 팔 접힘 최소 리프트
+     return K
++
++
++def calibrate_lift_floor(margin=0.02):
++    """[2026-12-01] 팔을 접은 채(팔 길이 작음) 리프트를 내리면 손목·그리퍼가 베이스 몸체를 뚫고 내려간다 (자기 충돌 꺼짐, 시각적으로 관통).
++    USD 링크 경계 상자(base_link 기준)로 잰다: 손목·그리퍼 링크 아랫면(리프트 0 기준)이 베이스 윗면 + margin 위에 오는 최소 리프트,
++    그리고 손목·그리퍼가 베이스 발자국 밖으로 나가는 팔 길이 (그 이상 뻗었으면 최소 리프트를 적용하지 않음).
++    URDF/USD 는 바꾸지 않는다 (명령 단계 arm_targets 에서 제한)."""
++    import omni.usd
++    st = omni.usd.get_context().get_stage()
++    q = q_named()
++    lift, ext = q["lift_joint"], sum(q[j] for j in ARM_J)
++    Mb = _usd_world(ROOT + "/base_link")
++    CB = _corners_in(ROOT + "/base_link", Mb)
++    top = float(CB[:, 2].max())
++    rx = float(np.max(np.abs(CB[:, :2])))
++    z0, x0 = 9.0, 9.0
++    for p in st.GetPrimAtPath(ROOT).GetChildren():
++        n = p.GetName()
++        if not (n.startswith("wrist") or n.startswith("gripper")) or "optical" in n:
++            continue
++        C = _corners_in(ROOT + "/" + n, Mb)
++        if C is None or len(C) == 0:
++            continue
++        z0 = min(z0, float(C[:, 2].min()) - lift)
++        x0 = min(x0, float(C[:, 0].min()) - ext)
++    LF = dict(lift_min=round(max(0.0, top + margin - z0), 4), ext_clear=round(max(0.0, rx + margin - x0), 4),
++              base_top=round(top, 4), wrist_bottom_at_lift0=round(z0, 4), wrist_x_at_ext0=round(x0, 4), margin=margin)
++    T_["lift_floor"] = LF
++    log("lift floor calibrated", **LF)
++    return LF
+ 
+ 
+@@ -423,5 +453,5 @@
+     from pxr import Gf, UsdGeom
+     st = omni.usd.get_context().get_stage()
+-    W, H, FOCAL, HAP = PERC["W"], PERC["H"], PERC["FOCAL"], PERC["H_APERTURE"]
++    HAP = PERC["H_APERTURE"]                               # [2026-12-01] 카메라별 사양 (perception.CAMERA_SPECS)
+     # [수정] JT128(RTX 라이다)는 재생 중 매 프레임 Replicator 가 돌아야 점이 나온다 -> captureOnPlay 켬.
+     #        카메라 2대는 평소 렌더를 끄고(capture() 때만 켬) 비용을 막는다.
+@@ -434,4 +464,6 @@
+         path = link + "/auto_rgbd"
+         cam = UsdGeom.Camera.Define(st, path)
++        sp = PERC["spec"](name)
++        W, H, FOCAL = sp["W"], sp["H"], PERC["focal_mm"](name)   # [원본] 두 카메라 모두 PERC W/H/FOCAL (레거시 D415)
+         xf = UsdGeom.Xformable(cam)
+         xf.ClearXformOpOrder()
+@@ -478,5 +510,6 @@
+             a = cams[n]["annot"]
+             out[n] = dict(rgb=np.asarray(a["rgb"].get_data())[..., :3].copy(),
+-                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n])
++                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n],
++                          cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
+     finally:
+         for n in names:
+@@ -508,5 +541,6 @@
+             a = cams[n]["annot"]
+             out[n] = dict(rgb=np.asarray(a["rgb"].get_data())[..., :3].copy(),
+-                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n])
++                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n],
++                          cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
+     finally:
+         for n in names:
+@@ -544,8 +578,10 @@
+ def depth_points(frame, stride=3, dmax=3.5, mask_self=True):
+     """깊이 영상 전체 -> 월드 점 (장애물/바구니용)."""
+-    fx, fy, cx, cy = PERC["intrinsics"]()
++    cam = frame.get("cam")                                       # [2026-12-01] 카메라별 사양
++    fx, fy, cx, cy = PERC["intrinsics"](cam)
++    dmin = PERC["spec"](cam)["dmin"] if cam == "wrist" else 0.15   # 손목: OAK-D SR MinZ, 머리: 기존 값
+     D = frame["depth"][::stride, ::stride]
+     v, u = np.mgrid[0:frame["depth"].shape[0]:stride, 0:frame["depth"].shape[1]:stride]
+-    ok = np.isfinite(D) & (D > 0.15) & (D < dmax)
++    ok = np.isfinite(D) & (D > dmin) & (D < dmax)
+     z = D[ok]
+     pc = np.stack([(u[ok] - cx) / fx * z, (v[ok] - cy) / fy * z, z, np.ones_like(z)], 1)
+@@ -671,5 +707,12 @@
+     if AUTO["mode"] == "wheel":                                  # 실제 관성: 현재 속도의 제동 거리만큼 더 앞을 본다
+         look += AUTO.get("s_speed", 0.0) / (2.0 * BASE_RULE["a_emergency"])
+-    ahead = (x + vel[0] * look, y + vel[1] * look, th + w * look)
++    # [복사본 2026-12-01 레거시 잔재 수정 B] 줄이기 전 속도(vel)로 직선 앞을 보면, 실제로는 기어가는데도 7.5 cm 앞 (경로가 굽으면
++    #   경로 밖 2~4 cm) 점을 보고 멈춘다 (가설 시험 2026-11-30). -> 실제로 낼 속도(직전 감속 비율 x 계획 속도) 또는 지금 속도 중 큰 값으로
++    #   거리를 정하고, 그 거리만큼 '경로를 따라간' 점을 본다. 정지선·감속·비상 정지 규칙은 그대로.
++    #   [원본] ahead = (x + vel[0] * look, y + vel[1] * look, th + w * look)
++    spd = max(AUTO.get("s_speed", 0.0), float(np.linalg.norm(vel)) * D.get("sc", 0.0))
++    _P = D["path"] if len(D["path"]) >= 2 else [np.array([x, y])] + list(D["path"])
++    _pt = lookahead_point(_P, np.array([x, y]), spd * look)[0]
++    ahead = (float(_pt[0]), float(_pt[1]), th + w * look)
+     K = AUTO["kin"]
+     nose = nose_now() if D["nose"] == "auto" else D["nose"]            # 기본: 현재 리프트 높이의 코 (항상 감시)
+@@ -689,4 +732,16 @@
+     if D["final"]:
+         sc = max(sc, 0.4) if clr > lo else 0.0
++    # [복사본 접근 3번] 여유가 커지는 쪽으로 가는 중이면 막지 않는다 (2~7 cm 띠에서 출발도 빠져나오기도 못 하던 문제).
++    #   지금 자리 여유 > 0 (안 겹침) 이고 명령 방향으로 2 cm 갔을 때 여유가 2 mm 넘게 커지면: 최소 속도로 움직임 허용
++    away = False
++    nvel = float(np.linalg.norm(vel))
++    if AUTO["mode"] == "wheel" and nvel > 1e-6 and remain > PRM["tol_xy"]:
++        dvec = vel / nvel
++        c_now = footprint_clear(grid, (x, y, th), K["r_base"], nose=nose)
++        c_step = footprint_clear(grid, (x + dvec[0] * 0.02, y + dvec[1] * 0.02, th), K["r_base"], nose=nose)
++        away = c_now > 0.0 and c_step > c_now + 0.002
++        if away:
++            sc = max(sc, min(1.0, PRM["v_min"] / max(D["vmax"], 1e-3)))
++    D["away"] = away
+     D["min_clear"] = min(D.get("min_clear", 9.0), clr)
+     if sc <= 0.0:
+@@ -730,5 +785,5 @@
+     n_v = float(np.linalg.norm(vel_out))
+     if AUTO["mode"] == "wheel" and remain > PRM["tol_xy"] and 0.0 < n_v < PRM["v_min"]:
+-        if clr > lo + PRM["v_min_clear"]:
++        if clr > lo + PRM["v_min_clear"] or away:                # [복사본 접근 3번] 멀어지는 중이면 최소 속도 허용
+             vel_out = vel_out * (PRM["v_min"] / n_v)
+         else:
+--- 기준/pc1_simulation/navigation/auto_core.py
++++ 변경/pc1_simulation/navigation/auto_core.py
+@@ -468,4 +468,6 @@
+     h = item["z_top"] - item["z_bot"]
+     z = item["z_bot"] + float(np.clip(grasp_frac * h, finger_half_h + 0.01, h - finger_half_h - 0.01))
++    if item.get("com_h") is not None:                  # [복사본] 무게중심 높이에서 잡기 (시험대: 기울기 줄임)
++        z = item["z_bot"] + float(item["com_h"])
+     lift = z - kin["base_z"] - kin["PAD_DZ"]
+     r = max(item["radius"], 0.02)
+--- 기준/pc1_simulation/navigation/auto_mission.py
++++ 변경/pc1_simulation/navigation/auto_mission.py
+@@ -82,11 +82,14 @@
+ 
+ def travel_lift():
+-    """이동 높이: 리프트 최저(코 윗면이 열린 문 아랫면보다 낮음). 물품을 들고 있으면 바닥에서 4 cm 띄운다."""
++    """이동 높이 (팔 접음): 팔이 베이스를 뚫지 않는 최저 리프트 (calibrate_lift_floor 실측, 약 0.09 m).
++    물품을 들고 있으면 물품 바닥이 바닥에서 4 cm 이상 뜨게 (둘 중 큰 값).
++    [2026-12-01 정리] [원본] 빈손 0.0 / 들고 있으면 max(0, 바닥 + 4 cm + hang - ...) -> 손목이 베이스 윗면 아래로 6.8 cm 관통"""
+     K = AUTO["kin"]
++    floor = (T_.get("lift_floor") or {}).get("lift_min", 0.0)
+     held = AUTO.get("held")
+     if not held:
+-        return 0.0
++        return floor
+     hang = held["plan"]["z"] - held["item"]["z_bot"]
+-    return max(0.0, AUTO["grid"].ground + 0.04 + hang - K["base_z"] - K["PAD_DZ"])
++    return max(floor, AUTO["grid"].ground + 0.04 + hang - K["base_z"] - K["PAD_DZ"])
+ 
+ 
+@@ -148,5 +151,10 @@
+     r_plan = r_plan or K["r_base"]
+     if margin is None:                                              # 목표가 좁은 곳이면 그 자리 여유만큼만 요구
+-        margin = float(np.clip(AUTO["grid"].clearance(goal_xy) - r_plan - 0.01, 0.03, PRM["nav_margin"]))
++        # [복사본 2026-12-01 레거시 잔재 수정 A] 하한 3 cm (레거시, 느린 명령도 기어가던 시절 값) -> 주행이 실제로 달릴 수 있는 여유.
++        #   주행: 여유 c 에서 명령 = (c - 정지선)/(감속띠) x vmax, 바퀴 최소 속도 v_min 아래면 막힘 -> c_drive = 정지선 + v_min/vmax x 감속띠 (+1 cm)
++        #   [원본] margin = float(np.clip(AUTO["grid"].clearance(goal_xy) - r_plan - 0.01, 0.03, PRM["nav_margin"]))
++        _vtop = vmax or PRM["vmax"]
++        c_drive = PRM["stop_clear"] + PRM["v_min"] / _vtop * (PRM["slow_clear"] - PRM["stop_clear"]) + 0.01
++        margin = float(np.clip(AUTO["grid"].clearance(goal_xy) - r_plan - 0.01, min(c_drive, PRM["nav_margin"]), PRM["nav_margin"]))
+     await to_travel()
+     for k in range(tries):
+@@ -215,5 +223,5 @@
+     벽 등으로 자리가 없으면 가까운 빈 곳."""
+     K = AUTO["kin"]
+-    hfov = 2 * math.atan((PERC["H_APERTURE"] / 2) / PERC["FOCAL"])
++    hfov = PERC["hfov"]("wrist")                                  # [2026-12-01] 손목 카메라 사양 ([원본] PERC FOCAL = 레거시 D415)
+     d_cam = max(door["opening_width"] / 2 / math.tan(hfov / 2) + 0.1, 1.1)
+     p = door["opening_center"] + car["n"] * (d_cam + K["PAD_X0"])
+@@ -336,4 +344,8 @@
+                 continue
+             it.update(cls=c, conf=round(conf, 3), level=IP.level(c), label=IP.label_ko(c))
++            if IP.dims(c):                                             # [복사본] 클래스 치수: 지름은 사전값, 잡는 높이 = 무게중심
++                it["radius_est"] = it["radius"]
++                it["radius"] = IP.dims(c)[0] / 2
++                it["com_h"] = IP.dims(c)[1]
+             if any(o["cls"] == c and np.linalg.norm(o["center"] - it["center"]) < 0.06 for o in seen):
+                 continue                                               # 같은 물품 마스크 중복
+@@ -383,8 +395,13 @@
+         ok, AUTO["vehicle_model"], pre_w, base_w = await approach_grasp(vm, rel)
+         if ok:
+-            px, py, _ = pre_w
+-            bx, by, yaw = base_w                                       # 최종 진입 목표도 마지막 재인식한 차 기준
+-            log("집기 목표 (차 기준 갱신)", pre=np.round([px, py], 3).tolist(), base=np.round([bx, by], 3).tolist(),
+-                d_base=round(float(np.hypot(bx - plan["base"][0], by - plan["base"][1])), 3))
++            d_base = float(np.hypot(base_w[0] - plan["base"][0], base_w[1] - plan["base"][1]))
++            if d_base > REACH_PRM["car_jump_max"]:                     # [복사본 접근 1번] 차 모델이 튀어 목표가 크게 바뀜 -> 그 갱신은 버리고 계획(월드)대로
++                log("집기 목표 갱신 버림 (차 모델 흔들림)", d_base=round(d_base, 3), limit=REACH_PRM["car_jump_max"])
++                ok = False
++            else:
++                px, py, _ = pre_w
++                bx, by, yaw = base_w                                   # 최종 진입 목표도 마지막 재인식한 차 기준
++                log("집기 목표 (차 기준 갱신)", pre=np.round([px, py], 3).tolist(), base=np.round([bx, by], 3).tolist(),
++                    d_base=round(d_base, 3))
+     if not ok:
+         ok = await nav((px, py), yaw, tag="pre_grasp", face_path=False)     # 리프트 최저, 차 쪽을 보며 이동
+@@ -396,5 +413,15 @@
+     if math.hypot(*(np.array(base_pose2d()[:2]) - [px, py])) > 0.01:
+         await straight((px, py), yaw, 0.08, tag="pre_return")
+-    q_open, _ = grip_for(item)
++    # [복사본 접근 1번] 진입점에서 손목 카메라로 캔을 다시 봐서, 마지막 진입 목표를 캔 기준으로 고친다
++    new_c, rinfo = await relocate_item(item, item_cls)
++    log("집기 전 재측정", found=new_c is not None, old=np.round(item["center"], 3).tolist(),
++        new=None if new_c is None else np.round(new_c, 3).tolist(), **rinfo)
++    if new_c is not None:
++        dlt = np.asarray(new_c, float) - np.asarray(item["center"], float)
++        bx, by = bx + dlt[0], by + dlt[1]
++        item = dict(item, center=np.asarray(new_c, float))
++    # [복사본] 벌림: 패드 면 간격 = 지름 + 양쪽 15 mm (grip_physical.open_for)   [원본] q_open, _ = grip_for(item)
++    q_open = open_for(2 * item["radius"])
++    grip_off()
+     move(vrot=1.0, **{j: q_open for j in GRIP_J})
+     try:                                                              # [수정] 평가 기록 (정답 위치는 판단에 안 씀)
+@@ -408,4 +435,11 @@
+     if not ok:
+         return False, "최종 진입 정지 (거리 감시)"
++    # [복사본 접근 2번] 실제 도착한 베이스 자세에서 IK (checkpoint ToolSolver 방식): 리프트·팔·손목 yaw 로 남은 오차를 메움
++    tz = plan.get("z", item["z_bot"] + item.get("com_h", 0.6 * (item["z_top"] - item["z_bot"])))
++    sol = reach_solve([float(item["center"][0]), float(item["center"][1]), float(tz)])
++    log("IK", **sol, ext_plan=round(plan["ext"], 4))
++    if sol["ok"]:
++        plan = dict(plan, ext=sol["arm"], ext_pre=max(K["ext_min"], sol["arm"] - item["radius"] - 0.07), lift=sol["lift"])
++        await joints(**arm_targets(lift=sol["lift"], yaw=sol["wrist_yaw"]))
+     n0 = _car_touch_count()
+     AUTO["state"] = "reach"
+@@ -414,20 +448,12 @@
+     if _car_touch_count() > n0:
+         return False, "뻗는 중 차 접촉"
++    # [복사본] 물리로 쥐기: 접촉 찾기(0.3 N·m) -> 스프링형(강성 25, 접촉 - 0.10 rad) + 대칭 결합 50. 멈춤은 시뮬레이션 시간·양쪽 손가락
++    #   [원본] move(vrot=0.3, ...0.0) + 프레임 기준 stalled() (왼손가락만) + 추정 지름 기준 간격 판정
+     AUTO["state"] = "close"
+-    move(vrot=0.3, **{j: 0.0 for j in GRIP_J})
+-    hist = []
+-
+-    def stalled():
+-        g = q_named()["gripper_finger_left_joint"]
+-        hist.append(g)
+-        return T_.get("traj_done") or (len(hist) > 40 and abs(hist[-1] - hist[-30]) < 2e-4)
+-    await sim_wait(stalled, timeout=10)
+-    await sim_sleep(0.3)
+-    # 잡기 확인 (센서: 손가락 관절/끝 간격) - 물품 정답 위치는 쓰지 않는다
+-    grip = q_named()["gripper_finger_left_joint"]
+-    width = gripper_width()
+-    AUTO["grip_check"] = dict(grip=round(grip, 4), width=round(width, 4), expect=round(2 * item["radius"], 4))
+-    # 손가락이 끝까지 닫히지 않았고(물체에 막힘), 간격이 물품 지름 근처. 지름 추정은 가장자리 깎기로 작게 나옴(약 -2 cm, 검증에서 확인)
+-    if grip < 0.05 or not (2 * item["radius"] - 0.02 <= width <= 2 * item["radius"] + 0.08):
++    gc = await grip_close_physical()
++    AUTO["grip_check"] = dict(gc, expect_dia=round(2 * item["radius"], 4), open=round(q_open, 3))
++    log("grip close", **AUTO["grip_check"])
++    if not gc["held"]:                                                # [S5] 휨(실제 - 명령 목표) < 0.5 δ: 사이에 물체 없음
++        grip_off()
+         command(**{j: GRIP_MAX for j in GRIP_J})
+         await fold_arm()
+@@ -439,10 +465,29 @@
+     except Exception:
+         pass
++    # [복사본, 사용자 결정 2026-11-30] kin_attach 쓰지 않음: 물리 공간의 실제 물체를 마찰·손가락 힘으로만 쥔다.
++    #   prim 은 평가 기록(바구니 안 판정 등)용 이름일 뿐, 붙이지 않음. 패드에서 5 cm 넘게 떨어진 물품은 기록에서도 뺌.
++    #   [원본] prim, dpad = _attach_prim(item_cls); kin_attach(prim)
+     prim, dpad = _attach_prim(item_cls)
+-    kin_attach(prim)                                              # 물리 보조: 잡은 뒤 그리퍼에 고정 (README 참고)
+-    AUTO["held"] = dict(prim=prim, cls=item_cls, item=item, plan=plan)
++    if prim is not None and dpad > 0.15:       # [버그 수정] 거리는 물품 원점(바닥 중심)까지라 무게중심 높이에서 잡으면 늘 5 cm 를 넘음 -> 15 cm (물품 높이 안)
++        prim = None
++    AUTO["held"] = dict(prim=prim, cls=item_cls, item=item, plan=plan, q_hold=gc["q"])
+     AUTO["state"] = "lift_out"
++    # [복사본 2026-11-30] 접기 전에 더 올림: 최소 7 cm (차 안 실행: 3.5 cm 에서 팔 접는 중 좌석·문턱에 걸려 미끄러짐), 위쪽 여유(retract_lift headroom) 안에서
++    _u0, _uok, _udg = retract_lift(item, plan, AUTO["grid"], K)
++    up = float(min(max(up, GRIP_PRM["lift_out_min"]), max(_udg.get("headroom", up), up)))
++    log("lift out", up=round(up, 3), need=_udg.get("need"), headroom=_udg.get("headroom"))
+     await joints(vlin=0.05, **arm_targets(lift=plan["lift"] + up))
+-    await joints(vlin=0.08, **arm_targets(ext=0.0))
++    hs = hand_state(gc["q"])                                          # [2026-12-01] 손 상태 (빔 / 미끄러짐 / 잡고 있음)
++    if hs["state"] != "held":                                         # [원본 복사본] grip_slipped(gc["q"]) 만 봄
++        log("grip slip while lifting", hand=hs, q_hold=gc["q"])
++        return await _grasp_slip_fail(item_cls, px, py, yaw, "들기 중 %s" % ("놓침" if hs["state"] == "empty" else "미끄러짐"))
++    # [복사본 2026-11-30] 팔 접는 속도: 팔 4단 관절 각각 vlin -> 전체 4 x vlin. 원본 0.08 (전체 약 0.2~0.3 m/s) 은
++    #   시험대 검증값(전체 0.05 m/s)의 약 5배라 걸릴 때 충격이 큼 -> 관절당 retract_v / 4   [원본] vlin=0.08
++    await joints(vlin=GRIP_PRM["retract_v"] / 4, **arm_targets(ext=0.0))
++    await joints(**arm_targets(yaw=0.0))                              # [복사본] IK 로 돌린 손목 yaw 되돌림
++    hs = hand_state(gc["q"])
++    if hs["state"] != "held":
++        log("grip slip while retracting", hand=hs, q_hold=gc["q"])
++        return await _grasp_slip_fail(item_cls, px, py, yaw, "수축 중 %s" % ("놓침" if hs["state"] == "empty" else "미끄러짐"))
+     if _car_touch_count() > n0:
+         log("contact while pulling out", touches=_car_touch_count() - n0)
+@@ -450,13 +495,34 @@
+ 
+ 
++async def _grasp_slip_fail(item_cls, px, py, yaw, why):
++    """[복사본] 미끄러짐 판정: 손가락을 열고 팔을 접고 물러남 (물품은 놓인 자리에서 다시 보고 다시 시도)."""
++    AUTO["held"] = None
++    grip_off()
++    command(**{j: GRIP_MAX for j in GRIP_J})
++    await sim_sleep(0.5)
++    await fold_arm()
++    return False, why
++
++
++def release_item(held):
++    """[복사본] 놓기: 손가락 제어(스프링·결합)를 끈다. 그 다음 손가락을 열면 물품이 물리로 떨어진다 (붙임 없음)."""
++    grip_off()
++
++
+ async def calibrate_gripper():
+     """손가락 관절값 -> 끝 간격 표 (실측). 물품에 맞춰 덜 벌릴 때 쓴다."""
+     tab = []
+-    for q in (0.0, 0.25 * GRIP_MAX, 0.5 * GRIP_MAX, 0.75 * GRIP_MAX, GRIP_MAX):
++    ptab = []                                                         # [복사본] 패드 면 간격 표 (벌림 계산용)
++    for q in np.linspace(0.0, GRIP_MAX, 11):
++        q = float(q)
+         move(vrot=1.0, **{j: q for j in GRIP_J})
+         await sim_wait(lambda: T_.get("traj_done"), timeout=10)
+         await sim_sleep(0.3)
+         tab.append((q, gripper_width()))
++        if T_.get("pad_local"):
++            ptab.append((q, pad_gap_now()))
+     AUTO["grip_tab"] = tab
++    AUTO["pad_gap_tab"] = ptab
++    log("pad gap table", tab=[(round(a, 3), round(b, 4)) for a, b in ptab])
+     log("gripper table", tab=[(round(a, 3), round(b, 4)) for a, b in tab])
+ 
+@@ -491,6 +557,6 @@
+     await joints(vlin=0.05, **arm_targets(ext=plan["ext"]))
+     await joints(vlin=0.03, **arm_targets(lift=plan["lift"] + 0.01))
+-    kin_release(held["prim"])
+-    move(vrot=0.3, **{j: grip_for(item)[0] for j in GRIP_J})
++    release_item(held)                                                # [복사본] [원본] kin_release(held["prim"])
++    move(vrot=0.3, **{j: open_for(2 * item["radius"]) for j in GRIP_J})
+     await sim_sleep(1.0)
+     AUTO["held"] = None
+@@ -615,4 +681,13 @@
+ 
+ 
++def _carry_lost():
++    """[2026-12-01] 운반 중 손이 비었으면 이유 문자열 (언제·어느 단계·어디서), 아니면 None. 감시는 grip_physical._hand_watch."""
++    H = AUTO.get("held") or {}
++    L = H.get("lost")
++    if not L:
++        return None
++    return "운반 중 떨어뜨림 (%s 단계, t=%.1f, 패드 위치 %s)" % (L["phase"], L["t"], L["pad"])
++
++
+ async def handover(item, retry=False):
+     K = AUTO["kin"]
+@@ -627,4 +702,6 @@
+         if not await straight((px, py), pyaw, 0.10, nose=None, final=True, tag="back_out"):
+             return False, "진입 직선으로 물러나지 못함"
++    if _carry_lost():                                              # [2026-12-01] 운반 중 떨어뜨림 확인
++        return False, _carry_lost()
+     await to_travel()                                              # 물품을 바닥 가까이 (문 아래로 지나갈 높이)
+     await scan_update(full=True)
+@@ -637,5 +714,7 @@
+         log("move to rendezvous", to=np.round(p, 2).tolist())
+         if not await nav(p, base_pose2d()[2], tag="rendezvous", face_path=False):
+-            return False, "회수 위치 이동 실패"
++            return False, _carry_lost() or "회수 위치 이동 실패"
++        if _carry_lost():
++            return False, _carry_lost()
+         spot = handover_spot()
+         if spot is None:
+@@ -649,4 +728,6 @@
+     rim0 = lz + G["rim_off_z"]
+     await joints(vlin=0.10, **arm_targets(lift=rim0 + PRM["place_clear"] + hang - K["base_z"] - K["PAD_DZ"]))
++    if _carry_lost():                                              # [2026-12-01] Lynx 부르기 전 확인
++        return False, _carry_lost()
+     AUTO["state"] = "call_lynx"
+     lynx_goto(spot["path"], spot["lynx_yaw"])
+@@ -687,10 +768,14 @@
+         await straight(S, yaw, 0.05, tag="align")
+     await joints(vlin=0.06, **arm_targets(lift=bk["rim_z"] + PRM["place_clear"] + hang - K["base_z"] - K["PAD_DZ"]))
++    if _carry_lost():                                              # [2026-12-01] 놓기 전 확인
++        return False, _carry_lost()
+     AUTO["state"] = "place"
+     await joints(vlin=0.06, **arm_targets(ext=ext))
+     await sim_sleep(0.5)
+-    kin_release(held["prim"])
++    release_item(held)                                                # [복사본] [원본] kin_release(held["prim"])
+     move(vrot=0.3, **{j: GRIP_MAX for j in GRIP_J})
+     await sim_sleep(1.5)
++    rel = hand_state()                                             # [2026-12-01] 놓기 확인: 손가락이 끝까지 열렸는가 (걸리면 덜 열림)
++    log("손 상태: 놓은 뒤", hand=rel, released=rel["state"] == "open")
+     AUTO["held"] = None
+     await joints(vlin=0.08, **arm_targets(ext=0.0))
+@@ -705,4 +790,6 @@
+     lynx_hold(backoff=False)
+     # 평가 (정답 위치는 결과 기록에만)
++    if not held.get("prim"):                                          # [복사본] 평가용 이름이 없으면 바구니 판정 생략
++        return False, dict(prim=None, why="평가용 물품 이름 없음")
+     ip = item_pose(held["prim"])
+     # [수정] 바구니 중심 = 지금 Lynx 자세 + 저장한 상대 위치 (실행 3회차: 물러나기 전 중심과 비교해 822 mm 로 실패 판정, 실제는 안에 있음)
+@@ -827,4 +914,15 @@
+             if AUTO.get("held"):
+                 ok, res = await handover(AUTO["held"]["item"])
++                if isinstance(res, str) and res.startswith("운반 중 떨어뜨림"):   # [2026-12-01] 손이 빔: 넣기 재시도·돌려놓기 대신 기록
++                    log("handover: 운반 중 떨어뜨림", why=res)
++                    grip_off()
++                    AUTO["held"] = None
++                    command(**{j: GRIP_MAX for j in GRIP_J})
++                    await fold_arm()
++                    R_["skipped"].append(dict(door=tag, center=item["center"], why=res))
++                    AUTO["work"] = False
++                    lynx_follow()
++                    done = True
++                    break
+                 if AUTO.get("held"):                                   # 넣기 실패 -> 팔 접고 넓은 곳에서 한 번 더
+                     log("handover retry", why=res)
+@@ -1124,4 +1222,5 @@
+         K = calibrate_kin()
+         await calibrate_gripper()
++        log("Lula FK 확인 (패드 점, FK - 시뮬레이터)", diff_mm=fk_check())      # [복사본 접근 2번]
+         K["travel_pad_z"] = K["base_z"] + K["PAD_DZ"]
+         AUTO["r_work"] = K["r_base"] + K["PAD_X0"] + K["ext_max"] + PRM["work_extra"]
+--- 기준/pc1_simulation/navigation/item_policy.py
++++ 변경/pc1_simulation/navigation/item_policy.py
+@@ -10,5 +10,11 @@
+     "tissue_roll": ("safe", "티슈", "side"),
+ }
+-GRASP_SUPPORTED = ("side",)                          # 지금 구현된 잡기 방식
++GRASP_SUPPORTED = ("side",)
++# [복사본] 클래스 치수: 지름(충돌체) [m], 잡는 높이 = 바닥에서 무게중심 [m]. 추정 지름 대신 씀 (item_geometry 는 지름을 1~2 cm 작게 냄)
++DIMS = {"sunfuel": (0.0644, 0.078)}    # [에셋 실측] SunFuel(1).usdz CollisionBody r 32.2 mm, 무게중심 0.078 m
++
++
++def dims(cls):
++    return DIMS.get(cls)                          # 지금 구현된 잡기 방식
+ 
+ 
+--- 기준/pc1_simulation/navigation/vehicle_approach.py
++++ 변경/pc1_simulation/navigation/vehicle_approach.py
+@@ -44,5 +44,5 @@
+     if len(P) == 0:
+         return _vm_np.zeros((0, 3))
+-    fx, fy, cx, cy = PERC["intrinsics"]()
++    fx, fy, cx, cy = PERC["intrinsics"]("head")
+     Ti = _vm_np.linalg.inv(T_wc)
+     C = (Ti[:3, :3] @ P.T).T + Ti[:3, 3]
+@@ -80,5 +80,5 @@
+     for c, s, b in zip(r["cls_names"], r["conf"], r["boxes"]):
+         if PRM.get("head_depth", False):
+-            P, _ = PERC["_backproject"](_box_mask(shape, b), fr["depth"], fr["T_wc"])
++            P, _ = PERC["_backproject"](_box_mask(shape, b), fr["depth"], fr["T_wc"], cam="head")
+         else:
+             P = _lidar_in_box(lid, fr["T_wc"], b, shape)
+@@ -126,5 +126,5 @@
+     """손목 카메라가 열린 구멍 폭을 덮는 거리 (look_pose 와 같은 기준) -> 옆면에서 로봇 중심까지 여유 (반경 제외)."""
+     K = AUTO["kin"]
+-    hfov = 2 * _vm_math.atan((PERC["H_APERTURE"] / 2) / PERC["FOCAL"])
++    hfov = PERC["hfov"]("wrist")                                  # [2026-12-01] 손목 카메라 사양 ([원본] 레거시 D415)
+     d_cam = max(door["length"] / 2 / _vm_math.tan(hfov / 2) + 0.1, 1.1)
+     return d_cam + K["PAD_X0"] - K["r_base"]
+@@ -273,4 +273,28 @@
+     g = AUTO["grid"]
+     return min(g.clearance(p) for p in Pw) >= r_need
++
++
++# [복사본 2026-12-01] 설계(접근 알고리즘 5컷 4쪽) "문 경첩을 기준점으로 묶어서, 다시 잴 때 10 cm 넘게 튀면 버림" 구현.
++#   원본은 갱신을 항상 받아들여 차가 정지해 있어도 목표가 26 cm~1 m 튐 (2026-11-30 관찰) -> 민코프스키 접근 실패 -> 레거시 격자 경로로 넘어감.
++#   판단: 같은 목표(차 좌표)를 직전 모델과 새 모델로 각각 월드로 바꿨을 때 차이가 VA_JUMP_MAX 를 넘으면 새 측정은 버리고 직전 모델 유지.
++VA_JUMP_MAX = 0.10
++
++
++def _accept_update(model, m2, goal_c, yaw_c, anchor, tag):
++    """반환 (모델, goal_c, yaw_c). 새 측정이 10 cm 넘게 튀면 버림."""
++    g_new, y_new = goal_c, yaw_c
++    if anchor is not None:
++        g2 = anchor(m2)
++        if g2 is not None:
++            g_new, y_new = g2
++    w_old = model.frame.to_world([goal_c])[0]
++    w_new = m2.frame.to_world([g_new])[0]
++    jump = float(_vm_np.linalg.norm(w_new - w_old))
++    moved = round(float(_vm_np.linalg.norm(m2.frame.c - model.frame.c)), 3)
++    if jump > VA_JUMP_MAX:
++        log("차 모델 갱신 버림 (10 cm 넘게 튐)", tag=tag, goal_jump=round(jump, 3), moved=moved, anchor=getattr(m2, "anchor", None))
++        return model, goal_c, yaw_c
++    log("차 상대 좌표 갱신", tag=tag, moved=moved, goal_jump=round(jump, 3))
++    return m2, g_new, y_new
+ 
+ 
+@@ -323,11 +347,6 @@
+                 continue
+             m2 = await sense_vehicle(face_xy=None, prev=model, tag="%s_r%d" % (tag, rnd))
+-            if m2 is not None:
+-                log("차 상대 좌표 갱신", tag=tag, moved=round(float(_vm_np.linalg.norm(m2.frame.c - model.frame.c)), 3))
+-                if anchor is not None:
+-                    g2 = anchor(m2)
+-                    if g2 is not None:
+-                        goal_c, yaw_c = g2
+-                model = m2
++            if m2 is not None:                                        # [복사본] 10 cm 넘게 튀면 버림 ([원본] 항상 받아들임)
++                model, goal_c, yaw_c = _accept_update(model, m2, goal_c, yaw_c, anchor, tag)
+             x, y, th = base_pose2d()
+             err = float(_vm_np.linalg.norm(model.frame.to_car([[x, y]])[0] - goal_c))
+@@ -387,11 +406,6 @@
+             continue                                                  # 다시 인식해서 다시 계획
+         m2 = await sense_vehicle(face_xy=model.frame.c if not last else None, prev=model, tag="%s_r%d" % (tag, rnd))
+-        if m2 is not None:
+-            log("차 상대 좌표 갱신", tag=tag, moved=round(float(_vm_np.linalg.norm(m2.frame.c - model.frame.c)), 3))
+-            if anchor is not None:
+-                g2 = anchor(m2)
+-                if g2 is not None:
+-                    goal_c, yaw_c = g2
+-            model = m2
++        if m2 is not None:                                            # [복사본] 10 cm 넘게 튀면 버림 ([원본] 항상 받아들임)
++            model, goal_c, yaw_c = _accept_update(model, m2, goal_c, yaw_c, anchor, tag)
+         if last and stage_c is not None:                               # 경유점 -> 목표: 방향 고정 짧은 직선 (주행기가 3D 라이다 여유 감시)
+             gw = model.frame.to_world([goal_c])[0]
+--- 기준/pc1_simulation/robots/robot1/stretch.py
++++ 변경/pc1_simulation/robots/robot1/stretch.py
+@@ -68,5 +68,13 @@
+     t = {}
+     if lift is not None:
+-        t["lift_joint"] = float(np.clip(lift, 0, 1.2))
++        # [2026-12-01] 팔을 접은 채(팔 길이 < ext_clear) 내릴 때 최소 리프트 (calibrate_lift_floor 실측). 손목·그리퍼가 베이스를 뚫지 않게.
++        #   [원본] t["lift_joint"] = float(np.clip(lift, 0, 1.2))
++        lo = 0.0
++        LF = T_.get("lift_floor")
++        if LF:
++            e = ext if ext is not None else sum(q_named()[j] for j in ARM_J)
++            if e < LF["ext_clear"]:
++                lo = LF["lift_min"]
++        t["lift_joint"] = float(np.clip(lift, lo, 1.2))
+     if ext is not None:
+         e = float(np.clip(ext, 0, 0.52)) / 4
+@@ -78,5 +86,6 @@
+ 
+ 
+-PAD_IN_GRASP = np.array([-0.025, 0.0, 0.0])   # 손가락 패드 중앙 (grasp_center_link 좌표, 실측)
++PAD_IN_GRASP = np.array([0.010, 0.0, 0.0])    # [사용자 지정 2026-11-30, 복사본] 잡는 위치 = 그리퍼 몸체 x 0.245 m (grasp_center 0.235 + 0.010)
++# [원본] PAD_IN_GRASP = np.array([-0.025, 0.0, 0.0])   # 손가락 패드 중앙 (grasp_center_link 좌표, 실측) -> 0.210 (손가락 안쪽, 시험대에서 실패)
+ 
+ 
+@@ -176,4 +185,6 @@
+     if b:
+         _base_step(dt, b)
++    if T_.get("grip") and "_grip_step" in globals():     # [복사본] 물리로 쥐기: 손가락 토크·스프링 + 대칭 결합 (grip_physical.py)
++        _grip_step(dt)
+     k = T_.get("kin")
+     if k:                                           # 운동학적 부착: 물품을 그리퍼 자세에 맞춰 매 스텝 둔다
+--- 기준/pc1_simulation/robots/robot1/stretch_task.py
++++ 변경/pc1_simulation/robots/robot1/stretch_task.py
+@@ -1,3 +1,4 @@
+-"""Stretch 4 로 차 안 원통형 물품을 옆에서 집기 (stretch.py, perception.py 를 먼저 exec).
++"""Stretch 4 보조 기능: 접촉 감시, 바퀴 접지, 물품 자세(평가용) (stretch.py 를 먼저 exec).
++[2026-12-01 정리, 복사본] 레거시 고정 좌표 집기·넘겨주기(run_grasp, run_handover, EXT_GRASP 등)와 kin_attach/attach 계열 삭제.
+ 
+ 목표값은 모두 인식 결과(item_geometry)에서 계산한다.
+@@ -7,27 +8,4 @@
+ 
+ import numpy as np
+-
+-PAD_X0 = 0.4651 - 0.025      # 팔 길이 0 일 때 베이스(base_link) 기준 패드 x
+-PAD_Y = -0.0874
+-PAD_DZ = 0.1495              # 리프트 0 일 때 base_link 에서 패드까지 높이 (실측)
+-EXT_GRASP = 0.50             # 잡을 때 팔 길이 (베이스 앞면과 차 옆면 사이 여유 확보)
+-PRE_GAP = 0.07               # 접근 전 물품 표면과 패드 사이 거리
+-LIFT_UP = 0.07               # 시트 볼스터 위로 28 mm, 손목과 문틀 몰딩 사이 약 58 mm
+-
+-
+-def grasp_plan(item, grasp_frac=0.6, yaw_deg=0.0, open_rad=None):
+-    """베이스가 yaw 방향(+x 기준)을 보고, 물품이 팔 축 위에 오게 선다. yaw 로 비스듬히 접근 가능.
+-    open_rad: 접근할 때 손가락 벌림(관절 rad). None 이면 최대(0.5 = 142 mm)."""
+-    cx, cy = item["center"]
+-    h = item["z_top"] - item["z_bot"]
+-    z = item["z_bot"] + grasp_frac * h
+-    bz = float(pose(ROOT + "/base_link")[2, 3])     # 실제 베이스 높이 (바닥 상태에 따라 다름 - 확인됨)
+-    lift = z - bz - PAD_DZ
+-    yaw = math.radians(yaw_deg)
+-    a, b = PAD_X0 + EXT_GRASP, PAD_Y
+-    base = (cx - (a * math.cos(yaw) - b * math.sin(yaw)), cy - (a * math.sin(yaw) + b * math.cos(yaw)), yaw)
+-    r = max(item["radius"], 0.02)
+-    ext_pre = EXT_GRASP - r - PRE_GAP
+-    return dict(base=base, lift=float(lift), ext_pre=float(max(0.0, ext_pre)), ext=EXT_GRASP, z=float(z), open_rad=open_rad)
+ 
+ 
+@@ -101,17 +79,4 @@
+ 
+ 
+-def run_place_on_ground(item_prim, back_x=0.30):
+-    """들고 있는 물품을 차에서 물러나 길 위에 내려놓는다."""
+-    from omni.physx import get_physx_interface
+-    x, y, th = base_pose2d()
+-    steps = [
+-        ("back", lambda: base_goto(back_x, y, th)),
+-        ("down", lambda: move(**arm_targets(lift=0.03))),
+-        ("open", lambda: (kin_release(item_prim), set_gripper(0.0))),
+-        ("up", lambda: move(**arm_targets(lift=0.6))),
+-    ]
+-    return _run(steps, item_prim)
+-
+-
+ SG_PATH = "/World/SurfaceGripper/Gripper"
+ 
+@@ -127,231 +92,2 @@
+ 
+ 
+-def kin_attach(item_prim):
+-    """잡힌 물품을 kinematic 으로 바꾸고 그리퍼에 고정해 함께 움직인다(손가락 조임은 멈춤).
+-    마찰로만 쥐면 베이스 이동 때 빠지고(여러 번 확인), 동적 물체를 위치로 끌면 떨림(확인)."""
+-    import omni.usd
+-    from pxr import Usd, UsdPhysics                    # [수정] Usd 추가 (PrimRange)  [원본] from pxr import UsdPhysics
+-    st = omni.usd.get_context().get_stage()
+-    path = f"/World/Items/{item_prim}"
+-    rel = np.linalg.inv(pose(KIN_LINK)) @ pose(path)
+-    T_["traj"] = None
+-    qn = q_named()
+-    # 손가락을 살짝 벌려 둔다: 조인 채 붙이면 손가락과 생수가 서로 밀어 팔이 막히고 로봇이 기움(확인)
+-    command(**{jn: min(GRIP_MAX, qn[jn] + 0.05) for jn in GRIP_J})
+-    UsdPhysics.RigidBodyAPI(st.GetPrimAtPath(path)).GetKinematicEnabledAttr().Set(True)
+-    # [수정] 붙잡는 동안 물품 <-> 로봇 자기 링크 충돌을 끈다 (차/바구니 충돌은 유지).
+-    #        kinematic 물품은 밀리지 않아, 팔을 접으면(ext=0) lift/mast/head 링크를 파고든 힘이 전부 로봇으로 가서
+-    #        폭주했다 (실행 2회차 t=184 s: 접촉 충격량 head 44 / lift 39 N·s, 리프트 1.2 m 로 튐, 로봇 8 m 날아가 뒤집힘).
+-    _fp = UsdPhysics.FilteredPairsAPI.Apply(st.GetPrimAtPath(path))
+-    _fp.CreateFilteredPairsRel().SetTargets([p.GetPath() for p in Usd.PrimRange(st.GetPrimAtPath(ROOT))
+-                                             if p.HasAPI(UsdPhysics.RigidBodyAPI)])
+-    # [원본] (없음 - 붙잡은 물품도 로봇 링크와 충돌)
+-    _carry_prim(path)                                  # 물리 콜백 밖에서 미리 초기화
+-    T_["kin"] = dict(item=path, link=KIN_LINK, rel=rel)
+-    T_["attached"] = item_prim
+-
+-
+-def kin_release(item_prim):
+-    import omni.usd
+-    from pxr import UsdPhysics
+-    st = omni.usd.get_context().get_stage()
+-    path = f"/World/Items/{item_prim}"
+-    T_["kin"] = None
+-    UsdPhysics.RigidBodyAPI(st.GetPrimAtPath(path)).GetKinematicEnabledAttr().Set(False)
+-    # [수정] 놓을 때 물품 <-> 로봇 충돌 필터를 되돌린다 (kin_attach 참고)
+-    _pr = st.GetPrimAtPath(path)
+-    if _pr.HasAPI(UsdPhysics.FilteredPairsAPI):
+-        UsdPhysics.FilteredPairsAPI(_pr).GetFilteredPairsRel().ClearTargets(True)
+-    # [원본] (없음)
+-    T_["attached"] = None
+-
+-
+-def check_grasp(item_prim):
+-    """손가락이 물품에 닿아 멈췄고 물품이 패드 근처인지 확인. 실패면 순서 중단. 손가락 조임은 유지."""
+-    B = pose(f"/World/Items/{item_prim}")
+-    pad, _ = pad_world()
+-    d_xy = float(np.linalg.norm(B[:2, 3] - pad[:2]))
+-    grip = q_named()["gripper_finger_left_joint"]
+-    T_["attach_check"] = dict(d_xy_mm=round(d_xy * 1000, 1), grip=round(grip, 4))
+-    if grip < 0.05 or d_xy > 0.05:   # 생수 지름 65 mm: 손가락 사이면 잡힘. 30 mm 기준은 닫을 때 밀려 0.2 mm 차로 실패(확인)
+-        T_["seq"]["abort"] = f"잡기 확인 실패: 패드-물품 {d_xy*1000:.0f} mm, 그리퍼 {grip:.3f} rad"
+-        set_gripper(0.0)
+-        move(vlin=0.1, **arm_targets(ext=0.0))      # 실패하면 팔부터 접는다(뻗은 채 두면 넘어짐 - 확인)
+-
+-
+-def attach(item_prim):
+-    """(보류) Surface Gripper 로 붙잡기 - 부착점이 생수를 찾지 못함(2회 확인). 원인 미해결."""
+-    import omni.usd
+-    st = omni.usd.get_context().get_stage()
+-    B = pose(f"/World/Items/{item_prim}")
+-    pad, _ = pad_world()
+-    d_xy = float(np.linalg.norm(B[:2, 3] - pad[:2]))
+-    grip = q_named()["gripper_finger_left_joint"]
+-    T_["attach_check"] = dict(d_xy_mm=round(d_xy * 1000, 1), grip=round(grip, 4))
+-    if grip < 0.05 or d_xy > 0.05:   # 생수 지름 65 mm: 손가락 사이면 잡힘. 30 mm 기준은 닫을 때 밀려 0.2 mm 차로 실패(확인)
+-        T_["seq"]["abort"] = f"잡기 확인 실패: 패드-물품 {d_xy*1000:.0f} mm, 그리퍼 {grip:.3f} rad"
+-        set_gripper(0.0)
+-        move(vlin=0.1, **arm_targets(ext=0.0))      # 실패하면 팔부터 접는다(뻗은 채 두면 넘어짐 - 확인)
+-        return
+-    T_["traj"] = None
+-    qn = q_named()
+-    command(**{jn: qn[jn] for jn in GRIP_J})      # 손가락은 지금 위치에 멈춤(조임 해제)
+-    _sg().close_gripper(SG_PATH)
+-    T_["attached"] = item_prim
+-
+-
+-def detach(item_prim):
+-    _sg().open_gripper(SG_PATH)
+-    T_["attached"] = None
+-
+-
+-def _old_attach(item_prim):
+-    """(사용 안 함) 직접 만든 고정 관절 방식 - 런타임 상대 위치가 반영되지 않아 폭주(확인)."""
+-    import omni.usd
+-    from pxr import UsdPhysics, Gf
+-    from scipy.spatial.transform import Rotation as _R
+-    st = omni.usd.get_context().get_stage()
+-    G = pose(GRASP)
+-    B = pose(f"/World/Items/{item_prim}")
+-    # 잡기 확인: 손가락이 물품에 닿아 멈췄고(완전히 닫히지 않음) 물품 축이 패드 근처일 때만 묶는다.
+-    # 확인 없이 묶으면 멀리 떨어진 물품에 팔이 묶여 관절이 꼬이고 로봇이 넘어짐(확인).
+-    pad, _ = pad_world()
+-    d_xy = float(np.linalg.norm(B[:2, 3] - pad[:2]))
+-    grip = q_named()["gripper_finger_left_joint"]
+-    T_["attach_check"] = dict(d_xy_mm=round(d_xy * 1000, 1), grip=round(grip, 4))
+-    if grip < 0.05 or d_xy > 0.05:   # 생수 지름 65 mm: 손가락 사이면 잡힘. 30 mm 기준은 닫을 때 밀려 0.2 mm 차로 실패(확인)
+-        T_["attached"] = None
+-        T_["attach_failed"] = True
+-        T_["seq"]["abort"] = f"잡기 확인 실패: 패드-물품 {d_xy*1000:.0f} mm, 그리퍼 {grip:.3f} rad"
+-        set_gripper(0.0)
+-        move(vlin=0.1, **arm_targets(ext=0.0))      # 실패하면 팔부터 접는다(뻗은 채 두면 넘어짐 - 확인)
+-        return
+-    rel = np.linalg.inv(G) @ B
+-    q = _R.from_matrix(rel[:3, :3]).as_quat()
+-    j = UsdPhysics.FixedJoint(st.GetPrimAtPath(f"/World/GraspJoints/{item_prim}"))
+-    j.GetLocalPos0Attr().Set(Gf.Vec3f(*rel[:3, 3].tolist()))
+-    j.GetLocalRot0Attr().Set(Gf.Quatf(float(q[3]), float(q[0]), float(q[1]), float(q[2])))
+-    # 묶은 뒤에도 손가락이 계속 조이면 묶인 물체를 파고들어 계산이 터짐(확인) -> 손가락을 지금 위치에 멈춘다
+-    T_["traj"] = None
+-    qn = q_named()
+-    command(**{jn: qn[jn] for jn in GRIP_J})
+-    j.GetJointEnabledAttr().Set(True)
+-    T_["attached"] = item_prim
+-
+-
+-def _old_detach(item_prim):
+-    pass
+-
+-
+-def run_grasp(plan, item_prim):
+-    """잡기 순서: 리프트 -> 베이스 -> 접근 -> 중심 -> 닫기 -> 들기 -> 접기. 물리 스텝으로 진행."""
+-    from omni.physx import get_physx_interface
+-    steps = [
+-        ("lift", lambda: (move(**arm_targets(lift=plan["lift"], ext=0.0, yaw=0.0, pitch=0.0, roll=0.0)),
+-                          command(**{j: (plan.get("open_rad") or GRIP_MAX) for j in GRIP_J}))),
+-        ("base", lambda: base_goto(*plan["base"])),
+-        ("pre", lambda: move(**arm_targets(ext=plan["ext_pre"]))),
+-        ("reach", lambda: move(vlin=0.05, **arm_targets(ext=plan["ext"]))),
+-        ("close", lambda: move(vrot=0.3, **{j: 0.0 for j in GRIP_J})),   # 천천히 닫기, 멈추면 다음 단계
+-        ("attach", lambda: (check_grasp(item_prim), kin_attach(item_prim) if not T_["seq"].get("abort") else None)),  # 확인 후 운동학적 부착
+-        ("up", lambda: move(vlin=0.05, **arm_targets(lift=plan["lift"] + LIFT_UP))),
+-        ("retract", lambda: move(vlin=0.08, **arm_targets(ext=0.0))),
+-    ]
+-    return _run(steps, item_prim)
+-
+-
+-def _run(steps, item_prim):
+-    from omni.physx import get_physx_interface
+-    S_ = dict(i=-1, wait=0.0, log=[], z0=float(item_pose(item_prim)[2]))
+-
+-    def started(name):
+-        if name in ("base", "back", "turn"):
+-            return T_.get("base_done")
+-        if name in ("lynx", "clear"):
+-            return T_["lynx_done_fn"]()
+-        if name == "open":
+-            return T_.get("traj_done") and S_["wait"] > 1.0
+-        if name == "settle":
+-            return S_["wait"] > 0.5
+-        if name == "attach":
+-            return S_["wait"] > 0.3
+-        if name == "close":                              # 천천히 닫다가 손가락이 멈추면(생수에 닿음) 끝
+-            return T_.get("traj_done") or (S_["wait"] > 0.6 and abs(q_named()["gripper_finger_left_joint"] - S_.setdefault("gq", [9.0])[-1]) < 1e-4) or S_["gq"].append(q_named()["gripper_finger_left_joint"])
+-        return T_.get("traj_done")
+-
+-    def tick(dt):
+-        if S_["i"] >= len(steps) or S_.get("abort"):
+-            return
+-        Bm = pose(ROOT + "/base_link")
+-        S_["max_tilt"] = max(S_.get("max_tilt", 0.0), float(np.degrees(np.arccos(np.clip(Bm[2, 2], -1, 1)))))
+-        if S_["i"] >= 0:
+-            name = steps[S_["i"]][0]
+-            S_["wait"] += dt
+-            if not started(name) or S_["wait"] < 0.3:
+-                return
+-            p = item_pose(item_prim)
+-            Bm = pose(ROOT + "/base_link")
+-            S_["log"].append(dict(step=name, t=round(S_["wait"], 2), item=np.round(p, 4).tolist(),
+-                                  tilt_deg=round(float(np.degrees(np.arccos(np.clip(Bm[2, 2], -1, 1)))), 2),
+-                                  rise_mm=round((p[2] - S_["z0"]) * 1000, 1), grip=round(q_named()["gripper_finger_left_joint"], 4)))
+-        S_["i"] += 1
+-        S_["wait"] = 0.0
+-        if S_["i"] < len(steps):
+-            steps[S_["i"]][1]()
+-        else:
+-            S_["done"] = True
+-    T_["seq"] = S_
+-    T_["seq_sub"] = get_physx_interface().subscribe_physics_step_events(tick)
+-    return S_
+-
+-
+-EXT_PLACE = 0.35             # 바구니 위에서 팔 길이
+-PAD_Z_PLACE = 1.12           # 놓는 높이: 생수 바닥(그리퍼 -6 cm)이 바구니 테두리(0.951 m, 실측)보다 6 cm 위
+-
+-
+-def place_pose(back_x=0.0):
+-    """넣을 때 Stretch 베이스 자세와 그리퍼(바구니 중심이 와야 할) 위치."""
+-    _, y, _ = base_pose2d()
+-    yaw = -math.pi + 0.01                      # 시계 방향으로 돌아 -x 를 봄 (반시계는 열린 앞문 끝에 걸림)
+-    pad = (back_x + math.cos(yaw) * (PAD_X0 + EXT_PLACE) - math.sin(yaw) * PAD_Y,
+-           y + math.sin(yaw) * (PAD_X0 + EXT_PLACE) + math.cos(yaw) * PAD_Y)
+-    return (back_x, y, yaw), pad
+-
+-
+-LYNX_WAIT = (-1.6, -9.6)     # Lynx 대기 위치 (빈 차선)
+-PAD_Z_DROP = 0.93           # 놓는 높이: 팔 아랫면(그리퍼 +5 cm)이 테두리(0.951)보다 위, 생수 바닥은 테두리 14 cm 아래
+-CARRY_PAD_Z = 0.60           # 운반 높이(무게중심 낮춤). 팔은 항상 접은 상태로 이동(사용자 지시)
+-
+-
+-def run_handover(item_prim, lynx_goto, lynx_done, lynx_pose=None):
+-    """팔 접기 -> 물러남 -> 운반 높이 -> 회전 -> Lynx 도착 -> 올림 -> 바구니 중심 위로 뻗기 -> 멈춤
+-    -> 테두리에 안 닿는 높이까지 천천히 내림 -> 천천히 놓기 -> 올림 -> 접기."""
+-    base_place, pad = place_pose()
+-    x0, y0, _ = base_pose2d()
+-    bz = float(pose(ROOT + "/base_link")[2, 3])
+-
+-    def ext_to_basket():
+-        # Lynx 가 알려 준 위치(바구니 중심 = Lynx 베이스 xy)까지 팔 방향 거리로 팔 길이를 정한다
+-        bx, by, byaw = base_pose2d()
+-        cx, cy = (lynx_pose()[:2] if lynx_pose else pad)
+-        along = (cx - bx) * math.cos(byaw) + (cy - by) * math.sin(byaw)
+-        e = float(np.clip(along - PAD_X0, 0.0, 0.5))
+-        T_["place_ext"] = dict(ext=round(e, 3), basket=(round(cx, 3), round(cy, 3)))
+-        return move(vlin=0.06, **arm_targets(ext=e))
+-
+-    steps = [
+-        ("retract", lambda: move(vlin=0.08, **arm_targets(ext=0.0))),
+-        ("clear", lambda: lynx_goto(*LYNX_WAIT)),       # Lynx 는 회전 반경 밖 대기 위치로 비켜 있다가 부르면 온다
+-        ("back", lambda: base_goto(min(x0, 0.60), y0, 0.0, vmax=0.1, amax=0.2)),
+-        ("lower", lambda: move(vlin=0.08, **arm_targets(lift=CARRY_PAD_Z - bz - PAD_DZ))),
+-        ("turn", lambda: base_goto(*base_place, vmax=0.15, amax=0.2, wmax=0.3)),
+-        ("lynx", lambda: lynx_goto(pad[0], pad[1])),
+-        ("raise", lambda: move(vlin=0.08, **arm_targets(lift=PAD_Z_PLACE - bz - PAD_DZ))),
+-        ("extend", ext_to_basket),
+-        ("settle", lambda: None),
+-        ("open", lambda: (kin_release(item_prim), move(vrot=0.3, **{j: GRIP_MAX for j in GRIP_J}))),
+-        ("retract2", lambda: move(vlin=0.08, **arm_targets(ext=0.0))),
+-    ]
+-    T_["lynx_done_fn"] = lynx_done
+-    T_["handover_pad"] = pad
+-    return _run(steps, item_prim)
+--- 기준/pc1_simulation/ros2_bridge/isaac_ui_bridge.py
++++ 변경/pc1_simulation/ros2_bridge/isaac_ui_bridge.py
+@@ -1,5 +1,5 @@
+ """Isaac Sim <-> 차량 검문 관리 UI 브리지 (Isaac Sim 5.1, Kit 안에서 실행).
+ 
+-    exec(open('/home/rokey/vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py').read())      # Script Editor 또는 MCP execute_script
++    exec(open('/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/ros2_bridge/isaac_ui_bridge.py').read())      # Script Editor 또는 MCP execute_script
+     UI_BRIDGE["status"]                                                     # 상태 확인
+     UI_BRIDGE["stop"]()                                                     # 끄기
+@@ -29,5 +29,5 @@
+ import numpy as np
+ 
+-DOOR_SCRIPTS = os.path.expanduser("~/vehicle_inspection_physx/pc1_simulation/world/")
++DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/")
+ SERVER = os.environ.get("UI_SERVER", "http://127.0.0.1:8000").rstrip("/")
+ ITEM_KO = {"water_bottle": "생수", "tissue_roll": "휴지 뭉치"}
+--- 기준/pc1_simulation/scripts/mcp_status.py
++++ 변경/pc1_simulation/scripts/mcp_status.py
+@@ -1,4 +1,4 @@
+ """Isaac(MCP 8766) 안에서 돌고 있는 미션 상태를 한 줄로 출력 (감시용).
+-    python3 -I ~/vehicle_inspection_physx/pc1_simulation/scripts/mcp_status.py [--done]   (--done: 끝났거나 오류면 종료 코드 0)
++    python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/scripts/mcp_status.py [--done]   (--done: 끝났거나 오류면 종료 코드 0)
+ """
+ import json
+--- 기준/pc1_simulation/sensors/perception.py
++++ 변경/pc1_simulation/sensors/perception.py
+@@ -1,122 +1,61 @@
+-"""손목 D415 카메라로 차 문과 손잡이를 인식한다 (Isaac Sim 5.1, MCP execute_script 로 exec).
++"""카메라 영상 -> 물품 마스크·위치 (Isaac Sim 5.1, setup_auto.py 가 PERC 공간에 exec).
+ 
+-입력은 카메라 영상뿐이다: RGB, 깊이(distance_to_image_plane), panoptic 분할(instance_segmentation).
+-문/손잡이의 USD 좌표는 쓰지 않는다. 분할은 시뮬레이터가 주는 라벨(car_door, door_handle)로,
+-학습한 분할 모델 출력의 대역이다. detect() 는 분할 결과만 받으므로 모델로 바꿔 끼울 수 있다.
+-
+-결과 (월드 좌표, m):
+-  handle_center  손잡이 점군 중앙값
+-  door_normal    문 겉면 법선 (카메라 쪽을 향함)
+-  door_axis      문 가로축 (수평, 손잡이 -> 경첩 방향)
+-  hinge_point    추정 경첩 위치 (문 점군에서 손잡이 반대쪽 끝, 손잡이 높이)
+-  handle_length  손잡이 길이 (door_axis 방향)
++[2026-12-01 정리, 복사본] 레거시(door_opening, 로봇1 RB-Vogui+UR10e 손목 D415 로 문·손잡이 인식) 잔재 제거:
++  문·손잡이 인식(detect, geometry_from_masks, yolo_masks/door_seg), 자체 카메라(setup/capture/release), 정답 분할(item_masks_gt) 삭제.
++  문은 처음부터 열려 있다. 남긴 것: 카메라 사양, 역투영, 팀 YOLO 물품 마스크, 물품 원통 위치.
++카메라 사양은 카메라별로 둔다 (CAMERA_SPECS). 영상 프레임에 "cam" 이름이 있으면 그 사양으로 역투영한다.
+ """
+ import builtins
+ import numpy as np
+-import omni.kit.app
+-import omni.usd
+-import carb
+-from pxr import Gf, Sdf, UsdGeom
+-from scipy.spatial.transform import Rotation as Rot
+-from omni.physx import get_physx_interface
+ 
+-CAM_LINK = "/rbvogui/robot_wrist_mounted_camera_color_optical_frame"
+-CAM_PATH = CAM_LINK + "/d415_color"
+-W, H = 640, 360
+-HFOV_DEG = 69.4                     # D415 컬러 수평 화각
+-H_APERTURE = 20.955                 # mm (USD 기본)
+-FOCAL = (H_APERTURE / 2) / np.tan(np.radians(HFOV_DEG / 2))
+-MIN_DEPTH, MAX_DEPTH = 0.3, 4.0     # D415 유효 범위 근사
++H_APERTURE = 20.955                 # mm (USD 카메라 기본 가로 조리개, 초점거리는 화각에서 계산)
+ 
+-S = builtins.__dict__.setdefault("DOOR_PERCEPTION", {})
++# 카메라별 사양. 화각·깊이 범위 출처를 함께 적는다.
++CAMERA_SPECS = {
++    # Stretch 4 손목: Luxonis OAK-D SR (Stretch 4 데이터시트 Rev5 "Wrist Depth Sensing: Stereo Depth Camera (Luxonis OAK-D SR)",
++    #   하드웨어 가이드 "OAK-D SR camera at the roll joint"). Luxonis 공식 사양: OV9782 DFOV/HFOV/VFOV 89.5/80/55 도,
++    #   기준선 20 mm, 이상적 범위 10 cm ~ 1 m, MinZ 10 cm (800P) / 5 cm (480P). 해상도·MaxZ 는 공식 페이지에 명시 없음.
++    #   640x400 = 1280x800(800P) 의 절반, 16:10 (가로 80 -> 세로 55.3 도). dmin = MinZ(800P) 10 cm.
++    #   dmax: 공식 MaxZ 없음. 이상적 범위는 1 m 까지지만 둘러보기 거리(약 1.6~2 m)를 위해 기존 4.0 m 유지 [미확인: 실제 정확도]
++    "wrist": dict(model="OAK-D SR", hfov_deg=80.0, W=640, H=400, dmin=0.10, dmax=4.0),
++    # 머리: [미확인] 레거시 D415 값 그대로 (화각 69.4 도, 0.3~4 m). Stretch 4 데이터시트: 머리 카메라는 광각 2.3MP x2
++    #   (Luxonis OAK-FFC AR0234) + 12MP (OAK-FFC IMX378), 깊이 카메라 아님. 공식 화각·해상도 확인 뒤 바꿀 것.
++    "head": dict(model="(미확인, 레거시 D415 값)", hfov_deg=69.4, W=640, H=360, dmin=0.3, dmax=4.0),
++}
+ 
+ 
+-def setup(cam_link=None):
+-    """cam_link: 광학 프레임 링크(z 앞, y 아래). 기본은 robot1 손목 D415."""
+-    import omni.replicator.core as rep
+-    global CAM_LINK, CAM_PATH
+-    if cam_link:
+-        CAM_LINK = cam_link
+-        CAM_PATH = cam_link + "/rgbd_cam"
+-    S["cam_link"] = CAM_LINK
+-    stage = omni.usd.get_context().get_stage()
+-    cam = UsdGeom.Camera.Define(stage, CAM_PATH)
+-    # ROS 광학 프레임(z 앞, y 아래) -> USD 카메라(-z 앞, y 위): x 축으로 180도
+-    xf = UsdGeom.Xformable(cam)
+-    xf.ClearXformOpOrder()
+-    xf.AddRotateXOp().Set(180.0)
+-    cam.CreateFocalLengthAttr(float(FOCAL))
+-    cam.CreateHorizontalApertureAttr(H_APERTURE)
+-    cam.CreateVerticalApertureAttr(H_APERTURE * H / W)
+-    cam.CreateClippingRangeAttr(Gf.Vec2f(0.05, 50.0))
+-    carb.settings.get_settings().set("/omni/replicator/captureOnPlay", False)
+-    if "rp" in S:
+-        for a in S["annot"].values():
+-            a.detach()
+-        S["rp"].destroy()
+-    rp = rep.create.render_product(CAM_PATH, (W, H))
+-    annot = {
+-        "rgb": rep.AnnotatorRegistry.get_annotator("rgb"),
+-        "depth": rep.AnnotatorRegistry.get_annotator("distance_to_image_plane"),
+-        "inst": rep.AnnotatorRegistry.get_annotator("instance_segmentation", init_params={"colorize": False}),
+-    }
+-    for a in annot.values():
+-        a.attach(rp)
+-    S["rp"], S["annot"] = rp, annot
+-    return CAM_PATH
++def spec(cam=None):
++    return CAMERA_SPECS[cam if cam in CAMERA_SPECS else "head"]
+ 
+ 
+-def intrinsics():
+-    f = FOCAL / H_APERTURE * W      # 픽셀 단위 초점거리
+-    return f, f, W / 2.0, H / 2.0
++def focal_mm(cam=None):
++    return (H_APERTURE / 2) / np.tan(np.radians(spec(cam)["hfov_deg"] / 2))
+ 
+ 
+-def camera_pose_world():
+-    """광학 프레임(z 앞, x 오른쪽, y 아래)의 월드 자세. 물리 엔진의 링크 자세를 쓴다."""
+-    t = get_physx_interface().get_rigidbody_transformation(S.get("cam_link", CAM_LINK))
+-    M = np.eye(4)
+-    M[:3, :3] = Rot.from_quat(t["rotation"]).as_matrix()
+-    M[:3, 3] = t["position"]
+-    return M
++def hfov(cam=None):
++    return float(np.radians(spec(cam)["hfov_deg"]))
+ 
+ 
+-async def capture(n_updates=10):
+-    """시간을 진행하지 않고 렌더만 돌려 annotator 데이터를 받는다.
+-    Replicator 는 처음 한 번만 step_async 로 초기화한다. 이후 step_async 는 MCP step_simulation 과
+-    섞이면 끝나지 않는 경우가 있어(5.1 에서 확인) 앱 업데이트로 렌더한다."""
+-    import asyncio
+-    import omni.replicator.core as rep
+-    app = omni.kit.app.get_app()
+-    # 매번 정지 상태에서 시작해야 분할까지 새 프레임으로 갱신된다(5.1 에서 확인).
+-    if not str(rep.orchestrator.get_status()).endswith("STOPPED"):
+-        await asyncio.wait_for(rep.orchestrator.stop_async(), 20)
+-    await asyncio.wait_for(rep.orchestrator.step_async(rt_subframes=4, delta_time=0.0, pause_timeline=True), 30)
+-    for _ in range(n_updates):
+-        await app.next_update_async()
+-    a = S["annot"]
+-    rgb = np.asarray(a["rgb"].get_data())[..., :3].copy()
+-    depth = np.asarray(a["depth"].get_data()).astype(np.float32).copy()
+-    inst = a["inst"].get_data()
+-    ids = np.asarray(inst["data"]).copy()
+-    info = inst["info"]
+-    S["frame"] = dict(rgb=rgb, depth=depth, ids=ids, info=info, T_wc=camera_pose_world())
+-    return S["frame"]
++def intrinsics(cam=None):
++    sp = spec(cam)
++    f = focal_mm(cam) / H_APERTURE * sp["W"]      # 픽셀 단위 초점거리
++    return f, f, sp["W"] / 2.0, sp["H"] / 2.0
+ 
+ 
+-def _labels_for(info):
+-    """instance id -> 클래스 이름 (panoptic 출력의 id->라벨 표)."""
+-    out = {}
+-    id2labels = info.get("idToSemantics", {})
+-    for k, v in id2labels.items():
+-        cls = v.get("class", "") if isinstance(v, dict) else str(v)
+-        out[int(k)] = cls.lower()
+-    return out
++# 이전 이름 (머리 카메라 기준, ros2_bridge 등 기존 호출용)
++W, H = CAMERA_SPECS["head"]["W"], CAMERA_SPECS["head"]["H"]
++FOCAL = focal_mm("head")
++MIN_DEPTH, MAX_DEPTH = CAMERA_SPECS["head"]["dmin"], CAMERA_SPECS["head"]["dmax"]
++
++S = builtins.__dict__.setdefault("ITEM_PERCEPTION", {})
+ 
+ 
+-def _backproject(mask, depth, T_wc):
+-    fx, fy, cx, cy = intrinsics()
++def _backproject(mask, depth, T_wc, cam=None):
++    """마스크 픽셀 + 깊이 -> 월드 점. cam: 카메라 이름 (사양의 화각·깊이 범위)."""
++    sp = spec(cam)
++    fx, fy, cx, cy = intrinsics(cam)
+     v, u = np.nonzero(mask)
+     z = depth[v, u]
+-    ok = np.isfinite(z) & (z > MIN_DEPTH) & (z < MAX_DEPTH)
++    ok = np.isfinite(z) & (z > sp["dmin"]) & (z < sp["dmax"])
+     u, v, z = u[ok], v[ok], z[ok]
+     pc = np.stack([(u - cx) / fx * z, (v - cy) / fy * z, z, np.ones_like(z)], 1)
+@@ -124,174 +63,5 @@
+ 
+ 
+-YOLO_PY = "/home/rokey/door_opening/.venv_yolo/bin/python"
+-YOLO_SCRIPT = "/home/rokey/vehicle_inspection_physx/pc1_simulation/sensors/yolo_infer.py"
+-YOLO_WEIGHTS = "/home/rokey/vehicle_inspection_physx/shared/models/door_seg/weights/best.pt"
+-
+-
+-def yolo_masks(frame=None, conf=0.35, tag="last"):
+-    """RGB 만 YOLO 에 넣어 문/손잡이 마스크를 받는다 (별도 가상환경에서 실행)."""
+-    import os
+-    import subprocess
+-    from PIL import Image
+-    f = frame or S["frame"]
+-    d = "/home/rokey/vehicle_inspection_physx/output/yolo_io"
+-    os.makedirs(d, exist_ok=True)
+-    img, out = f"{d}/{tag}_rgb.png", f"{d}/{tag}_pred.npz"
+-    Image.fromarray(f["rgb"]).save(img)
+-    env = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME")}
+-    env["HOME"] = os.path.expanduser("~")
+-    r = subprocess.run([YOLO_PY, YOLO_SCRIPT, YOLO_WEIGHTS, img, out, str(conf)],
+-                       capture_output=True, text=True, env=env, timeout=120)
+-    if r.returncode != 0:
+-        raise RuntimeError("YOLO 추론 실패: " + r.stderr[-800:])
+-    z = np.load(out)
+-    names = list(z["names"])
+-    handles = [m.astype(bool) for m, c in zip(z["masks"], z["cls"]) if names[c] == "door_handle"]
+-    doors = [m.astype(bool) for m, c in zip(z["masks"], z["cls"]) if names[c] == "car_door"]
+-    S["yolo"] = dict(handles=handles, doors=doors, conf=z["conf"], cls=z["cls"], log=r.stdout.strip())
+-    return handles, doors
+-
+-
+-def detect_yolo(frame=None, conf=0.35):
+-    """실행용 인식: RGB -> YOLO 마스크 -> 깊이로 3D. 시뮬레이터 라벨은 쓰지 않는다."""
+-    f = frame or S["frame"]
+-    handles, doors = yolo_masks(f, conf)
+-    out = geometry_from_masks(handles, doors, f["depth"], f["T_wc"])
+-    out["source"] = "yolo"
+-    S["det"] = out
+-    return out
+-
+-
+-def detect(frame=None, min_handle_px=40):
+-    """평가용: 시뮬레이터 정답 분할로 같은 계산을 한다(YOLO 결과와 비교할 기준)."""
+-    f = frame or S["frame"]
+-    ids = f["ids"]
+-    lab = _labels_for(f["info"])
+-    handles = [ids == i for i, c in lab.items() if "door_handle" in c]
+-    doors = [ids == i for i, c in lab.items() if c.split(",") == ["car_door"]]
+-    out = geometry_from_masks(handles, doors, f["depth"], f["T_wc"], min_handle_px)
+-    out["source"] = "ground_truth"
+-    return out
+-
+-
+-def geometry_from_masks(handle_masks, door_masks, depth, T_wc, min_handle_px=40):
+-    """손잡이/문 마스크 + 깊이 -> 손잡이 중심, 문 법선, 가로축, 경첩 추정."""
+-    cands = []
+-    for hm in handle_masks:
+-        if hm.sum() < min_handle_px:
+-            continue
+-        P, uv = _backproject(hm, depth, T_wc)
+-        if len(P) < min_handle_px:
+-            continue
+-        cands.append((hm, P))
+-    if not cands:
+-        return dict(ok=False, reason="손잡이 없음", n_handles=len(handle_masks), n_doors=len(door_masks))
+-    cam = T_wc[:3, 3]
+-    # 가장 가까운 손잡이를 목표로 한다
+-    hmask, HP = min(cands, key=lambda c: np.linalg.norm(np.median(c[1], 0) - cam))
+-    hc = np.median(HP, 0)
+-    # 손잡이를 둘러싼 문: 손잡이 마스크 둘레와 가장 많이 겹치는 문 마스크
+-    from scipy.ndimage import binary_dilation
+-    ring = binary_dilation(hmask, iterations=6) & ~hmask
+-    dmask, best = None, 0
+-    for dm in door_masks:
+-        n = int((dm & ring).sum())
+-        if n > best:
+-            dmask, best = dm, n
+-    if dmask is None:
+-        return dict(ok=False, reason="손잡이 주변에 문 없음")
+-    dmask = dmask & ~binary_dilation(hmask, iterations=2)
+-    DP, duv = _backproject(dmask, depth, T_wc)
+-    # 손잡이 근처 문 겉면으로 평면 피팅 -> 법선.
+-    # 창 위쪽 점(유리 너머 실내)이 섞이지 않게 손잡이보다 8 cm 위까지만 쓰고, 이상치를 버리고 다시 피팅
+-    near = DP[(np.linalg.norm(DP - hc, axis=1) < 0.35) & (DP[:, 2] < hc[2] + 0.08)]
+-    if len(near) < 50:
+-        return dict(ok=False, reason="문 표면 점 부족")
+-    for _ in range(3):
+-        c0 = np.median(near, 0)
+-        _, _, vt = np.linalg.svd(near - c0, full_matrices=False)
+-        n = vt[2]
+-        res = np.abs((near - c0) @ n)
+-        keep = res < max(0.01, 2.5 * np.median(res))
+-        if keep.all():
+-            break
+-        near = near[keep]
+-    if np.dot(n, cam - c0) < 0:
+-        n = -n
+-    # 문 가로축: 법선과 수직인 수평 방향
+-    zw = np.array([0, 0, 1.0])
+-    ax = np.cross(zw, n)
+-    ax /= np.linalg.norm(ax)
+-    # 손잡이 높이 아래 띠의 문 점(문 평면에서 3 cm 이내)을 가로축에 투영 -> 양 끝
+-    band = DP[(DP[:, 2] > hc[2] - 0.15) & (DP[:, 2] < hc[2] + 0.05) & (np.abs((DP - c0) @ n) < 0.06)]
+-    s = (band - hc) @ ax
+-    s_lo, s_hi = np.percentile(s, 1), np.percentile(s, 99)
+-    # 경첩은 손잡이에서 더 먼 쪽 끝
+-    if abs(s_lo) > abs(s_hi):      # 경첩이 -ax 쪽: 축을 뒤집어 항상 손잡이 -> 경첩 방향으로
+-        ax = -ax
+-        s_h = -s_lo
+-    else:
+-        s_h = s_hi
+-    hinge = hc + ax * s_h
+-    hinge_on_surface = hinge - n * np.dot(hinge - c0, n)
+-    hs = (HP - hc) @ ax
+-    plane_res = np.abs((near - c0) @ n)
+-    out = dict(ok=True, handle_mask=hmask, door_mask=dmask,
+-               handle_center=hc, door_normal=n, door_axis=ax, hinge_point=hinge_on_surface,
+-               handle_length=float(np.percentile(hs, 98) - np.percentile(hs, 2)),
+-               handle_px=int(hmask.sum()), door_px=int(dmask.sum()),
+-               plane_rms_mm=float(np.sqrt((plane_res ** 2).mean()) * 1000),
+-               door_width=float(s_hi - s_lo))
+-    return out
+-
+-
+-def summary(det):
+-    return {k: (np.round(v, 3).tolist() if isinstance(v, np.ndarray) and v.ndim == 1 else v)
+-            for k, v in det.items() if k not in ("handle_mask", "door_mask")}
+-
+-
+-def save_overlay(path, det=None):
+-    """RGB 위에 문(파랑)/손잡이(빨강) 마스크와 손잡이 중심을 그려 저장."""
+-    from PIL import Image, ImageDraw
+-    f = S["frame"]
+-    det = det or S.get("det")
+-    img = f["rgb"].astype(np.float32)
+-    if det and det.get("ok"):
+-        dm = det["door_mask"]
+-        hm = det["handle_mask"]
+-        img[dm] = img[dm] * 0.6 + np.array([40, 90, 255]) * 0.4
+-        img[hm] = img[hm] * 0.3 + np.array([255, 30, 30]) * 0.7
+-    im = Image.fromarray(img.clip(0, 255).astype(np.uint8))
+-    if det and det.get("ok"):
+-        T_cw = np.linalg.inv(f["T_wc"])
+-        fx, fy, cx, cy = intrinsics()
+-        d = ImageDraw.Draw(im)
+-        for p, col in ((det["handle_center"], (255, 255, 0)), (det["hinge_point"], (0, 255, 0))):
+-            pc = T_cw @ np.array([*p, 1.0])
+-            if pc[2] > 0:
+-                u, v = fx * pc[0] / pc[2] + cx, fy * pc[1] / pc[2] + cy
+-                d.ellipse([u - 5, v - 5, u + 5, v + 5], outline=col, width=2)
+-    im.save(path)
+-    return path
+-
+-
+-# ---- 물품 인식 (원통형: 생수, 휴지) ----
+-# [수정] 팀 YOLO(grasp_seg_960) 클래스 4개 ([원본] ITEM_CLASSES = ("water_bottle", "tissue_roll"))
+ ITEM_CLASSES = ("water_bottle", "tissue_roll", "sunfuel", "dagger")
+-
+-
+-def item_masks_gt(frame=None):
+-    """평가/개발용: 시뮬레이터 정답 분할에서 물품 마스크."""
+-    f = frame or S["frame"]
+-    lab = _labels_for(f["info"])
+-    out = {}
+-    for i, c in lab.items():
+-        for name in ITEM_CLASSES:
+-            if name in c.split(","):
+-                out.setdefault(name, []).append(f["ids"] == i)
+-    return out
+-
+-
+-YOLO_ITEM_WEIGHTS = "/home/rokey/vehicle_inspection_physx/shared/models/bottle_seg/weights/best.pt"
+ 
+ 
+@@ -314,30 +84,4 @@
+ 
+ 
+-# [원본]
+-# def item_masks_yolo(frame=None, conf=0.35):
+-#     """실행용: RGB -> YOLO 마스크 (생수 전용 모델)."""
+-#     import os
+-#     import subprocess
+-#     from PIL import Image
+-#     f = frame or S["frame"]
+-#     d = "/home/rokey/vehicle_inspection_physx/output/yolo_io"
+-#     os.makedirs(d, exist_ok=True)
+-#     img, out = f"{d}/items_rgb.png", f"{d}/items_pred.npz"
+-#     Image.fromarray(f["rgb"]).save(img)
+-#     env = {k: v for k, v in os.environ.items() if k not in ("LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME")}
+-#     r = subprocess.run([YOLO_PY, YOLO_SCRIPT, YOLO_ITEM_WEIGHTS, img, out, str(conf)],
+-#                        capture_output=True, text=True, env=env, timeout=120)
+-#     if r.returncode != 0:
+-#         raise RuntimeError("YOLO 추론 실패: " + r.stderr[-800:])
+-#     z = np.load(out)
+-#     names = list(z["names"])
+-#     res = {}
+-#     for m, c, s in zip(z["masks"], z["cls"], z["conf"]):
+-#         if names[c] in ITEM_CLASSES:
+-#             res.setdefault(names[c], []).append(m.astype(bool))
+-#     S["yolo_items_log"] = r.stdout.strip()
+-#     return res
+-
+-
+ def item_geometry(masks, frame=None, min_px=60):
+     """물품 마스크 + 깊이 -> 중심(x,y), 윗면 높이, 아랫면 높이, 반지름. 원통으로 근사."""
+@@ -353,5 +97,5 @@
+             if m2.sum() < min_px:
+                 continue
+-            P, _ = _backproject(m2, depth, T_wc)
++            P, _ = _backproject(m2, depth, T_wc, cam=f.get("cam"))
+             if len(P) < min_px:
+                 continue
+@@ -373,18 +117,2 @@
+     S["items"] = out
+     return out
+-
+-
+-def release():
+-    """캡처가 끝나면 렌더 결과물/annotator 를 해제한다 (긴 물리 진행 중 SDG 부담 줄이기)."""
+-    if "rp" in S:
+-        for a in S["annot"].values():
+-            try:
+-                a.detach()
+-            except Exception:
+-                pass
+-        try:
+-            S["rp"].destroy()
+-        except Exception:
+-            pass
+-        S.pop("rp", None)
+-        S.pop("annot", None)
+--- 기준/pc1_simulation/tests/lidar/check_jt128_scene.py
++++ 변경/pc1_simulation/tests/lidar/check_jt128_scene.py
+@@ -1,5 +1,5 @@
+ """JT128 2개를 단 v6 Stretch 를 장면에 놓고 점 구름을 받아 본다 (Isaac Sim 5.1 standalone, 화면 없음).
+ 
+-    cd ~ && ~/isaacsim/python.sh ~/vehicle_inspection_physx/pc1_simulation/tests/lidar/check_jt128_scene.py
++    cd ~ && ~/isaacsim/python.sh /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/lidar/check_jt128_scene.py
+ 
+ 확인: 센서 생성, 바퀴(한 바퀴) 점 수, 센서 회전축 방향, 차 옆면 점, 위에서 본 그림(output/jt128_topview.png)
+--- 기준/pc1_simulation/tests/ros2/odom_drift_test.py
++++ 변경/pc1_simulation/tests/ros2/odom_drift_test.py
+@@ -1,6 +1,6 @@
+ """ROS 2 경계 + 바퀴 오도메트리 시험 (PC2 쪽에서 실행, ROS 2 Jazzy).
+ 
+-    env -u LD_LIBRARY_PATH bash -c 'source /opt/ros/jazzy/setup.bash && source ~/vehicle_inspection_physx/pc2_control/ros2_ws/install/setup.bash \
+-        && python3 ~/vehicle_inspection_physx/pc1_simulation/tests/ros2/odom_drift_test.py'
++    env -u LD_LIBRARY_PATH bash -c 'source /opt/ros/jazzy/setup.bash && source /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/ros2_ws/install/setup.bash \
++        && python3 /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/ros2/odom_drift_test.py'
+ 
+ /cmd_vel 로 정해진 동작(앞으로 1 m, 왼쪽 0.5 m, 180도 회전, 앞으로 1 m)을 보내고 /odom 을 기록해 output/odom_test.json 에 저장.
+@@ -80,5 +80,5 @@
+     out = dict(t0=t0, t1=n.t, marks=marks, odom=[o for o in n.odom if o[0] >= t0 - 0.5],
+                mapp=[o for o in n.mapp if o[0] >= t0 - 0.5])
+-    path = os.path.expanduser("~/vehicle_inspection_physx/output/odom_test.json")
++    path = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/output/odom_test.json")
+     json.dump(out, open(path, "w"))
+     print("saved", path, "odom n", len(out["odom"]), "sim", round(n.t - t0, 1), "s", "last", [round(v, 3) for v in n.odom[-1]])
+--- 기준/pc1_simulation/tests/ros2/wheel_sign_probe.py
++++ 변경/pc1_simulation/tests/ros2/wheel_sign_probe.py
+@@ -10,5 +10,5 @@
+ from sensor_msgs.msg import JointState
+ 
+-sys.path.insert(0, os.path.expanduser("~/vehicle_inspection_physx/pc2_control/ros2_ws/src/vinsp_base"))
++sys.path.insert(0, os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/ros2_ws/src/vinsp_base"))
+ from vinsp_base import kiwi  # noqa: E402
+ 
+--- 기준/pc1_simulation/tests/standalone/test_jt128_config.py
++++ 변경/pc1_simulation/tests/standalone/test_jt128_config.py
+@@ -1,3 +1,3 @@
+-"""JT128 설정 계산 시험 (omni 없이). 실행: python3 -I ~/vehicle_inspection_physx/pc1_simulation/tests/standalone/test_jt128_config.py"""
++"""JT128 설정 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/standalone/test_jt128_config.py"""
+ import os
+ import sys
+--- 기준/pc1_simulation/tests/standalone/test_ui_bridge.py
++++ 변경/pc1_simulation/tests/standalone/test_ui_bridge.py
+@@ -1,3 +1,3 @@
+-"""isaac_ui_bridge.py 순수 계산 시험 (omni 없이). 실행: python3 -I ~/vehicle_inspection_physx/pc1_simulation/tests/standalone/test_ui_bridge.py"""
++"""isaac_ui_bridge.py 순수 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/standalone/test_ui_bridge.py"""
+ import math
+ import os
+--- 기준/pc1_simulation/world/setup_auto.py
++++ 변경/pc1_simulation/world/setup_auto.py
+@@ -1,5 +1,5 @@
+ """자율 회수 장면 (Isaac Sim 5.1, MCP execute_script 로 exec). setup_stretch.py 장면에 시작 위치만 바꾼다.
+ 
+-    exec(open('/home/rokey/vehicle_inspection_physx/pc1_simulation/world/setup_auto.py').read())
++    exec(open('/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/setup_auto.py').read())
+     import asyncio; AUTO_TASK = asyncio.ensure_future(mission())
+     auto_status()
+@@ -14,5 +14,5 @@
+ 
+ # 패키지 구조 (팀 Vehicle_inspection_robot 구조를 따름): pc1_simulation/{world, robots, sensors, control, navigation, ros2_bridge}
+-V7_ROOT = "/home/rokey/vehicle_inspection_physx/"
++V7_ROOT = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
+ SIM = V7_ROOT + "pc1_simulation/"
+ SCRIPTS = SIM + "ros2_bridge/"          # inspection_bridge.py / inspection_pose.py 위치 (auto_mission 이 씀)
+@@ -64,4 +64,9 @@
+     _it.AddTranslateOp().Set(Gf.Vec3d(_x, _y, _z))
+     _it.AddRotateZOp().Set(_yaw)
++
++# [복사본] 물리로 쥐기 (kin_attach 없이): 손끝 패드, 손가락 본체 충돌 끔, 재질·비틀림 - 재생 전, 실행 중 스테이지만
++exec(open(SIM + "robots/robot1/grip_physical.py").read())
++print("[grip] 그리퍼 모델:", setup_gripper_model(omni.usd.get_context().get_stage(), STRETCH_ROOT))
++exec(open(SIM + "robots/robot1/reach_ik.py").read())                 # [복사본] 접근 마지막 단계: 캔 재측정 + IK
+ 
+ # ---- 시작 위치 (정지 상태) ----
+--- 기준/pc2_control/web/backend/inspection_rf/server.py
++++ 변경/pc2_control/web/backend/inspection_rf/server.py
+@@ -4,5 +4,5 @@
+ 화면은 차량 검문 UI(~/Vehicle_inspection_robot/inspection_ui)가 맡고, Isaac 브리지(vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py)가
+ mission() 로그의 "inspection result" 를 감지 이벤트로 보낸다.
+-실행: ROBOFLOW_API_KEY 를 설정한 셸에서  ~/door_opening/.venv_inspection/bin/python ~/vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/server.py
++실행: ROBOFLOW_API_KEY 를 설정한 셸에서  ~/door_opening/.venv_inspection/bin/python /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/web/backend/inspection_rf/server.py
+ """
+ import argparse
+--- 기준/pc2_control/web/backend/inspection_rf/test_inspection_rf.py
++++ 변경/pc2_control/web/backend/inspection_rf/test_inspection_rf.py
+@@ -1,3 +1,3 @@
+-"""inspection_rf/risk.py (팀 Roboflow 판정) 응답 해석 시험. 실행: python3 -I ~/vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/test_inspection_rf.py"""
++"""inspection_rf/risk.py (팀 Roboflow 판정) 응답 해석 시험. 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/web/backend/inspection_rf/test_inspection_rf.py"""
+ import os
+ import sys

@@ -1,0 +1,153 @@
+====================================================================================================
+vehicle_inspection_physx_grip 변경 기록 (원본 vehicle_inspection_physx 대비)
+기준: /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx
+비교: /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip
+만든 날: 2026-12-01
+====================================================================================================
+읽는 법: '줄 a-b' 는 바뀐 쪽(비교 폴더) 파일의 줄 번호, '(기준 c-d)' 는 기준 파일의 줄 번호.
+         [+] 추가, [-] 삭제, [~] 바뀜. 설명은 그 구간에 적힌 [복사본]/[변형 tip]/[2026-..] 주석에서 가져옴.
+         경로만 바뀐 파일(다른 폴더 위치로 옮기며 절대경로만 수정)은 마지막에 따로 모음.
+
+## 새로 만든 파일
+  [+] docs/CHANGES_grip.md  (37 줄)
+  [+] install.sh  (42 줄)
+  [+] pc1_simulation/assets/robot/lula/stretch4_robot_description.yaml  (24 줄)
+  [+] pc1_simulation/robots/robot1/grip_physical.py  (248 줄)
+  [+] pc1_simulation/robots/robot1/reach_ik.py  (110 줄)
+  [+] pc1_simulation/scripts/start_mission.py  (54 줄)
+  [+] requirements_yolo.txt  (7 줄)
+  [+] 설치_및_실행.md  (80 줄)
+  [+] 설치_및_실행_팀원원본.md  (57 줄)
+
+## 바뀐 파일과 줄 범위
+
+### pc1_simulation/config/paths.py  (구간 1개)
+  [~] 줄 6-7          (기준 6-7)               ROOT_PKG = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
+
+### pc1_simulation/control/auto_sim.py  (구간 12개)
+  [-] 줄 48 뒤         (기준 49-49)             삭제: carry_bottom=0.35,                         # 운반할 때 물품 바닥 높이
+  [+] 줄 276-276      (기준 276 뒤에 추가)         calibrate_lift_floor()                                         # [2026-12-01] 팔 접힘 최소 리프트
+  [+] 줄 278-307      (기준 277 뒤에 추가)         """[2026-12-01] 팔을 접은 채(팔 길이 작음) 리프트를 내리면 손목·그리퍼가 베이스 몸체를 뚫고 내려간다 (자기 충돌 꺼짐, 시각적으로 관통).
+  [~] 줄 455-455      (기준 425-425)           HAP = PERC["H_APERTURE"]                               # [2026-12-01] 카메라별 사양 (perception.CAMERA_SPECS)
+  [+] 줄 466-467      (기준 435 뒤에 추가)         sp = PERC["spec"](name)
+  [~] 줄 512-513      (기준 480-480)           cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
+  [~] 줄 543-544      (기준 510-510)           cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
+  [~] 줄 580-582      (기준 546-546)           cam = frame.get("cam")                                       # [2026-12-01] 카메라별 사양
+  [~] 줄 585-585      (기준 549-549)           ok = np.isfinite(D) & (D > dmin) & (D < dmax)
+  [~] 줄 709-716      (기준 673-673)           [복사본 2026-12-01 레거시 잔재 수정 B] 줄이기 전 속도(vel)로 직선 앞을 보면, 실제로는 기어가는데도 7.5 cm 앞 (경로가 굽으면
+  [+] 줄 734-745      (기준 690 뒤에 추가)         [복사본 접근 3번] 여유가 커지는 쪽으로 가는 중이면 막지 않는다 (2~7 cm 띠에서 출발도 빠져나오기도 못 하던 문제).
+  [~] 줄 787-787      (기준 732-732)           if clr > lo + PRM["v_min_clear"] or away:                # [복사본 접근 3번] 멀어지는 중이면 최소 속도 허용
+
+### pc1_simulation/navigation/auto_core.py  (구간 1개)
+  [+] 줄 470-471      (기준 469 뒤에 추가)         if item.get("com_h") is not None:                  # [복사본] 무게중심 높이에서 잡기 (시험대: 기울기 줄임)
+
+### pc1_simulation/navigation/auto_mission.py  (구간 31개)
+  [~] 줄 84-86        (기준 84-84)             [2026-12-01 정리] [원본] 빈손 0.0 / 들고 있으면 max(0, 바닥 + 4 cm + hang - ...) -> 손목이 베이스 윗면 아래로 6.8 cm 관통"""
+  [+] 줄 88-88        (기준 85 뒤에 추가)          floor = (T_.get("lift_floor") or {}).get("lift_min", 0.0)
+  [~] 줄 91-91        (기준 88-88)             return floor
+  [~] 줄 93-93        (기준 90-90)             return max(floor, AUTO["grid"].ground + 0.04 + hang - K["base_z"] - K["PAD_DZ"])
+  [~] 줄 153-158      (기준 150-150)           [복사본 2026-12-01 레거시 잔재 수정 A] 하한 3 cm (레거시, 느린 명령도 기어가던 시절 값) -> 주행이 실제로 달릴 수 있는 여유.
+  [~] 줄 225-225      (기준 217-217)           hfov = PERC["hfov"]("wrist")                                  # [2026-12-01] 손목 카메라 사양 ([원본] PERC FOCAL = 레거시 D415)
+  [+] 줄 346-349      (기준 337 뒤에 추가)         if IP.dims(c):                                             # [복사본] 클래스 치수: 지름은 사전값, 잡는 높이 = 무게중심
+  [~] 줄 397-405      (기준 385-388)           if d_base > REACH_PRM["car_jump_max"]:                     # [복사본 접근 1번] 차 모델이 튀어 목표가 크게 바뀜 -> 그 갱신은 버리고 계획(월드)대로
+  [~] 줄 415-425      (기준 398-398)           [복사본 접근 1번] 진입점에서 손목 카메라로 캔을 다시 봐서, 마지막 진입 목표를 캔 기준으로 고친다
+  [+] 줄 437-443      (기준 409 뒤에 추가)         [복사본 접근 2번] 실제 도착한 베이스 자세에서 IK (checkpoint ToolSolver 방식): 리프트·팔·손목 yaw 로 남은 오차를 메움
+  [+] 줄 450-451      (기준 415 뒤에 추가)         [복사본] 물리로 쥐기: 접촉 찾기(0.3 N·m) -> 스프링형(강성 25, 접촉 - 0.10 rad) + 대칭 결합 50. 멈춤은 시뮬레이션 시간·양쪽 손가락
+  [~] 줄 453-457      (기준 417-431)           gc = await grip_close_physical()
+  [+] 줄 467-469      (기준 440 뒤에 추가)         [복사본, 사용자 결정 2026-11-30] kin_attach 쓰지 않음: 물리 공간의 실제 물체를 마찰·손가락 힘으로만 쥔다.
+  [~] 줄 471-473      (기준 442-443)           if prim is not None and dpad > 0.15:       # [버그 수정] 거리는 물품 원점(바닥 중심)까지라 무게중심 높이에서 잡으면 늘 5 cm 를 넘음 -> 15 cm (물품 높이 안)
+  [+] 줄 475-478      (기준 444 뒤에 추가)         [복사본 2026-11-30] 접기 전에 더 올림: 최소 7 cm (차 안 실행: 3.5 cm 에서 팔 접는 중 좌석·문턱에 걸려 미끄러짐), 위쪽 여유(retract_lift headroom) 안에서
+  [~] 줄 480-491      (기준 446-446)           hs = hand_state(gc["q"])                                          # [2026-12-01] 손 상태 (빔 / 미끄러짐 / 잡고 있음)
+  [+] 줄 497-511      (기준 451 뒤에 추가)         """[복사본] 미끄러짐 판정: 손가락을 열고 팔을 접고 물러남 (물품은 놓인 자리에서 다시 보고 다시 시도)."""
+  [~] 줄 515-517      (기준 455-455)           ptab = []                                                         # [복사본] 패드 면 간격 표 (벌림 계산용)
+  [+] 줄 522-523      (기준 459 뒤에 추가)         if T_.get("pad_local"):
+  [+] 줄 525-526      (기준 460 뒤에 추가)         AUTO["pad_gap_tab"] = ptab
+  [~] 줄 559-560      (기준 493-494)           release_item(held)                                                # [복사본] [원본] kin_release(held["prim"])
+  [+] 줄 683-691      (기준 616 뒤에 추가)         """[2026-12-01] 운반 중 손이 비었으면 이유 문자열 (언제·어느 단계·어디서), 아니면 None. 감시는 grip_physical._hand_watch."""
+  [+] 줄 704-705      (기준 628 뒤에 추가)         if _carry_lost():                                              # [2026-12-01] 운반 중 떨어뜨림 확인
+  [~] 줄 716-718      (기준 639-639)           return False, _carry_lost() or "회수 위치 이동 실패"
+  [+] 줄 730-731      (기준 650 뒤에 추가)         if _carry_lost():                                              # [2026-12-01] Lynx 부르기 전 확인
+  [+] 줄 770-771      (기준 688 뒤에 추가)         if _carry_lost():                                              # [2026-12-01] 놓기 전 확인
+  [~] 줄 775-775      (기준 692-692)           release_item(held)                                                # [복사본] [원본] kin_release(held["prim"])
+  [+] 줄 778-779      (기준 694 뒤에 추가)         rel = hand_state()                                             # [2026-12-01] 놓기 확인: 손가락이 끝까지 열렸는가 (걸리면 덜 열림)
+  [+] 줄 792-793      (기준 706 뒤에 추가)         if not held.get("prim"):                                          # [복사본] 평가용 이름이 없으면 바구니 판정 생략
+  [+] 줄 916-926      (기준 828 뒤에 추가)         if isinstance(res, str) and res.startswith("운반 중 떨어뜨림"):   # [2026-12-01] 손이 빔: 넣기 재시도·돌려놓기 대신 기록
+  [+] 줄 1224-1224    (기준 1125 뒤에 추가)        log("Lula FK 확인 (패드 점, FK - 시뮬레이터)", diff_mm=fk_check())      # [복사본 접근 2번]
+
+### pc1_simulation/navigation/item_policy.py  (구간 1개)
+  [~] 줄 12-18        (기준 12-12)             [복사본] 클래스 치수: 지름(충돌체) [m], 잡는 높이 = 바닥에서 무게중심 [m]. 추정 지름 대신 씀 (item_geometry 는 지름을 1~2 cm 작게 냄)
+
+### pc1_simulation/navigation/vehicle_approach.py  (구간 6개)
+  [~] 줄 46-46        (기준 46-46)             fx, fy, cx, cy = PERC["intrinsics"]("head")
+  [~] 줄 82-82        (기준 82-82)             P, _ = PERC["_backproject"](_box_mask(shape, b), fr["depth"], fr["T_wc"], cam="head")
+  [~] 줄 128-128      (기준 128-128)           hfov = PERC["hfov"]("wrist")                                  # [2026-12-01] 손목 카메라 사양 ([원본] 레거시 D415)
+  [+] 줄 277-300      (기준 276 뒤에 추가)         [복사본 2026-12-01] 설계(접근 알고리즘 5컷 4쪽) "문 경첩을 기준점으로 묶어서, 다시 잴 때 10 cm 넘게 튀면 버림" 구현.
+  [~] 줄 349-350      (기준 325-331)           if m2 is not None:                                        # [복사본] 10 cm 넘게 튀면 버림 ([원본] 항상 받아들임)
+  [~] 줄 408-409      (기준 389-395)           if m2 is not None:                                            # [복사본] 10 cm 넘게 튀면 버림 ([원본] 항상 받아들임)
+
+### pc1_simulation/robots/robot1/stretch.py  (구간 3개)
+  [~] 줄 70-78        (기준 70-70)             [2026-12-01] 팔을 접은 채(팔 길이 < ext_clear) 내릴 때 최소 리프트 (calibrate_lift_floor 실측). 손목·그리퍼가 베이스를 뚫지 않게.
+  [~] 줄 88-89        (기준 80-80)             PAD_IN_GRASP = np.array([0.010, 0.0, 0.0])    # [사용자 지정 2026-11-30, 복사본] 잡는 위치 = 그리퍼 몸체 x 0.245 m (grasp_center 0.235 + 0.010)
+  [+] 줄 187-188      (기준 177 뒤에 추가)         if T_.get("grip") and "_grip_step" in globals():     # [복사본] 물리로 쥐기: 손가락 토크·스프링 + 대칭 결합 (grip_physical.py)
+
+### pc1_simulation/robots/robot1/stretch_task.py  (구간 4개)
+  [~] 줄 1-2          (기준 1-1)               [2026-12-01 정리, 복사본] 레거시 고정 좌표 집기·넘겨주기(run_grasp, run_handover, EXT_GRASP 등)와 kin_attach/attach 계열 삭제.
+  [-] 줄 9 뒤          (기준 9-31)              삭제: PAD_X0 = 0.4651 - 0.025      # 팔 길이 0 일 때 베이스(base_link) 기준 패드 x
+  [-] 줄 80 뒤         (기준 103-115)           삭제: def run_place_on_ground(item_prim, back_x=0.30):
+  [-] 줄 93 뒤         (기준 129-357)           삭제: def kin_attach(item_prim):
+
+### pc1_simulation/ros2_bridge/isaac_ui_bridge.py  (구간 1개)
+  [~] 줄 31-31        (기준 31-31)             DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/")
+
+### pc1_simulation/scripts/mcp_status.py  (구간 1개)
+  [~] 줄 2-2          (기준 2-2)               python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/scripts/mcp_status.py [--done]   (--done: 
+
+### pc1_simulation/sensors/perception.py  (구간 17개)
+  [~] 줄 1-1          (기준 1-1)               """카메라 영상 -> 물품 마스크·위치 (Isaac Sim 5.1, setup_auto.py 가 PERC 공간에 exec).
+  [~] 줄 3-6          (기준 3-12)              [2026-12-01 정리, 복사본] 레거시(door_opening, 로봇1 RB-Vogui+UR10e 손목 D415 로 문·손잡이 인식) 잔재 제거:
+  [-] 줄 9 뒤          (기준 16-21)             삭제: import omni.kit.app
+  [~] 줄 11-11        (기준 23-29)             H_APERTURE = 20.955                 # mm (USD 카메라 기본 가로 조리개, 초점거리는 화각에서 계산)
+  [~] 줄 13-24        (기준 31-31)             # 카메라별 사양. 화각·깊이 범위 출처를 함께 적는다.
+  [~] 줄 27-28        (기준 34-66)             def spec(cam=None):
+  [~] 줄 31-32        (기준 69-71)             def focal_mm(cam=None):
+  [~] 줄 35-36        (기준 74-80)             def hfov(cam=None):
+  [~] 줄 39-42        (기준 83-103)            def intrinsics(cam=None):
+  [~] 줄 45-50        (기준 106-113)           # 이전 이름 (머리 카메라 기준, ros2_bridge 등 기존 호출용)
+  [~] 줄 53-56        (기준 116-117)           def _backproject(mask, depth, T_wc, cam=None):
+  [~] 줄 59-59        (기준 120-120)           ok = np.isfinite(z) & (z > sp["dmin"]) & (z < sp["dmax"])
+  [-] 줄 64 뒤         (기준 126-279)           삭제: YOLO_PY = "/home/rokey/door_opening/.venv_yolo/bin/python"
+  [-] 줄 65 뒤         (기준 281-295)           삭제: def item_masks_gt(frame=None):
+  [-] 줄 85 뒤         (기준 316-341)           삭제: # [원본]
+  [~] 줄 99-99        (기준 355-355)           P, _ = _backproject(m2, depth, T_wc, cam=f.get("cam"))
+  [-] 줄 118 뒤        (기준 375-390)           삭제: def release():
+
+### pc1_simulation/tests/lidar/check_jt128_scene.py  (구간 1개)
+  [~] 줄 3-3          (기준 3-3)               cd ~ && ~/isaacsim/python.sh /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/lidar/check_jt128_
+
+### pc1_simulation/tests/ros2/odom_drift_test.py  (구간 2개)
+  [~] 줄 3-4          (기준 3-4)               env -u LD_LIBRARY_PATH bash -c 'source /opt/ros/jazzy/setup.bash && source /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_phys
+  [~] 줄 82-82        (기준 82-82)             path = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/output/odom_test.json")
+
+### pc1_simulation/tests/ros2/wheel_sign_probe.py  (구간 1개)
+  [~] 줄 12-12        (기준 12-12)             sys.path.insert(0, os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/ros2_ws/src/vinsp
+
+### pc1_simulation/tests/standalone/test_jt128_config.py  (구간 1개)
+  [~] 줄 1-1          (기준 1-1)               """JT128 설정 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/sta
+
+### pc1_simulation/tests/standalone/test_ui_bridge.py  (구간 1개)
+  [~] 줄 1-1          (기준 1-1)               """isaac_ui_bridge.py 순수 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulat
+
+### pc1_simulation/world/setup_auto.py  (구간 1개)
+  [+] 줄 66-70        (기준 65 뒤에 추가)          [복사본] 물리로 쥐기 (kin_attach 없이): 손끝 패드, 손가락 본체 충돌 끔, 재질·비틀림 - 재생 전, 실행 중 스테이지만
+
+### pc2_control/web/backend/inspection_rf/server.py  (구간 1개)
+  [~] 줄 6-6          (기준 6-6)               실행: ROBOFLOW_API_KEY 를 설정한 셸에서  ~/door_opening/.venv_inspection/bin/python /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_phys
+
+### pc2_control/web/backend/inspection_rf/test_inspection_rf.py  (구간 1개)
+  [~] 줄 1-1          (기준 1-1)               """inspection_rf/risk.py (팀 Roboflow 판정) 응답 해석 시험. 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc
+
+## 경로만 바뀐 파일 (내용 변경 없음)
+  [경로] pc1_simulation/ros2_bridge/ros2_io.py
+  [경로] pc1_simulation/world/setup_stretch.py
+
+전체 차이(unified diff): CHANGES_FULL.diff
