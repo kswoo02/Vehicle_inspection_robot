@@ -331,6 +331,54 @@ class Poster:
 # ----------------------------------------------------------------------------------------------
 # Isaac 쪽 (Kit 안에서만)
 # ----------------------------------------------------------------------------------------------
+class InspectionPlayback:
+    """미션의 기존 물리 대기 지점에서 일시정지하고 같은 코루틴을 재개한다."""
+
+    def __init__(self, timeline, next_frame, sim_wait, sim_time, report):
+        self.timeline = timeline
+        self.next_frame = next_frame
+        self.sim_wait = sim_wait
+        self.sim_time = sim_time
+        self.report = report
+        self.paused = False
+        self.revision = 0
+        self.requested = (False, 0)
+
+    def request(self, paused, revision):
+        if type(paused) is not bool or type(revision) is not int or revision < self.requested[1]:
+            return
+        if revision > self.revision:
+            self.requested = (paused, revision)
+        elif revision and paused == self.paused:
+            self.report(type="playback", paused=paused, revision=revision)
+
+    async def wait(self, pred, timeout=60.0, poll=1):
+        deadline = self.sim_time() + timeout
+        while True:
+            paused, revision = self.requested
+            if revision > self.revision:
+                if paused != self.paused:
+                    if paused:
+                        self.timeline.pause()
+                    else:
+                        self.timeline.play()
+                    while self.timeline.is_playing() == paused:
+                        await self.next_frame()
+                    self.paused = paused
+                self.revision = revision
+                self.report(type="playback", paused=paused, revision=revision)
+            if self.paused:
+                await self.next_frame()
+                continue
+            # 기존 sim_wait를 빠져나와 정지 요청을 처리한 뒤 남은 물리 시간으로 이어간다.
+            reached = await self.sim_wait(
+                lambda: self.requested[1] > self.revision or pred(),
+                timeout=max(0.0, deadline - self.sim_time()), poll=poll,
+            )
+            if not reached or self.requested[1] <= self.revision:
+                return reached
+
+
 def _install(B):
     import asyncio
     import builtins
@@ -566,6 +614,13 @@ def _install(B):
             await announce_vehicle()
         NS = B["NS"]
         B.update(iid=iid, zone=None, dets={}, det_world={}, det_ids={}, touches=set(), scene_used=True, rf_seen=[], rf_last_ok=False)
+        original_wait = NS["sim_wait"]
+        playback = B["playback"] = InspectionPlayback(
+            tl, app.next_update_async, original_wait, lambda: NS["AUTO"].get("t", 0.0), ev,
+        )
+        pending = B.pop("pending_playback", None)
+        if pending and pending[0] == iid:
+            playback.request(pending[1], pending[2])
         # Roboflow 검사 서비스가 켜져 있으면 mission() 이 손목 프레임을 보내게 한다 (auto_mission.py 훅이 INSPECTION_UI_PORT 를 봄)
         st, _ = await asyncio.get_event_loop().run_in_executor(None, _http_rf, "/api/inspection")
         B["rf"] = st == 200
@@ -579,7 +634,15 @@ def _install(B):
         ev(type="state", robot="robot1", state="검사 시작", event="Isaac Sim mission() 시작 · 물품 판정: %s" % (
             "Roboflow (썬연료·도검류=위험, 생수·티슈=안전)" if B["rf"] else "로컬 YOLO (생수만, Roboflow 검사 서비스 꺼짐)"))
         # [수정] 정차는 announce_vehicle 이 이미 확인함 -> 차 기다리기 끄고 시작 (멀리서 출발하면 wait_for_car 의 옆면 맞추기가 실패), 양쪽 검사
-        task = asyncio.ensure_future(NS["mission"](wait_car=False, both_sides=True))
+        NS["sim_wait"] = playback.wait
+        task = B["mission_task"] = asyncio.ensure_future(NS["mission"](wait_car=False, both_sides=True))
+
+        def restore_wait(_task):
+            NS["sim_wait"] = original_wait
+            B.pop("playback", None)
+            B.pop("mission_task", None)
+
+        task.add_done_callback(restore_wait)
         # [원본] task = asyncio.ensure_future(NS["mission"]())
         last = {"s": None, "l": None, "zone": None}
         t_pose = 0.0
@@ -598,6 +661,10 @@ def _install(B):
                     st_i, d_i = await asyncio.get_event_loop().run_in_executor(None, _http, "GET", "/api/inspections/%d" % iid)
                     insp = (d_i or {}).get("inspection", d_i) if isinstance(d_i, dict) else {}
                     aborted = st_i == 200 and isinstance(insp, dict) and insp.get("status") not in (None, "진행 중")
+                    if st_i == 200 and isinstance(d_i, dict) and not aborted:
+                        desired = d_i.get("playback") or {}
+                        if not desired.get("confirmed"):
+                            playback.request(desired.get("paused"), desired.get("revision"))
                 # [원본] st_i, d_i = ... GET /api/inspections/<iid> ... if st_i == 200 and ... status not in (None, "진행 중"):
                 if aborted:
                     task.cancel()
@@ -610,6 +677,8 @@ def _install(B):
                     B["aborted_by_ui"] = True
                     break
             # [원본] (없음)
+            if playback.paused:
+                continue
             if now - t_pose >= 0.2:                                   # 위치 5 Hz (실제 시간)
                 t_pose = now
                 try:
@@ -789,12 +858,12 @@ def _install(B):
 # [수정] ROS 2 전송 (UI_TRANSPORT=ros2). Poster 와 같은 모양(event/capture/view/stop) 이라 나머지 코드는 그대로.
 #   로봇 -> UI: std_msgs/String JSON  /inspection/{state,pose,detection,retrieval,alerts,done,vehicle,capture}
 #               sensor_msgs/CompressedImage(png, frame_id=JSON 메타)  /inspection/capture_image, /inspection/view_image
-#   UI -> 로봇: /inspection/command (String JSON: start / stop / released),  /inspection/start (std_srvs/Trigger)
+#   UI -> 로봇: /inspection/command (String JSON: start / pause / resume / stop / released), /inspection/start (std_srvs/Trigger)
 #   Isaac Sim 5.1 Kit 안 rclpy (isaacsim.ros2.bridge). ROS_DOMAIN_ID 가 없으면 115.
 class RosPoster:
     TOPIC = {"state": "/inspection/state", "pose": "/inspection/pose", "detection": "/inspection/detection",
              "retrieval": "/inspection/retrieval", "alert": "/inspection/alerts", "done": "/inspection/done",
-             "vehicle": "/inspection/vehicle", "capture": "/inspection/capture"}
+             "vehicle": "/inspection/vehicle", "capture": "/inspection/capture", "playback": "/inspection/playback"}
 
     def __init__(self, B):
         os.environ.setdefault("ROS_DOMAIN_ID", "115")
@@ -825,7 +894,8 @@ class RosPoster:
             cmd = json.loads(msg.data)
         except ValueError:
             return
-        if cmd.get("cmd") == "stop":
+        action = cmd.get("cmd")
+        if action == "stop":
             # 검사 중단(abort=True, 근무자 [검사 중단]·검사 종료)만 미션을 멈춘다. 위험 감지 때 서버가 보내는 stop(BR-16)은
             # 무시하고 끝까지 돈다 (시나리오 1: 위험물은 회수하고 나머지 문도 검사)
             if cmd.get("abort"):
@@ -833,6 +903,17 @@ class RosPoster:
             else:
                 self.B.setdefault("ignored_stops", []).append(cmd.get("reason"))
             # [원본] self.B["abort_req"] = cmd.get("inspection_id")   (모든 stop 을 중단으로 처리 -> 위험물 발견 즉시 멈춤)
+        elif action in ("pause", "resume"):
+            iid, revision = cmd.get("inspection_id"), cmd.get("revision")
+            if type(iid) is not int or type(revision) is not int:
+                return
+            playback = self.B.get("playback")
+            if playback is not None and iid == self.B.get("iid"):
+                playback.request(action == "pause", revision)
+            elif self.B.get("iid") is None:
+                pending = self.B.get("pending_playback")
+                if pending is None or pending[0] != iid or pending[2] < revision:
+                    self.B["pending_playback"] = (iid, action == "pause", revision)
         else:
             self.cmds.put(cmd)
 
@@ -884,7 +965,7 @@ def start():
 
     def stop():
         B["alive"] = False
-        for key in ("task", "view_task"):
+        for key in ("task", "view_task", "mission_task"):
             task = B.get(key)
             if task and not task.done():
                 task.cancel()

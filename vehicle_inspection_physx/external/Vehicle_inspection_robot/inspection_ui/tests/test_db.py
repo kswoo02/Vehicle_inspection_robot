@@ -1,6 +1,7 @@
 import re
 
 from app.db import ROOT, connect, init_db, norm_plate
+from app import service
 from app.seed import ITEMS, ZONES
 
 
@@ -62,3 +63,29 @@ def test_old_underbody_db_is_replaced_when_empty(tmp_data):
         c.execute("INSERT INTO captures (inspection_id, zone, ok, at) VALUES (1, 'UB-12', 1, 'now')")
     with pytest.raises(RuntimeError, match="data/"):
         init_db()
+
+
+def test_playback_retries_and_rejects_stale_confirmation(tmp_data):
+    init_db()
+    with connect() as conn:
+        service.handle_event(conn, {"type": "vehicle", "stopped": True})
+        inspection = service.create_inspection(conn, {"plate": "12가 3456", "identity_ok": True, "alighted_ok": True})
+        iid = inspection["id"]
+        service.start(conn, iid, {})
+        paused = service.request_playback(conn, iid, True)
+        assert paused == {"paused": True, "confirmed": False, "revision": 1}
+        assert service.request_playback(conn, iid, True) == paused
+        assert service.pending_playback_commands(conn) == [{"cmd": "pause", "inspection_id": iid, "revision": 1}]
+        resumed = service.request_playback(conn, iid, False)
+        assert resumed == {"paused": False, "confirmed": False, "revision": 2}
+        _, messages, _ = service.handle_event(conn, {
+            "type": "playback", "inspection_id": iid, "paused": True, "revision": 1,
+        })
+        assert messages == [] and service.get_playback(conn, iid) == resumed
+        service.handle_event(conn, {"type": "playback", "inspection_id": iid, "paused": False, "revision": 2})
+        assert service.pending_playback_commands(conn) == []
+    init_db()
+    with connect() as conn:
+        detail = service.detail(conn, iid)
+        assert detail["playback"] == {**resumed, "confirmed": True}
+        assert detail["inspection"]["status"] == "진행 중"

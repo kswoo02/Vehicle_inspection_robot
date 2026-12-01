@@ -1,7 +1,9 @@
 """isaac_ui_bridge.py 순수 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/standalone/test_ui_bridge.py"""
+import asyncio
 import math
 import os
 import sys
+from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, "..", "..", "ros2_bridge", "isaac_ui_bridge.py"), encoding="utf-8").read()
@@ -81,6 +83,76 @@ def test_parsers():
     assert retrieval_reason("넣기 실패(회수 위치 이동 실패), 제자리에 돌려놓음=True") == "도달 불가"
     assert nearest([("a", (0, 0)), ("b", (1, 0))], (0.95, 0.02)) == "b"
     assert nearest([("a", (0, 0))], (0.5, 0)) is None
+
+
+def test_playback_preserves_pending_mission():
+    class Timeline:
+        playing = True
+        sim_time = 0
+
+        def is_playing(self):
+            return self.playing
+
+        def pause(self):
+            self.playing = False
+
+        def play(self):
+            self.playing = True
+
+        async def next_frame(self):
+            await asyncio.sleep(0)
+            if self.playing:
+                self.sim_time += 1
+
+        async def wait(self, predicate, timeout, poll):
+            deadline = self.sim_time + timeout
+            while not predicate():
+                if self.sim_time >= deadline:
+                    return False
+                for _ in range(poll):
+                    await self.next_frame()
+            return True
+
+    async def check():
+        timeline = Timeline()
+        events = []
+        confirmed = asyncio.Event()
+
+        def report(**event):
+            events.append(event)
+            confirmed.set()
+
+        playback = M["InspectionPlayback"](
+            timeline, timeline.next_frame, timeline.wait, lambda: timeline.sim_time, report,
+        )
+        task = asyncio.create_task(playback.wait(lambda: timeline.sim_time >= 5, timeout=6))
+        await asyncio.sleep(0)
+        playback.request(True, 1)
+        await asyncio.wait_for(confirmed.wait(), 1)
+        at_pause = timeline.sim_time
+        playback.request(False, 0)
+        for _ in range(12):
+            await asyncio.sleep(0)
+        assert timeline.sim_time == at_pause and not task.done()
+        playback.request(False, 2)
+        assert await asyncio.wait_for(task, 1)
+        assert timeline.sim_time == 5
+        assert events == [
+            {"type": "playback", "paused": True, "revision": 1},
+            {"type": "playback", "paused": False, "revision": 2},
+        ]
+
+    asyncio.run(check())
+
+
+def test_playback_command_during_inspection_start():
+    poster = M["RosPoster"].__new__(M["RosPoster"])
+    poster.B = {"iid": None}
+    poster._on_cmd(SimpleNamespace(data='{"cmd":"pause","inspection_id":7,"revision":1}'))
+    assert poster.B["pending_playback"] == (7, True, 1)
+    poster._on_cmd(SimpleNamespace(data='{"cmd":"resume","inspection_id":7,"revision":2}'))
+    poster._on_cmd(SimpleNamespace(data='{"cmd":"pause","inspection_id":7,"revision":1}'))
+    assert poster.B["pending_playback"] == (7, False, 2)
 
 
 if __name__ == "__main__":

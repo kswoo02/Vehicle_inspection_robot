@@ -40,6 +40,10 @@ class StartBody(BaseModel):
     alighted_ok: bool | None = None
 
 
+class PlaybackBody(BaseModel):
+    paused: bool
+
+
 def run(fn, *args):
     """요청마다 연결 하나, 성공하면 커밋·실패하면 롤백."""
     with closing(connect()) as conn:
@@ -98,6 +102,13 @@ def create_app() -> FastAPI:
         await hub.broadcast({"type": "inspection", "inspection": insp})
         await hub.send_robot(cmd)
         return insp
+
+    @app.post("/api/inspections/{iid}/playback")
+    async def playback(iid: int, body: PlaybackBody):
+        state = run(service.request_playback, iid, body.paused)
+        await hub.broadcast({"type": "playback", "inspection_id": iid, **state})
+        await hub.send_robot(service.playback_command(iid, state))
+        return state
 
     # ---------- 근무자 조치 ----------
     @app.post("/api/inspections/{iid}/seize")
@@ -168,10 +179,12 @@ def create_app() -> FastAPI:
         return a
 
     # ---------- WebSocket ----------
-    async def keep(ws: WebSocket, group: set):
+    async def keep(ws: WebSocket, group: set, initial_messages=()):
         await ws.accept()
         group.add(ws)
         try:
+            for message in initial_messages:
+                await ws.send_json(message)
             while True:
                 await ws.receive_text()  # 클라이언트가 보내는 내용은 쓰지 않음(연결 유지용)
         except WebSocketDisconnect:
@@ -185,7 +198,7 @@ def create_app() -> FastAPI:
 
     @app.websocket("/ws/robot")
     async def ws_robot(ws: WebSocket):
-        await keep(ws, hub.robots)
+        await keep(ws, hub.robots, run(service.pending_playback_commands))
 
     # ---------- 정적 파일 (API 뒤에) ----------
     app.mount("/images", StaticFiles(directory=images_dir()), name="images")

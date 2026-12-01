@@ -45,6 +45,7 @@
     history: (plate) => req('GET', `/api/vehicles/${encodeURIComponent(plate)}/history`),
     create: (body) => req('POST', '/api/inspections', body),
     start: (id, body) => req('POST', `/api/inspections/${id}/start`, body || {}),
+    playback: (id, paused) => req('POST', `/api/inspections/${id}/playback`, { paused }),
     seize: (id, detectionId) => req('POST', `/api/inspections/${id}/seize`, { detection_id: detectionId }),
     decision: (id, action, confirmed) => req('POST', `/api/inspections/${id}/decision`, { action, unverified_confirmed: !!confirmed }),
     ack: (alertId) => req('POST', `/api/alerts/${alertId}/ack`),

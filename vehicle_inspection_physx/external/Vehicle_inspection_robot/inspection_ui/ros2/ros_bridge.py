@@ -19,7 +19,7 @@
 
 서버 → 로봇: /ws/robot 의 명령을 받아
     start  → /inspection/command(String JSON)로 발행 후 /inspection/start 서비스(std_srvs/Trigger) 호출
-    stop, resume → /inspection/command 로 발행 (로봇 쪽 처리 TODO)
+    pause, resume, stop, released → /inspection/command 로 발행
 """
 import asyncio
 import json
@@ -48,6 +48,7 @@ TOPICS = {
     "/inspection/retrieval": "retrieval",
     "/inspection/alerts": "alert",
     "/inspection/done": "done",
+    "/inspection/playback": "playback",
     "/inspection/vehicle": "vehicle",   # [수정] 차량 정차 {"stopped": true} ([원본] 없음)
 }
 # [수정] 이미지 토픽 (sensor_msgs/CompressedImage, format "png", header.frame_id = JSON 메타):
@@ -176,8 +177,6 @@ class InspectionBridge(Node):
                 self.get_logger().error("/inspection/start 서비스가 없습니다 — 로봇(Isaac Sim) 쪽 노드를 확인하세요")
                 return
             self.start_client.call_async(Trigger.Request()).add_done_callback(self.on_started)
-        elif cmd.get("cmd") in ("stop", "resume"):
-            pass  # TODO: 로봇 쪽 정지·재개 처리 (현재는 /inspection/command 발행만)
 
     def on_started(self, future) -> None:
         res = future.result()

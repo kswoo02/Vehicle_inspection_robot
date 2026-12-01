@@ -3,8 +3,10 @@
   const $ = (s) => document.querySelector(s);
   const plan = UI.buildPlan($('#plan'));
   $('#t-total').textContent = `/${REF.ZONES.length} 좌석`;
+  const initialPlayback = { paused: false, confirmed: true, revision: 0 };
   const state = { stopped: false, current: null, detail: null, confirmed: false, alarms: [], historyFor: '',
-    counts: { done: 0, fail: 0, ret: 0 }, activeZone: null, scanned: new Set(), counted: new Set() };
+    counts: { done: 0, fail: 0, ret: 0 }, activeZone: null, scanned: new Set(), counted: new Set(),
+    playback: initialPlayback, requestingPlayback: false };
 
   // 수색 중이던 구간을 마무리: 성공 촬영이 있었고 위험·실패가 아니면 '이상 없음'
   function finishZone(code) {
@@ -17,6 +19,12 @@
   API.onConn((s) => {
     conn.dataset.state = s;
     conn.textContent = { on: '서버 연결됨', off: '서버 연결 끊김 — 다시 연결 중', connecting: '연결 중' }[s] || s;
+    if (s === 'on' && state.current?.status === '진행 중') {
+      const id = state.current.id;
+      API.detail(id).then((d) => {
+        if (state.current?.id === id) updatePlayback(d.playback);
+      }).catch(() => {});
+    }
   });
   const tickClock = () => { $('#clock').textContent = UI.clock(); };
   tickClock(); setInterval(tickClock, 1000);
@@ -118,8 +126,9 @@
     form.classList.toggle('locked', locked);
   }
 
-  function beginInspection(insp) {
+  function beginInspection(insp, playback = initialPlayback) {
     state.current = insp;
+    state.playback = playback;
     state.detail = null;
     state.confirmed = false;
     state.counts = { done: 0, fail: 0, ret: 0 };
@@ -132,13 +141,52 @@
     validate();
     $('#progress-meta').innerHTML = `${UI.esc(insp.inspection_no)} · ${UI.plate(insp.plate, true)}${insp.precise_mode ? ' <span class="tag-precise">정밀 검사</span>' : ''}`;
     log(`검사 시작 — ${insp.inspection_no}`);
-    showAbort(insp.status !== '완료' && insp.status !== '중단');   // [수정] 검사 중단 버튼 ([원본] 없음)
+    renderInspectionActions();
   }
 
-  // [수정] 검사 중단: 서버 상태를 '중단'으로 바꾸면 Isaac 브리지가 1초 안에 미션을 멈춘다
+  const playbackBtn = $('#btn-playback');
+  const playbackLabel = $('#playback-state');
   const abortBtn = $('#btn-abort');
-  function showAbort(on) { if (abortBtn) abortBtn.hidden = !on; }
-  if (abortBtn) abortBtn.addEventListener('click', async () => {
+
+  function renderInspectionActions() {
+    const active = state.current?.status === '진행 중';
+    const { paused, confirmed } = state.playback;
+    abortBtn.hidden = playbackBtn.hidden = !active;
+    playbackBtn.disabled = state.requestingPlayback;
+    playbackBtn.textContent = paused ? '재개' : '일시정지';
+    playbackBtn.classList.toggle('btn-primary', paused);
+    playbackLabel.hidden = !active || (confirmed && !paused);
+    playbackLabel.textContent = confirmed ? '일시정지' : paused ? '일시정지 확인 대기' : '재개 확인 대기';
+  }
+
+  function updatePlayback(next) {
+    if (!next || state.current?.status !== '진행 중') return;
+    const previous = state.playback;
+    if (next.revision < previous.revision ||
+        (next.revision === previous.revision && previous.confirmed)) return;
+    state.playback = next;
+    renderInspectionActions();
+    if (next.confirmed) log(next.paused ? '검사 일시정지' : '검사 재개');
+  }
+
+  playbackBtn.addEventListener('click', async () => {
+    const cur = state.current;
+    if (cur?.status !== '진행 중' || state.requestingPlayback) return;
+    const paused = !state.playback.paused;
+    state.requestingPlayback = true;
+    renderInspectionActions();
+    try {
+      const next = await API.playback(cur.id, paused);
+      if (state.current?.id === cur.id) updatePlayback(next);
+    } catch (e) {
+      log(`${paused ? '일시정지' : '재개'} 실패 — ${e.detail || e.message}`, 'fail');
+    } finally {
+      state.requestingPlayback = false;
+      renderInspectionActions();
+    }
+  });
+
+  abortBtn.addEventListener('click', async () => {
     const cur = state.current;
     if (!cur || cur.status === '완료' || cur.status === '중단') return;
     if (!confirm('검사를 중단할까요? 로봇이 멈추고 결과는 중단으로 기록됩니다.')) return;
@@ -151,7 +199,6 @@
       log('검사 중단 실패 (서버 연결)', 'fail');
     } finally { abortBtn.disabled = false; }
   });
-  // [원본] (없음)
 
   function renderCurrent() {
     const cc = $('#current-card');
@@ -184,6 +231,7 @@
     $('#progress-meta').textContent = '대기 중인 검문이 없습니다';
     $('#eventlog').innerHTML = '';
     renderCurrent();
+    renderInspectionActions();
     validate();
     plateEl.focus();
   }
@@ -245,6 +293,9 @@
         if (!mine(m)) break;
         plan.robot(m.robot, m.x, m.y);
         break;
+      case 'playback':
+        if (mine(m)) updatePlayback(m);
+        break;
       // [수정] 라이다 탐지 화면: 새 그림 번호(v)가 오면 다시 불러온다
       case 'view':
         showView(m.name, m.v, m.caption);
@@ -288,7 +339,7 @@
       case 'done':
         if (!mine(m)) break;
         state.current = { ...state.current, status: m.status, grade: m.grade };
-        showAbort(false);                                              // [수정] 검사 끝 -> 중단 버튼 숨김 ([원본] 없음)
+        renderInspectionActions();
         finishZone(state.activeZone);
         // 중단된 경우 촬영하지 않은 구간을 미검사로 표시
         REF.ZONES.forEach((z) => { const s = plan.get(z.code); if (s === 'pending' || s === 'active') plan.set(z.code, 'skip'); });
@@ -382,7 +433,7 @@
     $('#purpose').value = i.affiliation || '';
     $('#chk-identity').checked = !!i.identity_ok;
     $('#chk-alight').checked = !!i.alighted_ok;
-    beginInspection(i);
+    beginInspection(i, d.playback);
     const zs = REF.zoneSummary(d);
     for (const [code, z] of Object.entries(zs)) {
       if (z.state !== 'pending') plan.set(code, z.state, z.failReason || '');

@@ -59,10 +59,11 @@ small { color: var(--ink-2); font-size: 13px; }
 
 /* ---------- 공통 패널·폼 ---------- */
 .main-grid {
-  display: grid; grid-template-columns: minmax(340px, 400px) 1fr; gap: 20px;
-  padding: 20px 24px 28px; align-items: start;
+  display: grid; grid-template-columns: minmax(270px, 350px) minmax(0, 1fr); gap: 16px;
+  padding: 16px 20px; align-items: start;
 }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px 22px; }
+.panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px 22px; }
+.main-grid > .panel { padding: 16px 18px; }
 .panel-title { font-size: 20px; margin-bottom: 16px; }
 
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -118,10 +119,8 @@ form.locked { opacity: .75; }
 .btn-primary { background: var(--olive); border-color: var(--olive); color: #fff; }
 .btn-primary:hover:not(:disabled) { background: var(--olive-dk); }
 .btn-start { width: 100%; font: 800 19px var(--f-head); padding: 15px; }
-/* [수정] 검사 중단 버튼 */
-.btn-stop { margin-left: auto; background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 800; padding: 6px 16px; }
+.btn-stop { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn-stop:hover:not(:disabled) { background: var(--danger-dk); border-color: var(--danger-dk); }
-/* [원본] (없음) */
 .btn-small { padding: 5px 12px; font-size: 14px; }
 .btn-ghost { background: transparent; }
 .btn-pass { background: var(--ok); border-color: var(--ok); color: #fff; font: 800 18px var(--f-head); padding: 13px 34px; }
@@ -133,24 +132,27 @@ form.locked { opacity: .75; }
 
 /* ---------- 진행 상황 ---------- */
 .progress-panel {
-  display: grid; gap: 16px 22px;
-  grid-template-columns: minmax(360px, 480px) 1fr;
-  /* [수정] 라이다 탐지 줄 추가 */
-  grid-template-areas: "head head" "robots robots" "plan log" "lidar lidar";
-  /* [원본] grid-template-areas: "head head" "robots robots" "plan log"; */
+  display: grid; gap: 12px 16px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  grid-template-areas: "head head" "robots robots" "plan lidar" "log log";
 }
-/* [수정] 라이다 탐지 화면 */
-.lidar-wrap { grid-area: lidar; display: grid; grid-template-columns: minmax(0, 640px); gap: 16px; }   /* [수정] 한 칸 ([원본] grid-template-columns: 1fr 1fr) */
-.lidar-fig { margin: 0; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: #fff; }
-.lidar-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.lidar-fig {
+  grid-area: lidar; min-width: 0; min-height: 0; margin: 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px;
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; background: var(--paper);
+}
+.lidar-title { font-weight: 700; font-size: 15px; }
 .lidar-title small { color: var(--ink-2); font-weight: 400; margin-left: 8px; }
-.lidar-fig img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; background: #FAFAFA; border-radius: 3px; }
-.lidar-empty { color: var(--ink-2); font-size: 14px; padding: 40px 0; text-align: center; margin: 0; }
-.lidar-legend { color: var(--ink-2); font-size: 13px; margin: 8px 0 0; }
-/* [원본] (없음) */
-.progress-head { grid-area: head; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.lidar-frame { display: grid; place-items: center; min-height: 0; overflow: hidden; background: #EEF0EA; border-radius: 4px; }
+.lidar-frame img { display: block; width: 100%; height: auto; max-height: 480px; object-fit: contain; }
+.lidar-empty { color: var(--ink-2); font-size: 14px; padding: 12px; text-align: center; margin: 0; }
+.lidar-legend { color: var(--ink-2); font-size: 12px; margin: 0; }
+.progress-head { grid-area: head; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .progress-head .panel-title { margin: 0; }
-.progress-meta { color: var(--ink-2); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.progress-meta { color: var(--ink-2); font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inspection-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.inspection-actions .btn { white-space: nowrap; }
+.playback-state { background: var(--warn-tint); color: var(--warn-ink); padding: 3px 8px; border-radius: 3px; font-size: 13px; font-weight: 700; }
 .tag-precise { background: var(--warn); color: #2A1E00; font-weight: 800; font-size: 12px; padding: 1px 8px; border-radius: 3px; }
 .tag-fail { background: var(--fail); color: #fff; font-weight: 700; font-size: 12px; padding: 1px 8px; border-radius: 3px; margin-left: 6px; }
 
@@ -173,9 +175,10 @@ form.locked { opacity: .75; }
 .tally.has-fail .t-fail b, .tally.has-fail .t-fail span { color: #fff; }
 
 /* 차량 평면도 */
-.plan-wrap { grid-area: plan; }
+.plan-wrap { grid-area: plan; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.plan-stage { display: grid; place-items: center; min-width: 0; min-height: 0; }
 .plan {
-  position: relative; width: 100%; aspect-ratio: 4 / 5;
+  position: relative; width: min(100%, 480px); aspect-ratio: 4 / 5;
   background:
     linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 20px 20px,
     linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 20px 20px,
@@ -268,12 +271,15 @@ form.locked { opacity: .75; }
 .lg-fail { background: var(--hatch); border-color: var(--fail); }
 .lg-skip { background: transparent; border-style: dashed; }
 
-.eventlog {
-  grid-area: log; list-style: none; margin: 0; padding: 0;
-  border-left: 2px solid var(--line); max-height: 640px; overflow: auto; align-self: stretch;
+.eventlog-panel {
+  grid-area: log; display: grid; grid-template-rows: auto minmax(0, 1fr);
+  min-height: 96px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
 }
+.eventlog-panel h3 { padding: 6px 14px; font-size: 14px; border-bottom: 1px solid var(--line); }
+.eventlog { list-style: none; margin: 0; padding: 0; max-height: 230px; overflow: auto; overscroll-behavior: contain; }
+.eventlog:focus-visible { outline-offset: -3px; }
 .eventlog:empty::before { content: "검사를 시작하면 로봇 동작이 여기에 시간순으로 표시됩니다."; display: block; padding: 6px 14px; color: var(--ink-2); font-size: 14px; }
-.eventlog li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 5px 14px; font-size: 14px; border-bottom: 1px solid #E0E3DB; }
+.eventlog li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 5px 14px; font-size: 14px; border-bottom: 1px solid #E0E3DB; overflow-wrap: anywhere; }
 .eventlog time { color: var(--ink-2); font-size: 13px; }
 .eventlog .ev-caution span { color: var(--warn-ink); font-weight: 700; }
 .eventlog .ev-danger span { color: var(--danger-dk); font-weight: 700; }
@@ -411,14 +417,24 @@ form.locked { opacity: .75; }
 .logs-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
 
 /* ---------- 반응형·움직임 ---------- */
-@media (max-width: 1180px) {
-  /* [수정] 라이다 탐지 줄 추가 */
-  .progress-panel { grid-template-columns: 1fr; grid-template-areas: "head" "robots" "plan" "lidar" "log"; }
-  .lidar-wrap { grid-template-columns: 1fr; }
-  /* [원본] .progress-panel { grid-template-columns: 1fr; grid-template-areas: "head" "robots" "plan" "log"; } */
-  .plan-wrap { max-width: 520px; }
-  .eventlog { max-height: 300px; }
+@media (min-width: 1024px) and (min-height: 600px) {
+  body[data-page="main"] { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .main-grid { min-height: 0; align-items: stretch; }
+  .start-panel { min-height: 0; overflow: auto; }
+  .progress-panel { min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) clamp(104px, 18dvh, 175px); }
+  .plan-stage { container-type: size; }
+  .plan { width: min(100%, 80cqh); }
+  .lidar-frame img { height: 100%; max-height: none; min-height: 0; }
+  .eventlog { max-height: none; }
 }
+@media (min-width: 1024px) and (max-height: 760px) {
+  .start-panel .panel-title { margin-bottom: 10px; }
+  .start-panel .field-row, .start-panel .checks { margin-top: 10px; }
+  .start-panel .check { padding-block: 7px; }
+  .start-panel input:not([type="checkbox"]), .start-panel select { padding-block: 7px; }
+  .start-panel .btn-start { padding-block: 10px; }
+}
+@media (max-width: 1023px) { .main-grid { grid-template-columns: 1fr; } }
 @media (max-width: 860px) {
   .main-grid { grid-template-columns: 1fr; padding: 14px; }
   .robots { grid-template-columns: 1fr 1fr; }
@@ -428,6 +444,10 @@ form.locked { opacity: .75; }
   .res-head { flex-direction: column; align-items: flex-start; padding-right: 0; }
   .attention li { grid-template-columns: 1fr; gap: 2px; }
   .timeline li { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .progress-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "robots" "plan" "lidar" "log"; }
+  .lidar-frame { min-height: 140px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .alarm.alarm-in { animation: none; }
@@ -489,6 +509,13 @@ form.locked { opacity: .75; }
 .zseatbox[data-state="active"] .zicon::after { content: "● 탐색 중"; color: var(--olive); }
 .zseatbox[data-state="ok"] .zicon::after { content: "✓ 완료"; color: var(--ok); }
 .zseatbox[data-state="skip"] .zicon::after { content: "– 미검사"; color: var(--ink-2); }
-.isaac-note { margin: 10px 0 0; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2);
-  background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
-.isaac-note b { color: var(--ink); }
+@container (max-height: 430px) {
+  .zseatbox { gap: 0; padding: 0; }
+  .zseatbox .zband-label, .zseatbox .zicon { padding: 0 2px; font-size: 10px; line-height: 1; }
+  .zseatbox[data-state="pending"] .zicon::after { content: "·"; }
+  .zseatbox[data-state="active"] .zicon::after { content: "●"; }
+  .zseatbox[data-state="ok"] .zicon::after { content: "✓"; }
+  .zseatbox[data-state="danger"] .zicon::after { content: "!"; }
+  .zseatbox[data-state="fail"] .zicon::after { content: "×"; }
+  .zseatbox[data-state="skip"] .zicon::after { content: "–"; }
+}

@@ -100,6 +100,7 @@ def detail(conn, iid: int) -> dict:
         a["zone_name"] = zone_name(a["zone"]) if a["zone"] else ""
     return {
         "inspection": with_vehicle(conn, insp),
+        "playback": get_playback(conn, iid),
         "vehicle": get_vehicle(conn, insp["vehicle_id"]),
         "captures": captures,
         "detections": detections,
@@ -205,7 +206,7 @@ def start(conn, iid: int, body: dict) -> tuple[dict, dict]:
 
 
 # ---------- 로봇 이벤트 ----------
-EVENT_TYPES = ("vehicle", "state", "pose", "capture", "detection", "retrieval", "alert", "done")
+EVENT_TYPES = ("vehicle", "state", "pose", "capture", "detection", "retrieval", "alert", "done", "playback")
 ROBOTS = ("robot1", "robot2")
 GRADES = ("정상", "위험")
 CAPTURE_KINDS = ("수색", "확인 촬영")
@@ -267,6 +268,49 @@ def _running(conn, e: dict, optional: bool = False) -> int | None:
     return iid
 
 
+def get_playback(conn, iid: int) -> dict:
+    row = conn.execute(
+        "SELECT paused, confirmed, revision FROM inspection_playback WHERE inspection_id = ?", (iid,)
+    ).fetchone()
+    if row is None:
+        return {"paused": False, "confirmed": True, "revision": 0}
+    return {"paused": bool(row["paused"]), "confirmed": bool(row["confirmed"]), "revision": row["revision"]}
+
+
+def request_playback(conn, iid: int, paused: bool) -> dict:
+    _running(conn, {"inspection_id": iid})
+    playback = get_playback(conn, iid)
+    if not paused and not playback["revision"]:
+        raise ApiError(409, "일시정지한 검사가 없습니다")
+    conn.execute(
+        """INSERT INTO inspection_playback (inspection_id, paused, revision) VALUES (?, ?, 1)
+           ON CONFLICT (inspection_id) DO UPDATE SET
+               paused = excluded.paused,
+               confirmed = 0,
+               revision = inspection_playback.revision + 1
+           WHERE inspection_playback.paused <> excluded.paused""",
+        (iid, int(paused)),
+    )
+    return get_playback(conn, iid)
+
+
+def playback_command(iid: int, playback) -> dict:
+    return {
+        "cmd": "pause" if playback["paused"] else "resume",
+        "inspection_id": iid,
+        "revision": playback["revision"],
+    }
+
+
+def pending_playback_commands(conn) -> list[dict]:
+    rows = conn.execute(
+        """SELECT p.inspection_id, p.paused, p.revision FROM inspection_playback AS p
+           JOIN inspections AS i ON i.id = p.inspection_id
+           WHERE i.status = '진행 중' AND p.confirmed = 0"""
+    )
+    return [playback_command(row["inspection_id"], row) for row in rows]
+
+
 def _alert(conn, iid, kind, zone, message) -> dict:
     t = now()
     cur = conn.execute("INSERT INTO alerts (inspection_id, kind, zone, message, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -295,6 +339,18 @@ def handle_event(conn, e: dict) -> tuple[dict, list[dict], list[dict]]:
         return {"id": a["id"]}, [{"type": "alert", "alert": a}], []
 
     iid = _running(conn, e)
+
+    if kind == "playback":
+        paused, revision = e.get("paused"), e.get("revision")
+        if type(paused) is not bool or type(revision) is not int:
+            raise ApiError(422, "일시정지 상태와 요청 번호가 필요합니다")
+        result = conn.execute(
+            """UPDATE inspection_playback SET confirmed = 1
+               WHERE inspection_id = ? AND revision = ? AND paused = ? AND confirmed = 0""",
+            (iid, revision, int(paused)),
+        )
+        messages = [{"type": "playback", "inspection_id": iid, **get_playback(conn, iid)}] if result.rowcount else []
+        return {"ok": True}, messages, []
 
     if kind == "state":
         robot = _robot(e)

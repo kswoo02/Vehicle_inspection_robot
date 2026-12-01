@@ -52,6 +52,13 @@ CREATE TABLE IF NOT EXISTS inspections (
 CREATE INDEX IF NOT EXISTS idx_inspections_vehicle ON inspections(vehicle_id);
 CREATE INDEX IF NOT EXISTS idx_inspections_status ON inspections(status);
 
+CREATE TABLE IF NOT EXISTS inspection_playback (
+    inspection_id INTEGER PRIMARY KEY REFERENCES inspections(id) ON DELETE CASCADE,
+    paused        INTEGER NOT NULL CHECK (paused IN (0, 1)),
+    confirmed     INTEGER NOT NULL DEFAULT 0 CHECK (confirmed IN (0, 1)),
+    revision      INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS captures (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     inspection_id INTEGER NOT NULL REFERENCES inspections(id),
