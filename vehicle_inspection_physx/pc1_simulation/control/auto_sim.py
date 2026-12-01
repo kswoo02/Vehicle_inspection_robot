@@ -27,6 +27,7 @@ AUTO = builtins.__dict__.setdefault("AUTO", {})
 PRM = dict(
     drive_mode="wheel",
     vmax=0.25, amax=0.25, wmax=0.50,           # 프로젝트 규칙: 가속 0.25 m/s^2, 최고 0.3 m/s (holo_drive 가 한 번 더 제한)
+    carry_vmax=0.15, carry_amax=0.12, carry_wmax=0.30,   # [bench 2026-12-01] 물품을 들고 있을 때 (흔들림에 썬연료·대검이 빠짐) [선정]
     lift_tol=0.005,
     v_creep=0.01,                              # 이보다 느린 명령이 1.5 s 이어지면 막힘으로 본다 (바퀴 구동)                            # 리프트 정착: 목표 오차 5 mm 이하가 된 뒤 팔을 움직인다
     tilt_fallback_pose=False,
@@ -37,6 +38,7 @@ PRM = dict(
     v_min_clear=0.05,                          # [수정] 직진 최소 크기를 쓰는 장애물 여유 (정지선 + 이 값 초과)  [원본] 없음
     nav_margin=0.10,                           # 경로 계획: 베이스-장애물 최소 여유
     head_depth=False,                          # [수정] 차량 인식 씨앗에 머리 깊이 사용 (False: 라이다를 머리 RGB 에 투영 - 실물 구성)  [원본] 없음
+    approach_from_far=True,                    # [수정] 미션 시작: 차량 YOLO 로 차를 찾아 대기 자리(옆면 1.6 m)까지 민코프스키 접근  [원본] 없음
     approach="minkowski",                      # [수정] 문 접근: minkowski (차량 YOLO+깊이+라이다 차 모델, 차 기준 경로) | grid (기존)  [원본] 없음
     mk_mode="raster",                          # [수정] 민코프스키 계산: raster (지금 라이다 점 ⊕ 높이 층별 로봇 모양) | polygon (차 모델 다각형)  [원본] 없음
     mk_margin=0.08,                            # [수정] 격자 민코프스키 추가 여유 (m): 주행기 최소 속도 조건(정지선 0.02 + 0.05) 보다 크게  [원본] 없음
@@ -504,6 +506,12 @@ async def capture(names=("head", "wrist"), frames=6):
     try:
         for _ in range(frames):
             await app.next_update_async()
+        for _try in range(3):                                         # [수정] RGB·깊이가 둘 다 2차원 영상일 때까지 (23회차: 빈 깊이 배열)
+            if all(np.asarray(cams[n]["annot"]["depth"].get_data()).ndim == 2 and
+                   np.asarray(cams[n]["annot"]["rgb"].get_data()).ndim == 3 for n in names):
+                break
+            for _ in range(3):
+                await app.next_update_async()
         poses = {n: cam_pose(n) for n in names}
         out = {}
         for n in names:
@@ -513,7 +521,8 @@ async def capture(names=("head", "wrist"), frames=6):
                           cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
     finally:
         for n in names:
-            cams[n]["rp"].hydra_texture.set_updates_enabled(False)
+            if not (AUTO.get("cam_stream") and n == "head"):          # [수정] 녹화 중이면 머리 카메라 렌더 유지 ([원본] 항상 끔)
+                cams[n]["rp"].hydra_texture.set_updates_enabled(False)
     return out
 
 
@@ -580,6 +589,8 @@ def depth_points(frame, stride=3, dmax=3.5, mask_self=True):
     cam = frame.get("cam")                                       # [2026-12-01] 카메라별 사양
     fx, fy, cx, cy = PERC["intrinsics"](cam)
     dmin = PERC["spec"](cam)["dmin"] if cam == "wrist" else 0.15   # 손목: OAK-D SR MinZ, 머리: 기존 값
+    if np.asarray(frame["depth"]).ndim != 2:                          # [팀 d8e22ff 되살림] 빈 깊이 영상이면 건너뜀
+        return np.zeros((0, 3))
     D = frame["depth"][::stride, ::stride]
     v, u = np.mgrid[0:frame["depth"].shape[0]:stride, 0:frame["depth"].shape[1]:stride]
     ok = np.isfinite(D) & (D > dmin) & (D < dmax)
@@ -672,7 +683,10 @@ def nose_now(extra=0.0):
 
 def nav_start(path, goal_yaw, vmax=None, nose="auto", final=False, tag="", face_path=True, stop=None):
     """face_path=False: 진행 방향으로 돌지 않고 목표 yaw 를 유지 (차 옆 직선 진입/후진)."""
-    D = dict(path=[np.asarray(p, float) for p in path], yaw=float(goal_yaw), vmax=vmax or PRM["vmax"],
+    vmax = vmax or PRM["vmax"]
+    if AUTO.get("held"):                                          # [bench 2026-12-01] 들고 있으면 천천히
+        vmax = min(vmax, PRM["carry_vmax"])
+    D = dict(path=[np.asarray(p, float) for p in path], yaw=float(goal_yaw), vmax=vmax,
              v=0.0, done=False, blocked_t=0.0, status="run", nose=nose, final=final, tag=tag, face_path=face_path,
              stop=stop)
     AUTO["drive"] = D
@@ -698,8 +712,10 @@ def _drive_step(dt):
         _hold(dt)
         return
     grid = AUTO["grid"]
+    _held = bool(AUTO.get("held"))                               # [bench 2026-12-01] 들고 있으면 가속·회전도 낮춤
+    _amax = PRM["carry_amax"] if _held else PRM["amax"]
     vel, w, v, remain, eyaw = holo_cmd((x, y, th), D["path"], D["yaw"], D["v"], dt,
-                                       vmax=D["vmax"], amax=PRM["amax"], wmax=PRM["wmax"],
+                                       vmax=D["vmax"], amax=_amax, wmax=PRM["carry_wmax"] if _held else PRM["wmax"],
                                        face_path_dist=0.6 if D["face_path"] else 1e9)
     # 거리 감시: 예상 자세의 여유 (차/문 = 정적 지도, Lynx = 공유 위치 원)
     #  일반 주행: 0.3 s 앞을 본다. 최종 진입(계획에서 직선 여유 확인): 0.05 s 앞, 정지 기준 1.5 cm
@@ -767,7 +783,7 @@ def _drive_step(dt):
     else:
         D["blocked_t"] = max(0.0, D["blocked_t"] - 0.5 * dt)
     # 감속 비율은 출력에만 곱한다 (속도 상태에 곱하면 매 스텝 줄어 멈춰 버림 - 검증에서 확인)
-    sc = min(sc, D.get("sc", 0.0) + PRM["amax"] / max(D["vmax"], 1e-3) * dt)   # 비율도 가속 한도 안에서 올림
+    sc = min(sc, D.get("sc", 0.0) + _amax / max(D["vmax"], 1e-3) * dt)   # 비율도 가속 한도 안에서 올림
     D["sc"] = sc
     D["v"] = v
     w_out = w * max(sc, 0.5)

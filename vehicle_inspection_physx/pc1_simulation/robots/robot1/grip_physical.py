@@ -1,4 +1,4 @@
-"""물리로 쥐기 (kin_attach 없이) - 그리퍼 튜닝 결과 적용 [2026-11-30, 복사본 vehicle_inspection_physx_grip 전용]
+"""물리로 쥐기 (kin_attach 없이) - 그리퍼 튜닝 결과 적용 [2026-11-30, 복사본 vehicle_inspection_physx_grip_official 전용]
 
 근거: stretch4_checkpoint_sim/tools/gripper_bench_kit.py 시험 결과 (output/gripper_bench/RESULTS.md).
 setup_auto.py 가 stretch.py 와 같은 전역 공간에 exec 한다 (T_, art, q_named, command, pose, ROOT, GRIP_J 를 씀).
@@ -14,7 +14,10 @@ import numpy as _gn
 GRIP_PRM = dict(
     k_s=25.0,             # [측정] 스프링형 구동 강성 [N·m/rad] (USD 500 대신, 실행 중에만)
     c=1.0,                # [측정] 감쇠 [N·m·s/rad] (2.0·3.0 은 옆 4 N 버팀이 나빠짐)
-    delta=0.10,           # [측정] 접촉 각도보다 안쪽 목표 [rad] -> 쥐는 토크 k_s·δ = 2.5 N·m
+    delta=0.18,           # [사용자 승인 2026-12-01] 쥐는 토크 k_s·δ = 4.5 N·m. 서보 FeeTech SM80BL 정지 토크(약 80 kg·cm = 7.8 N·m, 판매처 사양) 이내,
+                          #   정격(약 20 kg·cm = 2.0 N·m)은 넘음 -> 오래 쥐면 발열 가능 (실물에서 전류로 확인 필요). 손끝/서보 토크 비율 미공개 (1:1 가정).
+                          #   근거 시험: 1.96 N·m 에서 썬연료 3/5·대검 0/5, 미션 썬연료 0/2 (접촉 0.234 -> 들다 놓침). 4.5 N·m 에서 썬연료 2/2, 대검 들기 5/5·운반 6/6.
+                          #   [이전] 0.0784 (1.96 N·m, 정격)  [그 전] 0.10 (2.5 N·m)
     tau_touch=0.3,        # [선정] 접촉 찾기 토크 [N·m] (시편이 밀리지 않을 만큼 작게)
     k_sym=50.0,           # [측정] 대칭 결합 [N·m/rad] (100 은 옆 2 N 에서 밀림)
     max_force=5.0,        # [측정 USD] 손가락 구동 상한. 조건 k_s·δ <= 0.5·max_force 만족
@@ -30,11 +33,18 @@ GRIP_PRM = dict(
     open_ok=0.48,         # [선정] 놓은 뒤 손가락이 이 각도 이상 열리면 놓기 확인 (최대 0.5 rad)
     slip_eps=0.015,       # [측정 2026-11-30, 사용자 승인] 들기 이후 손가락이 이만큼 더 닫히면 미끄러짐. 0.005 는 차 안에서 캔이 자리 잡는
                           #   0.0105 rad 를 미끄러짐으로 오판. 시험대: 통과 73회 최대 0.0076, 실제 미끄러짐은 대부분 0.02 이상 -> 0.015 (헛경보 0/73)
-    pad_r=0.015, pad_t=0.004, pad_protrude=0.002,   # [측정] 손끝 패드 원기둥 (흡착컵 크기)
+    pad_r=0.006, pad_t=0.004, pad_protrude=0.002,   # [변형 tip 2026-12-01] 손끝 끝단 작은 패드 (원래 r 0.015, 손끝 면 가운데)
+    pad_mode="official",  # [official 2026-12-01] 추가 패드 없음: 공식 손끝(흡착컵)·손가락 충돌체 그대로 접촉. 형상은 공식 메시, 근사 방식만 볼록 분해
+    coll_approx="convexDecomposition",   # [official] 공식 충돌 메시의 근사 방식 (USD 기본 볼록 껍질은 휜 손가락 안쪽을 채움)
+    pad_at_tip=True,      # [변형 tip] 패드 아래 가장자리를 손끝 충돌체 끝단에 맞춤 (원래 False: 손끝 면 가운데, 끝단보다 약 21 mm 안쪽)
+    pad_face_r=0.015,     # [변형 tip 시험 3] 원래 큰 패드(손끝 면 가운데, r 15 mm)도 함께 단다 (옆에서 잡을 때 위치 오차 여유). 0 이면 안 담
     pad_face="x+",        # [측정] 패드 면 = 손끝 충돌체 안쪽 옆면 (66 mm 캔이 실제로 닿는 면)
-    mu_pad=(1.5, 1.3),    # [측정] 패드 마찰 (1.2 는 들기 기울기 6.0° 실패)
-    torsion_r=0.01,       # [지침 범위] 패드·물품 비틀림 마찰 반경 [m]
-    finger_body_coll=False,   # [측정+사용자] 손가락 본체(판스프링 근사 덩어리) 충돌 끔
+    mu_pad=(0.85, 0.6),   # [근거 2026-12-01] 손끝 = 고무 흡착컵 (Hello Robot 문서). 공식 마찰계수 없음 -> 고무 일반 자료:
+                          #   부드러운 고무-콘크리트 정지 0.85 (UF), 고무-콘크리트 운동 0.6~0.85 (Misumi) 의 아래쪽. 고무-금속 자료는 못 찾음.
+                          #   결합 방식 max (pad_combine): 손끝 접촉에서는 이 값이 그대로 쓰임. [이전] (1.5, 1.3) + 평균 결합 = 실제 1.0/0.85
+    torsion_r=0.0,        # [근거 2026-12-01] 공식 값 없음 -> PhysX 기본 (비틀림 마찰 끔). [이전] 0.01 (가정)
+    pad_combine="max",    # [근거] PhysX 마찰 결합 기본은 average. 손끝 재질값이 그대로 쓰이도록 max (PxCombineMode: max 가 우선)
+    finger_body_coll=True,     # [official] 손가락 몸통 충돌 켬 (공식 그대로)  [복사본] False   # [측정+사용자] 손가락 본체(판스프링 근사 덩어리) 충돌 끔
     mu_item_default=(0.5, 0.4),   # [가정] 재질 없는 물품(썬연료)에 줄 마찰
 )
 
@@ -55,8 +65,30 @@ def setup_gripper_model(stage, root, items_root="/World/Items", P=None):
     pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
     pm.CreateStaticFrictionAttr().Set(float(P["mu_pad"][0])); pm.CreateDynamicFrictionAttr().Set(float(P["mu_pad"][1]))
     pm.CreateRestitutionAttr().Set(0.0)
+    if P.get("pad_combine"):
+        PhysxSchema.PhysxMaterialAPI.Apply(mat.GetPrim()).CreateFrictionCombineModeAttr().Set(P["pad_combine"])
     ax = "xyz".index(P["pad_face"][0]); sg = 1.0 if P["pad_face"][1] == "+" else -1.0
     T_["pad_local"] = {}
+    T_.pop("pad_face_local", None)
+    official = P.get("pad_mode") == "official"
+    if official:                                                     # 공식 충돌체: 인스턴스 풀고 근사 방식·재질만 지정 (형상 그대로)
+        for nm in ["gripper_fingertip_%s_link" % sd for sd in ("left", "right")] + ["gripper_finger_%s_link" % sd for sd in ("left", "right")]:
+            lp_ = find(nm)
+            for c in list(Usd.PrimRange(lp_)):
+                if c.IsInstance():
+                    c.SetInstanceable(False)
+            for c in Usd.PrimRange(lp_):
+                if c.IsA(UsdGeom.Mesh) and (c.HasAPI(UsdPhysics.CollisionAPI) or c.GetParent().HasAPI(UsdPhysics.CollisionAPI)):
+                    UsdPhysics.CollisionAPI.Apply(c)
+                    UsdPhysics.MeshCollisionAPI.Apply(c).CreateApproximationAttr(P["coll_approx"])
+                    if P["coll_approx"] == "convexDecomposition":
+                        cd = PhysxSchema.PhysxConvexDecompositionCollisionAPI.Apply(c)
+                        cd.CreateMaxConvexHullsAttr(32); cd.CreateHullVertexLimitAttr(64); cd.CreateErrorPercentageAttr(2.0)
+                    out.setdefault("approx", []).append("/".join(str(c.GetPath()).split("/")[-3:]))
+                if c.HasAPI(UsdPhysics.CollisionAPI) and "fingertip" in nm:   # 손끝(고무 흡착컵): 마찰 재질 [가정값] + 비틀림 마찰
+                    UsdShade.MaterialBindingAPI.Apply(c).Bind(mat, UsdShade.Tokens.strongerThanDescendants, "physics")
+                    api = PhysxSchema.PhysxCollisionAPI.Apply(c)
+                    api.CreateTorsionalPatchRadiusAttr().Set(float(P["torsion_r"])); api.CreateMinTorsionalPatchRadiusAttr().Set(float(P["torsion_r"]))
     for sd in ("left", "right"):
         lp = find("gripper_fingertip_%s_link" % sd)
         col = [c for c in Usd.PrimRange(lp, Usd.TraverseInstanceProxies()) if c.HasAPI(UsdPhysics.CollisionAPI)][0]
@@ -65,7 +97,29 @@ def setup_gripper_model(stage, root, items_root="/World/Items", P=None):
         face = (mn + mx) / 2
         face[ax] = mx[ax] if sg > 0 else mn[ax]
         n = _gn.zeros(3); n[ax] = sg
+        if official:                                                 # 기준점만 계산 (충돌체 추가 없음): 흡착컵 중심, 컵 앞면
+            Xf = _gn.array(UsdGeom.Xformable(lp).ComputeLocalToWorldTransform(Usd.TimeCode.Default())).T
+            Xg = _gn.array(UsdGeom.Xformable(find("grasp_center_link")).ComputeLocalToWorldTransform(Usd.TimeCode.Default())).T
+            app = Xf[:3, :3].T @ (Xg[:3, :3] @ _gn.array([1.0, 0, 0])); app[ax] = 0.0
+            k = int(_gn.argmax(_gn.abs(app))); sk = 1.0 if app[k] > 0 else -1.0
+            third = [i for i in range(3) if i not in (ax, k)][0]
+            r_cup = float(mx[third] - mn[third]) / 2                 # 컵 반지름 = 컵 폭의 절반 (공식 메시 실측, 약 17.9 mm)
+            pos = face.copy(); pos[k] = (mx[k] if sk > 0 else mn[k]) - sk * r_cup
+            P["pad_r"] = r_cup; P["pad_t"] = 0.0; P["pad_face_r"] = 0.0
+            T_["pad_local"][sd] = pos
+            out["pads"][sd] = _gn.round(pos * 1000, 1).tolist(); out["cup_r_mm"] = round(r_cup * 1000, 1)
+            continue
         pos = face + n * (P["pad_protrude"] - P["pad_t"] / 2)
+        pos_face = pos.copy()
+        if P.get("pad_at_tip"):                                  # [변형 tip] 손끝 면 안에서 '끝단 쪽' 축을 찾아 패드를 끝단으로
+            Xf = _gn.array(UsdGeom.Xformable(lp).ComputeLocalToWorldTransform(Usd.TimeCode.Default())).T
+            Xg = _gn.array(UsdGeom.Xformable(find("grasp_center_link")).ComputeLocalToWorldTransform(Usd.TimeCode.Default())).T
+            app = Xf[:3, :3].T @ (Xg[:3, :3] @ _gn.array([1.0, 0, 0]))   # 접근(손가락 끝) 방향, 손끝 링크 좌표
+            app[ax] = 0.0
+            k = int(_gn.argmax(_gn.abs(app))); sk = 1.0 if app[k] > 0 else -1.0
+            tip = mx[k] if sk > 0 else mn[k]
+            pos[k] = tip - sk * P["pad_r"]
+            out.setdefault("tip_axis", {})[sd] = ("xyz"[k], sk)
         g = UsdGeom.Cylinder.Define(stage, str(lp.GetPath()) + "/grip_pad")
         g.CreateRadiusAttr(float(P["pad_r"])); g.CreateHeightAttr(float(P["pad_t"])); g.CreateAxisAttr("XYZ"[ax])
         UsdGeom.Xformable(g).AddTranslateOp().Set(Gf.Vec3d(*map(float, pos)))
@@ -76,6 +130,17 @@ def setup_gripper_model(stage, root, items_root="/World/Items", P=None):
         api.CreateTorsionalPatchRadiusAttr().Set(float(P["torsion_r"])); api.CreateMinTorsionalPatchRadiusAttr().Set(float(P["torsion_r"]))
         T_["pad_local"][sd] = pos
         out["pads"][sd] = _gn.round(pos * 1000, 1).tolist()
+        if P.get("pad_at_tip") and P.get("pad_face_r", 0) > 0:   # [변형 tip 시험 3] 원래 위치의 큰 패드 추가
+            gf = UsdGeom.Cylinder.Define(stage, str(lp.GetPath()) + "/grip_pad_face")
+            gf.CreateRadiusAttr(float(P["pad_face_r"])); gf.CreateHeightAttr(float(P["pad_t"])); gf.CreateAxisAttr("XYZ"[ax])
+            UsdGeom.Xformable(gf).AddTranslateOp().Set(Gf.Vec3d(*map(float, pos_face)))
+            UsdGeom.Imageable(gf).CreatePurposeAttr().Set("guide")
+            UsdPhysics.CollisionAPI.Apply(gf.GetPrim())
+            UsdShade.MaterialBindingAPI.Apply(gf.GetPrim()).Bind(mat, UsdShade.Tokens.strongerThanDescendants, "physics")
+            apf = PhysxSchema.PhysxCollisionAPI.Apply(gf.GetPrim())
+            apf.CreateTorsionalPatchRadiusAttr().Set(float(P["torsion_r"])); apf.CreateMinTorsionalPatchRadiusAttr().Set(float(P["torsion_r"]))
+            out.setdefault("pads_face", {})[sd] = _gn.round(pos_face * 1000, 1).tolist()
+            T_.setdefault("pad_face_local", {})[sd] = pos_face
     if not P["finger_body_coll"]:
         for sd in ("left", "right"):
             p = find("gripper_finger_%s_link" % sd)
@@ -135,7 +200,7 @@ def hand_state(q_hold=None):
     g = T_.get("grip") or {}
     if g.get("kind") != "spring":
         return dict(state="open" if qm >= GRIP_PRM["open_ok"] else "free", defl=None, q=_gn.round(q, 4).tolist())
-    defl = qm - float(g["target"])
+    defl = qm - max(float(g["target"]), T_.get("q_meet", 0.0))     # [변형 tip] 패드가 서로 닿는 각도 기준
     if defl < GRIP_PRM["empty_defl"]:
         st = "empty"
     elif q_hold is not None and qm < float(_gn.mean(q_hold)) - GRIP_PRM["slip_eps"]:
@@ -217,8 +282,13 @@ async def grip_close_physical():
     t_sp = await grip_wait_still()
     await sim_sleep(0.5)
     q = grip_q()
-    defl = float(_gn.mean(q)) - tgt
-    held = bool(defl >= 0.5 * P["delta"] and float(_gn.mean(q)) > 0.05)       # [S5] 잡힘 판정 (116/116)
+    # [변형 tip, 버그 수정] 얇은 물체: 목표가 0 으로 잘리면 휨 = 손가락 각도 자체가 되어 빈손도 '잡힘'.
+    #   기준을 '두 패드가 서로 닿는 각도'(q_meet, calibrate_gripper 표) 위로: 유효 휨 = q - max(목표, q_meet), 유효 δ = 접촉 - max(목표, q_meet)
+    #   [원본] defl = mean(q) - tgt; held = defl >= 0.5 δ and mean(q) > 0.05
+    base = max(tgt, T_.get("q_meet", 0.0))
+    defl = float(_gn.mean(q)) - base
+    d_eff = qc - base
+    held = bool(d_eff > 0.02 and defl >= 0.5 * min(P["delta"], d_eff))
     return dict(q_contact=round(qc, 4), q=_gn.round(q, 4).tolist(), target=round(tgt, 4), defl=round(defl, 4),
                 held=held, touch_s=t_touch, settle_s=t_sp, touch_timeout=t_touch is None)
 
@@ -246,3 +316,23 @@ def open_for(dia):
     qs, gs = _gn.array([t[0] for t in tab]), _gn.array([t[1] for t in tab])
     o = _gn.argsort(gs)
     return float(min(GRIP_MAX, _gn.interp(need, gs[o], qs[o])))
+
+
+async def calibrate_q_meet():
+    """[변형 tip] 두 패드가 서로 닿는 손가락 각도: calibrate_gripper 의 패드 간격 표(위치 명령으로 잰 값)에서 간격 0 이 되는 각도.
+    (접촉 찾기 토크로 닫아 재면 손가락이 느려 시간 제한 각도가 기록됨 - 2026-12-01 0.319 오측정)"""
+    tab = sorted(AUTO.get("pad_gap_tab") or [], key=lambda t: -t[0])          # 열린 쪽부터
+    q_meet = 0.0
+    for (qa, ga), (qb, gb) in zip(tab[:-1], tab[1:]):
+        if ga > 0 >= gb:
+            q_meet = qb + (qa - qb) * (0 - gb) / max(ga - gb, 1e-9)
+            break
+    else:
+        # [official 2026-12-01 버그 수정] 공식 흡착컵은 서로 맞닿지 않아 간격이 0 이 되지 않음 (최소 약 9 mm).
+        #   간격 0 각도가 없으면 '간격이 가장 작아지는 각도'를 쓴다 (그보다 더 닫히면 손가락이 엇갈려 다시 벌어짐).
+        #   [이전] 0.0 으로 남아 얇은 물체 판정 보정이 꺼짐 -> 손잡이를 놓쳐도 '잡힘'
+        if tab:
+            q_meet = min(tab, key=lambda t: t[1])[0]
+    T_["q_meet"] = round(float(q_meet), 4)
+    log("q_meet calibrated", q_meet=T_["q_meet"], pad_r=GRIP_PRM["pad_r"])
+    return T_["q_meet"]

@@ -9,13 +9,22 @@ CLASSES = {  # 클래스: (판정, 한국어, 잡는 방식)
     "water_bottle": ("safe", "생수", "side"),
     "tissue_roll": ("safe", "티슈", "side"),
 }
-GRASP_SUPPORTED = ("side",)
+GRASP_SUPPORTED = ("side", "top")   # [bench 2026-12-01] 눕힌 물체 잡기 (reach_top.grasp_lying)  [이전] ("side",)
 # [복사본] 클래스 치수: 지름(충돌체) [m], 잡는 높이 = 바닥에서 무게중심 [m]. 추정 지름 대신 씀 (item_geometry 는 지름을 1~2 cm 작게 냄)
 DIMS = {"sunfuel": (0.0644, 0.078)}    # [에셋 실측] SunFuel(1).usdz CollisionBody r 32.2 mm, 무게중심 0.078 m
 
 
 def dims(cls):
     return DIMS.get(cls)                          # 지금 구현된 잡기 방식
+DIAMETER_M = {  # [팀 d8e22ff 되살림] 물품 사양 지름 (m): 손목 깊이로 잰 지름은 마스크 가장자리 깎기 때문에 2 cm 정도 작게 나옴 -> 큰 쪽을 씀
+    "sunfuel": 0.066, "water_bottle": 0.066, "tissue_roll": 0.10,
+}
+
+
+def radius(cls, measured):
+    """잡기에 쓸 반지름 = max(측정값, 사양 지름/2)."""
+    d = DIAMETER_M.get(cls)
+    return float(max(measured, d / 2)) if d else float(measured)
 
 
 def level(cls):

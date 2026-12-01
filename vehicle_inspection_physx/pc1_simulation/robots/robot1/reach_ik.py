@@ -1,4 +1,4 @@
-"""접근 마지막 단계: 캔 기준 재측정 + IK (팔·손목 yaw·리프트) [2026-11-30, 복사본 vehicle_inspection_physx_grip 전용]
+"""접근 마지막 단계: 캔 기준 재측정 + IK (팔·손목 yaw·리프트) [2026-11-30, 복사본 vehicle_inspection_physx_grip_official 전용]
 
 - 진입점에서 손목 카메라로 캔을 다시 봐서 위치를 고친다 (차 모델이 흔들려도 캔 기준).
 - 실제 도착한 base_link 자세에서 checkpoint mission/hazard.py ToolSolver 와 같은 방식으로 다시 푼다:

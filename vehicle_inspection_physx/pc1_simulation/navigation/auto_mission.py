@@ -336,17 +336,21 @@ async def _look_here(item_cls, car):
         seen = []
         for c, conf, m in PERC["S"].get("yolo_items_dets", []):
             geo = PERC["item_geometry"]({c: [m]}, fr["wrist"])
-            if c not in geo:
-                continue
+            if c not in geo:                                           # [bench 2026-12-01] 얇은 물체(칼날)는 가장자리 깎기 뒤 점이 모자라 빠짐
+                _me = measure_item(fr["wrist"], m)                     #   -> 넓힌 마스크 + 깊이 띠 측정(item_measure)으로 위치만
+                if _me is None:
+                    continue
+                geo = {c: dict(center=_me["center"], radius=_me["width"] / 2, z_bot=_me["z_bot"], z_top=_me["z_top"], n=_me["n"],
+                               axis=_me.get("axis"))}                  # axis: 눕힌 물체의 긴 축 (자세 계획에서 베이스 방향)
             it = geo[c]
             it["center"] = np.asarray(it["center"], float)
             if not inside_car(car, it["center"]):
                 continue
             it.update(cls=c, conf=round(conf, 3), level=IP.level(c), label=IP.label_ko(c))
-            if IP.dims(c):                                             # [복사본] 클래스 치수: 지름은 사전값, 잡는 높이 = 무게중심
-                it["radius_est"] = it["radius"]
-                it["radius"] = IP.dims(c)[0] / 2
-                it["com_h"] = IP.dims(c)[1]
+            it["radius_measured"] = it["radius"]
+            # [변형 tip 2026-12-01] 물품별 사전 치수(IP.dims) 쓰지 않음: 멀리서는 대략 위치만, 크기·잡는 높이는 집기 직전 측정(item_measure)
+            #   [복사본] if IP.dims(c): it["radius"] = IP.dims(c)[0] / 2; it["com_h"] = IP.dims(c)[1]
+            #   [팀 d8e22ff, 이 복사본에서는 쓰지 않음] it["radius"] = IP.radius(c, it["radius"])  (물품 사양 지름 표: 물품별 사전값 없이 집기 직전 측정으로 대체)
             if any(o["cls"] == c and np.linalg.norm(o["center"] - it["center"]) < 0.06 for o in seen):
                 continue                                               # 같은 물품 마스크 중복
             seen.append(it)
@@ -355,6 +359,12 @@ async def _look_here(item_cls, car):
             observations=[dict(item_class=i["cls"], position_world_m=[float(i["center"][0]), float(i["center"][1]),
                                                                        float(i["z_top"])]) for i in seen])
         items, rest = IP.split(seen, PRM.get("pick_policy", "danger_only"))
+        hook = AUTO.get("on_yolo")                                   # 녹화/표시용 (ros2_bridge/ros2_record.py)
+        if hook:
+            try:
+                hook("items", fr["wrist"]["rgb"], PERC["S"].get("yolo_items_dets", []), None)
+            except Exception:
+                pass
         if rest:
             log("정상 물품 (회수 안 함)", items=[(i["label"], np.round(i["center"], 3).tolist()) for i in rest])
         log("look", lift=round(PRM["look_lift"] + dl, 2), yolo=PERC["S"].get("yolo_items_log"),
@@ -381,6 +391,26 @@ def _attach_prim(item_cls):
     return best, bd
 
 
+async def wait_base_still(tag="", tmax=3.0, still_s=0.5, d_tol=0.0005, a_tol=0.0005):
+    """[2026-12-01 사용자 승인] straight() 가 도착을 알린 뒤에도 베이스가 약 13 mm·1.7° 더 움직임 (시험대 측정).
+    팔 IK 를 풀기 전에 베이스가 멈출 때까지 기다린다: still_s 동안 위치 변화 < d_tol [m], 방향 변화 < a_tol [rad]. 반환 기다린 시간 [s].
+    근거: 순차 모바일 조작은 베이스가 멈춘 뒤 팔을 움직인다 (Burgess-Limerick et al., arXiv:2212.06991)."""
+    t = 0.0; still = 0.0
+    b0 = np.array(base_pose2d())
+    while t < tmax:
+        await sim_sleep(0.1); t += 0.1
+        b1 = np.array(base_pose2d())
+        if math.hypot(*(b1[:2] - b0[:2])) < d_tol and abs(wrap(b1[2] - b0[2])) < a_tol:
+            still += 0.1
+            if still >= still_s:
+                break
+        else:
+            still = 0.0
+        b0 = b1
+    log("베이스 정지 대기", tag=tag, waited_s=round(t, 1), still=still >= still_s)
+    return t
+
+
 async def grasp(item, item_cls, plan, up):
     """집기 실행. 반환 (성공, 이유)."""
     K = AUTO["kin"]
@@ -399,10 +429,10 @@ async def grasp(item, item_cls, plan, up):
                 log("집기 목표 갱신 버림 (차 모델 흔들림)", d_base=round(d_base, 3), limit=REACH_PRM["car_jump_max"])
                 ok = False
             else:
-                px, py, _ = pre_w
-                bx, by, yaw = base_w                                   # 최종 진입 목표도 마지막 재인식한 차 기준
-                log("집기 목표 (차 기준 갱신)", pre=np.round([px, py], 3).tolist(), base=np.round([bx, by], 3).tolist(),
-                    d_base=round(d_base, 3))
+                px, py, _ = pre_w                                      # 진입 앞 자리 = 차 기준 (민코프스키 이동)
+                # [팀 d8e22ff 되살림] 최종 진입 목표·방향은 물품 기준(손목 YOLO + 깊이로 잰 계획) 그대로. 차 기준으로 다시 바꾸면 인식 잡음(5 cm, 1.5°)이
+                #        팔 끝에 그대로 실려 캔을 밀어 떨어뜨림 (18회차). ([원본] bx, by, yaw = base_w - 차 기준 갱신)
+                log("집기 목표", pre_car=np.round([px, py], 3).tolist(), base_item=np.round([bx, by], 3).tolist(), d_base_if_car=round(d_base, 3))
     if not ok:
         ok = await nav((px, py), yaw, tag="pre_grasp", face_path=False)     # 리프트 최저, 차 쪽을 보며 이동
     # [원본] ok = await nav((px, py), yaw, tag="pre_grasp", face_path=False)
@@ -412,15 +442,23 @@ async def grasp(item, item_cls, plan, up):
         return False, "진입점에서 리프트를 올릴 수 없음"
     if math.hypot(*(np.array(base_pose2d()[:2]) - [px, py])) > 0.01:
         await straight((px, py), yaw, 0.08, tag="pre_return")
-    # [복사본 접근 1번] 진입점에서 손목 카메라로 캔을 다시 봐서, 마지막 진입 목표를 캔 기준으로 고친다
-    new_c, rinfo = await relocate_item(item, item_cls)
-    log("집기 전 재측정", found=new_c is not None, old=np.round(item["center"], 3).tolist(),
-        new=None if new_c is None else np.round(new_c, 3).tolist(), **rinfo)
-    if new_c is not None:
-        dlt = np.asarray(new_c, float) - np.asarray(item["center"], float)
+    # [변형 tip 2026-12-01] 진입점에서 손목 카메라로 재서(item_measure) 모양·폭·높이·중심 -> 공통 규칙으로 잡는 점과 벌림
+    #   [복사본] new_c = relocate_item(item, item_cls) (중심만, 지름은 클래스 사전값)
+    me, minfo = await measure_best(item_cls, near_xy=item["center"])
+    gr = grasp_from_measure(me) if me is not None else None
+    log("집기 전 측정", found=me is not None, old=np.round(item["center"], 3).tolist(),
+        new=None if me is None else np.round(me["center"], 3).tolist(), mode=None if gr is None else gr["mode"], **minfo)
+    from pc1_simulation.navigation import item_policy as _IPt
+    if me is not None and (gr is not None and gr["mode"] == "top" or _IPt.grasp_mode(item_cls) == "top"):
+        # [bench 2026-12-01] 눕힌 물체: 손목 45° + 직선 접근 (reach_top.py). 클래스의 잡는 방식이 top 이면 모양 판정과 상관없이
+        #   [이전] return False, "위에서 잡기(눕힌 물체)는 미션에 아직 없음"
+        return await grasp_lying(item, item_cls, plan, me, px, py, yaw, bx, by)
+    if gr is not None and gr["mode"] == "side":
+        dlt = np.asarray(me["center"], float) - np.asarray(item["center"], float)
         bx, by = bx + dlt[0], by + dlt[1]
-        item = dict(item, center=np.asarray(new_c, float))
-    # [복사본] 벌림: 패드 면 간격 = 지름 + 양쪽 15 mm (grip_physical.open_for)   [원본] q_open, _ = grip_for(item)
+        item = dict(item, center=np.asarray(me["center"], float), radius=me["width"] / 2, z_bot=me["z_bot"], z_top=me["z_top"])
+        plan = dict(plan, z=float(gr["point"][2]))
+        log("잡는 깊이 (측정 폭 기준)", **apply_grasp_depth(me["width"]))   # [official] 고정 거리 대신 컵 중심선 + depth_off
     q_open = open_for(2 * item["radius"])
     grip_off()
     move(vrot=1.0, **{j: q_open for j in GRIP_J})
@@ -434,6 +472,7 @@ async def grasp(item, item_cls, plan, up):
     ok = await straight((bx, by), yaw, PRM["v_final"], nose=None, final=True, tag="final")
     if not ok:
         return False, "최종 진입 정지 (거리 감시)"
+    await wait_base_still(tag="grasp")                                # [2026-12-01] 베이스가 멈춘 뒤 IK ([이전] 도착 직후 바로 IK)
     # [복사본 접근 2번] 실제 도착한 베이스 자세에서 IK (checkpoint ToolSolver 방식): 리프트·팔·손목 yaw 로 남은 오차를 메움
     tz = plan.get("z", item["z_bot"] + item.get("com_h", 0.6 * (item["z_top"] - item["z_bot"])))
     sol = reach_solve([float(item["center"][0]), float(item["center"][1]), float(tz)])
@@ -443,8 +482,40 @@ async def grasp(item, item_cls, plan, up):
         await joints(**arm_targets(lift=sol["lift"], yaw=sol["wrist_yaw"]))
     n0 = _car_touch_count()
     AUTO["state"] = "reach"
-    await joints(**arm_targets(ext=plan["ext_pre"]))
-    await joints(vlin=0.05, **arm_targets(ext=plan["ext"]))
+    # [수정] 실제 베이스 자세로 팔 길이 다시 계산 (최종 진입의 위치 오차가 팔 끝에 그대로 실리지 않게).
+    #        계획 패드 위치(실제 베이스 + 계획 팔 길이) 와 물품 중심의 차이 -> 팔 방향 = 뻗는 길이 보정, 옆 방향 = 손가락 여유 확인
+    K = AUTO["kin"]
+    rx, ry, rth = base_pose2d()
+    Rb = rot2(rth)
+    pad_pred = np.array([rx, ry]) + Rb @ np.array([K["PAD_X0"] + plan["ext"], K["PAD_Y"]])
+    dv = np.asarray(item["center"], float) - pad_pred
+    d_along, d_side = float(dv @ Rb[:, 0]), float(dv @ Rb[:, 1])
+    _, half = grip_for(item)
+    side_ok = abs(d_side) < max(0.005, half - item["radius"] - 0.012)
+    need = plan["ext"] + d_along
+    if need > K["ext_max"] - 0.01:                                   # [bench 2026-12-01] 팔이 끝까지 가도 모자라면 자르지 말고 베이스를 앞으로
+        mv = need - (K["ext_max"] - 0.04)                            #   (잘라서 쥐면 캔 중심을 비껴 쥐어 운반 중 빠짐: 미션 1회)
+        log("팔 길이 부족 -> 베이스 앞으로", need=round(need, 3), ext_max=round(K["ext_max"], 3), move=round(mv, 3))
+        if mv < 0.08 and await straight((rx + math.cos(rth) * mv, ry + math.sin(rth) * mv), rth, 0.05, nose=None, final=True, tag="reach_fix"):
+            await wait_base_still(tag="reach_fix")
+            rx, ry, rth = base_pose2d(); Rb = rot2(rth)
+            pad_pred = np.array([rx, ry]) + Rb @ np.array([K["PAD_X0"] + plan["ext"], K["PAD_Y"]])
+            dv = np.asarray(item["center"], float) - pad_pred
+            d_along, d_side = float(dv @ Rb[:, 0]), float(dv @ Rb[:, 1])
+            side_ok = abs(d_side) < max(0.005, half - item["radius"] - 0.012)
+            need = plan["ext"] + d_along
+        if need > K["ext_max"] + 0.003:
+            await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_reach_short")
+            return False, "팔 길이 부족 %.3f m (베이스를 더 붙일 수 없음)" % need
+    ext_new = float(np.clip(need, K["ext_min"], K["ext_max"]))
+    log("reach check", base=np.round([rx, ry, rth], 3).tolist(), d_along=round(d_along, 3), d_side=round(d_side, 3),
+        ext_plan=round(plan["ext"], 3), ext_new=round(ext_new, 3), side_ok=bool(side_ok))
+    if not side_ok:
+        await straight((px, py), yaw, 0.10, nose=None, final=True, tag="back_side_err")
+        return False, "옆 방향 어긋남 %.3f m (진입 정지)" % d_side
+    await joints(**arm_targets(ext=max(K["ext_min"], ext_new - item["radius"] - 0.07)))
+    await joints(vlin=0.05, **arm_targets(ext=ext_new))
+    # [원본] await joints(**arm_targets(ext=plan["ext_pre"])); await joints(vlin=0.05, **arm_targets(ext=plan["ext"]))
     if _car_touch_count() > n0:
         return False, "뻗는 중 차 접촉"
     # [복사본] 물리로 쥐기: 접촉 찾기(0.3 N·m) -> 스프링형(강성 25, 접촉 - 0.10 rad) + 대칭 결합 50. 멈춤은 시뮬레이션 시간·양쪽 손가락
@@ -513,6 +584,7 @@ async def calibrate_gripper():
     """손가락 관절값 -> 끝 간격 표 (실측). 물품에 맞춰 덜 벌릴 때 쓴다."""
     tab = []
     ptab = []                                                         # [복사본] 패드 면 간격 표 (벌림 계산용)
+    AUTO.pop("_cup_x_tmp", None)
     for q in np.linspace(0.0, GRIP_MAX, 11):
         q = float(q)
         move(vrot=1.0, **{j: q for j in GRIP_J})
@@ -521,9 +593,13 @@ async def calibrate_gripper():
         tab.append((q, gripper_width()))
         if T_.get("pad_local"):
             ptab.append((q, pad_gap_now()))
+            AUTO.setdefault("_cup_x_tmp", []).append((q, cup_x_now()))   # [official] 각도별 컵 중심선 위치 (잡는 깊이 계산용)
     AUTO["grip_tab"] = tab
     AUTO["pad_gap_tab"] = ptab
+    AUTO["cup_x_tab"] = AUTO.pop("_cup_x_tmp", [])
     log("pad gap table", tab=[(round(a, 3), round(b, 4)) for a, b in ptab])
+    T_.pop("q_meet", None)
+    await calibrate_q_meet()                                          # [변형 tip] 두 패드가 닿는 각도
     log("gripper table", tab=[(round(a, 3), round(b, 4)) for a, b in tab])
 
 
@@ -720,13 +796,20 @@ async def handover(item, retry=False):
         if spot is None:
             return False, "회수 위치 다시 계산 실패"
     AUTO["state"] = "face_lynx"
+    if held.get("top_pitch"):                                          # [bench 2026-12-01 사용자] 눕힌 물체: 45° 로 꺾은 손목을 다시 세움
+        await joints(vrot=0.3, **arm_targets(pitch=0.0))               #   (45° 로 오래 들고 있으면 Lynx 를 기다리는 동안 미끄러져 떨어짐)
+        await sim_sleep(0.5)
+        hang = float(held.get("hang_upright", hang))                   #   손잡이 끝이 내려간 만큼 넘겨줄 높이를 올림
+        log("손목 세움 (눕힌 물체)", hang=round(hang, 3), hand=hand_state(held.get("q_hold")))
+        if _carry_lost():
+            return False, _carry_lost()
     if not await straight(np.array(base_pose2d()[:2]), spot["yaw"], 0.05, tag="turn"):
         return False, "회전 실패"
     # 바구니 테두리 사전값 (Lynx 적재물 사양) -> 물품을 그 위로 올린 뒤 Lynx 를 부른다
     from omni.physx import get_physx_interface
     lz = float(get_physx_interface().get_rigidbody_transformation(L_BASE)["position"][2])
     rim0 = lz + G["rim_off_z"]
-    await joints(vlin=0.10, **arm_targets(lift=rim0 + PRM["place_clear"] + hang - K["base_z"] - K["PAD_DZ"]))
+    await joints(vlin=0.05 if held.get("top_pitch") else 0.10, **arm_targets(lift=rim0 + PRM["place_clear"] + hang - K["base_z"] - K["PAD_DZ"]))
     if _carry_lost():                                              # [2026-12-01] Lynx 부르기 전 확인
         return False, _carry_lost()
     AUTO["state"] = "call_lynx"
@@ -865,11 +948,24 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
             for attempt in range(max_tries):
                 AUTO["state"] = "plan"
                 gh = grip_for(item)[1]
-                plan, tried = grasp_search(item, AUTO["grid"], K, into, m_base=m_b, m_arm=m_a, discs=[lynx_disc(0.1)],
-                                           grip_half=gh, avoid=avoid)
-                if plan is None:
-                    plan, tried = grasp_search(item, AUTO["grid"], K, into, yaw_span_deg=55, m_base=m_b, m_arm=m_a,
+                # [bench 2026-12-01] 눕힌 물체(손목 45°): 팔은 물체보다 약 15 cm 위로 들어감 (시험대 IK: 받침면 위 2 cm 를 잡을 때 리프트가
+                #   옆 잡기보다 0.20 m 높음). 옆 잡기 높이로 자세를 찾으면 팔이 문턱·좌석에 걸려 '집기 자세 없음' -> 찾을 때만 높여서 찾는다
+                sitem = item
+                if IP.grasp_mode(item_cls) == "top":
+                    _dz = TOP_PRM.get("search_dz", 0.15)
+                    sitem = dict(item, z_bot=item["z_bot"] + _dz, z_top=item["z_top"] + _dz)
+                if IP.grasp_mode(item_cls) == "top":                    # [bench 2026-12-01] 시험대 대검 잡기 자세 그대로 (손목 45°)
+                    plan = plan_top(item, AUTO["grid"], K, into, discs=[lynx_disc(0.1)], m_base=m_b)
+                    tried = []
+                else:
+                    plan, tried = grasp_search(sitem, AUTO["grid"], K, into, m_base=m_b, m_arm=m_a, discs=[lynx_disc(0.1)],
+                                               grip_half=gh, avoid=avoid)
+                if plan is None and IP.grasp_mode(item_cls) != "top":
+                    plan, tried = grasp_search(sitem, AUTO["grid"], K, into, yaw_span_deg=55, m_base=m_b, m_arm=m_a,
                                                discs=[lynx_disc(0.1)], grip_half=gh, avoid=avoid)
+                if plan is None and IP.grasp_mode(item_cls) == "top":
+                    why = "눕힌 물체 집기 자세 없음 (손목 45°, 베이스 여유 부족)"
+                    break
                 if plan is None:
                     worst = sorted(tried, key=lambda r: -min(r[2] - m_b, r[3] - m_a, r[4] - m_a))[:3]
                     why = "집기 자세 없음 %s" % [tuple(round(float(v), 3) if not isinstance(v, str) else v for v in w) for w in worst]
@@ -1241,6 +1337,22 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["scan_pts"] = [P0]
         log("first scan", n=len(P0), ground_z=round(AUTO.get("ground_z", 0.0), 3))
         lynx_follow()
+        # [수정] 멀리서 출발: 차량 YOLO 로 차를 찾아 대기 자리까지 민코프스키 접근. 출발 위치는 차 기준으로 기억 (복귀용)
+        AUTO["home_car"] = None
+        if PRM.get("approach_from_far") and PRM.get("approach") == "minkowski":
+            AUTO["state"] = "approach_car"
+            hx, hy, hth = base_pose2d()
+            m_far = await approach_car_from_far()
+            if m_far is None:
+                raise RuntimeError("멀리서 차를 찾아 다가가지 못함 (차량 YOLO / 경로)")
+            AUTO["home_car_model"] = m_far
+            AUTO["home_car"] = (m_far.frame.to_car([[hx, hy]])[0], m_far.frame.yaw_to_car(hth))
+            await lidar_fresh()
+            P1 = lidar_scan()
+            AUTO["grid"].add_points(P1)
+            AUTO["scan_pts"] = [P1]
+            x, y, _ = base_pose2d()
+        # [원본] (없음 - 차 옆 2 m 에서 출발)
         car = fit_car_and_doors(np.vstack(AUTO["scan_pts"]) - [0, 0, AUTO["grid"].ground], (x, y),
                                 exclude_discs=[lynx_disc(0.15)])
         if car is None or not car["doors"]:
@@ -1249,8 +1361,8 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["vehicle_model"] = None
         if PRM.get("approach") == "minkowski":
             mid = car["side_c"] + car["u"] * float(np.mean(car["s_range"])) - car["n"] * 0.9
-            AUTO["vehicle_model"] = await sense_vehicle(face_xy=mid, tag="vehicle_start")
-            if AUTO["vehicle_model"] is not None:
+            AUTO["vehicle_model"] = await sense_vehicle(face_xy=mid, prev=AUTO.get("home_car_model"), tag="vehicle_start")   # [수정] 멀리서 만든 차 좌표계에 묶음
+            if AUTO["vehicle_model"] is not None and AUTO.get("home_car") is None:   # [수정] 멀리서 출발했으면 그 위치 유지
                 hx, hy, hth = base_pose2d()
                 F0 = AUTO["vehicle_model"].frame
                 AUTO["home_car"] = (F0.to_car([[hx, hy]])[0], F0.yaw_to_car(hth))
