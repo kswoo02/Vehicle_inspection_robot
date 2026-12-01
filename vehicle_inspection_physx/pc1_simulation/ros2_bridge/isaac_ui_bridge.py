@@ -826,7 +826,13 @@ class RosPoster:
         except ValueError:
             return
         if cmd.get("cmd") == "stop":
-            self.B["abort_req"] = cmd.get("inspection_id")             # run_inspection 이 1 s 안에 미션을 멈춤
+            # 검사 중단(abort=True, 근무자 [검사 중단]·검사 종료)만 미션을 멈춘다. 위험 감지 때 서버가 보내는 stop(BR-16)은
+            # 무시하고 끝까지 돈다 (시나리오 1: 위험물은 회수하고 나머지 문도 검사)
+            if cmd.get("abort"):
+                self.B["abort_req"] = cmd.get("inspection_id")         # run_inspection 이 1 s 안에 미션을 멈춤
+            else:
+                self.B.setdefault("ignored_stops", []).append(cmd.get("reason"))
+            # [원본] self.B["abort_req"] = cmd.get("inspection_id")   (모든 stop 을 중단으로 처리 -> 위험물 발견 즉시 멈춤)
         else:
             self.cmds.put(cmd)
 

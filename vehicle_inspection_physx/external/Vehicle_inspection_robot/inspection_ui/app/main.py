@@ -124,7 +124,8 @@ def create_app() -> FastAPI:
             await hub.send_robot(c)
         # [수정] 검사가 '중단'으로 끝나면(근무자 [검사 중단] 포함) 로봇에도 stop 명령 (ROS 2 연결 로봇은 서버를 조회하지 않음)
         if e.get("type") == "done" and e.get("status") == "중단":
-            await hub.send_robot({"cmd": "stop", "inspection_id": e.get("inspection_id"), "reason": e.get("reason")})
+            # abort=True: 검사 자체를 끝내는 stop (위험 감지 BR-16 의 stop 과 구분 - 로봇은 이것만 미션 중단으로 처리)
+            await hub.send_robot({"cmd": "stop", "inspection_id": e.get("inspection_id"), "reason": e.get("reason"), "abort": True})
         # [원본] (없음)
         return resp
 
