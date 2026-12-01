@@ -1,6 +1,6 @@
 """Isaac Sim <-> 차량 검문 관리 UI 브리지 (Isaac Sim 5.1, Kit 안에서 실행).
 
-    exec(open('/home/rokey/vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py').read())      # Script Editor 또는 MCP execute_script
+    exec(open('/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/ros2_bridge/isaac_ui_bridge.py').read())      # Script Editor 또는 MCP execute_script
     UI_BRIDGE["status"]                                                     # 상태 확인
     UI_BRIDGE["stop"]()                                                     # 끄기
 
@@ -28,7 +28,7 @@ import urllib.request
 
 import numpy as np
 
-DOOR_SCRIPTS = os.path.expanduser("~/vehicle_inspection_physx/pc1_simulation/world/")
+DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/")
 SERVER = os.environ.get("UI_SERVER", "http://127.0.0.1:8000").rstrip("/")
 ITEM_KO = {"water_bottle": "생수", "tissue_roll": "휴지 뭉치"}
 # Roboflow 검사 서비스 (vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/server.py, 팀 학습 YOLO11n 워크플로). 켜져 있으면 위험/안전 판정을 여기서 받는다.

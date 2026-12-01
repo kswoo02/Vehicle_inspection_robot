@@ -3,7 +3,7 @@
 원본: ~/Downloads/stretch4_roboflow_inspection (팀 패키지). 합치면서 자체 화면(index.html, ui.js, ui.css)은 뺐다.
 화면은 차량 검문 UI(~/Vehicle_inspection_robot/inspection_ui)가 맡고, Isaac 브리지(vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py)가
 mission() 로그의 "inspection result" 를 감지 이벤트로 보낸다.
-실행: ROBOFLOW_API_KEY 를 설정한 셸에서  ~/door_opening/.venv_inspection/bin/python ~/vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/server.py
+실행: ROBOFLOW_API_KEY 를 설정한 셸에서  ~/door_opening/.venv_inspection/bin/python /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/web/backend/inspection_rf/server.py
 """
 import argparse
 from collections import OrderedDict

@@ -1,7 +1,7 @@
 """ROS 2 경계 + 바퀴 오도메트리 시험 (PC2 쪽에서 실행, ROS 2 Jazzy).
 
-    env -u LD_LIBRARY_PATH bash -c 'source /opt/ros/jazzy/setup.bash && source ~/vehicle_inspection_physx/pc2_control/ros2_ws/install/setup.bash \
-        && python3 ~/vehicle_inspection_physx/pc1_simulation/tests/ros2/odom_drift_test.py'
+    env -u LD_LIBRARY_PATH bash -c 'source /opt/ros/jazzy/setup.bash && source /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/ros2_ws/install/setup.bash \
+        && python3 /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/ros2/odom_drift_test.py'
 
 /cmd_vel 로 정해진 동작(앞으로 1 m, 왼쪽 0.5 m, 180도 회전, 앞으로 1 m)을 보내고 /odom 을 기록해 output/odom_test.json 에 저장.
 정답 비교는 Isaac 안의 평가 기록(ROS2_IO["truth"])과 시각(stamp)으로 맞춰서 한다 (compare 는 MCP 로).
@@ -79,7 +79,7 @@ def main():
             rclpy.spin_once(n, timeout_sec=0.02)
     out = dict(t0=t0, t1=n.t, marks=marks, odom=[o for o in n.odom if o[0] >= t0 - 0.5],
                mapp=[o for o in n.mapp if o[0] >= t0 - 0.5])
-    path = os.path.expanduser("~/vehicle_inspection_physx/output/odom_test.json")
+    path = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/output/odom_test.json")
     json.dump(out, open(path, "w"))
     print("saved", path, "odom n", len(out["odom"]), "sim", round(n.t - t0, 1), "s", "last", [round(v, 3) for v in n.odom[-1]])
     n.destroy_node()

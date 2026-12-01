@@ -1,4 +1,4 @@
-"""inspection_rf/risk.py (팀 Roboflow 판정) 응답 해석 시험. 실행: python3 -I ~/vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/test_inspection_rf.py"""
+"""inspection_rf/risk.py (팀 Roboflow 판정) 응답 해석 시험. 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc2_control/web/backend/inspection_rf/test_inspection_rf.py"""
 import os
 import sys
 

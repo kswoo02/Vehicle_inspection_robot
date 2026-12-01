@@ -467,6 +467,8 @@ def grasp_search(item, grid, kin, into_yaw, yaw_span_deg=35, yaw_step_deg=5, ext
     cx, cy = item["center"]
     h = item["z_top"] - item["z_bot"]
     z = item["z_bot"] + float(np.clip(grasp_frac * h, finger_half_h + 0.01, h - finger_half_h - 0.01))
+    if item.get("com_h") is not None:                  # [복사본] 무게중심 높이에서 잡기 (시험대: 기울기 줄임)
+        z = item["z_bot"] + float(item["com_h"])
     lift = z - kin["base_z"] - kin["PAD_DZ"]
     r = max(item["radius"], 0.02)
     best, tried = None, []

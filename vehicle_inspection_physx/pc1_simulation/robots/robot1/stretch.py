@@ -67,7 +67,15 @@ def command(**targets):
 def arm_targets(lift=None, ext=None, yaw=None, pitch=None, roll=None):
     t = {}
     if lift is not None:
-        t["lift_joint"] = float(np.clip(lift, 0, 1.2))
+        # [2026-12-01] 팔을 접은 채(팔 길이 < ext_clear) 내릴 때 최소 리프트 (calibrate_lift_floor 실측). 손목·그리퍼가 베이스를 뚫지 않게.
+        #   [원본] t["lift_joint"] = float(np.clip(lift, 0, 1.2))
+        lo = 0.0
+        LF = T_.get("lift_floor")
+        if LF:
+            e = ext if ext is not None else sum(q_named()[j] for j in ARM_J)
+            if e < LF["ext_clear"]:
+                lo = LF["lift_min"]
+        t["lift_joint"] = float(np.clip(lift, lo, 1.2))
     if ext is not None:
         e = float(np.clip(ext, 0, 0.52)) / 4
         t.update({j: e for j in ARM_J})
@@ -77,7 +85,8 @@ def arm_targets(lift=None, ext=None, yaw=None, pitch=None, roll=None):
     return t
 
 
-PAD_IN_GRASP = np.array([-0.025, 0.0, 0.0])   # 손가락 패드 중앙 (grasp_center_link 좌표, 실측)
+PAD_IN_GRASP = np.array([0.010, 0.0, 0.0])    # [사용자 지정 2026-11-30, 복사본] 잡는 위치 = 그리퍼 몸체 x 0.245 m (grasp_center 0.235 + 0.010)
+# [원본] PAD_IN_GRASP = np.array([-0.025, 0.0, 0.0])   # 손가락 패드 중앙 (grasp_center_link 좌표, 실측) -> 0.210 (손가락 안쪽, 시험대에서 실패)
 
 
 def set_gripper(amount):
@@ -175,6 +184,8 @@ def _on_step(dt):
     b = T_.get("base")
     if b:
         _base_step(dt, b)
+    if T_.get("grip") and "_grip_step" in globals():     # [복사본] 물리로 쥐기: 손가락 토크·스프링 + 대칭 결합 (grip_physical.py)
+        _grip_step(dt)
     k = T_.get("kin")
     if k:                                           # 운동학적 부착: 물품을 그리퍼 자세에 맞춰 매 스텝 둔다
         M = pose(k["link"]) @ k["rel"]

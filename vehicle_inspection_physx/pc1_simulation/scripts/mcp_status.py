@@ -1,5 +1,5 @@
 """Isaac(MCP 8766) 안에서 돌고 있는 미션 상태를 한 줄로 출력 (감시용).
-    python3 -I ~/vehicle_inspection_physx/pc1_simulation/scripts/mcp_status.py [--done]   (--done: 끝났거나 오류면 종료 코드 0)
+    python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/scripts/mcp_status.py [--done]   (--done: 끝났거나 오류면 종료 코드 0)
 """
 import json
 import socket

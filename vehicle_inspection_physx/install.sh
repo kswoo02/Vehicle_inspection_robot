@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 차량 검문 로봇 (메인, PhysX) - 다른 PC 설치 스크립트. 압축 푼 폴더에서 한 번 실행:
+# 차량 검문 로봇 (vehicle_inspection_physx_grip, 팀원 install.sh 기반 + 이 복사본 경로 규칙 1줄 추가 2026-12-01) - 다른 PC 설치 스크립트. 압축 푼 폴더에서 한 번 실행:
 #   bash install.sh                 (YOLO venv 까지 만듦)
 #   bash install.sh --no-venv       (경로만 바꿈)
 # 하는 일
@@ -18,6 +18,7 @@ mapfile -t FILES < <(grep -rlI -e "/home/rokey" -e "~/Downloads" -e "~/door_open
     -e "~/Vehicle_inspection_robot" -e "~/vehicle_inspection_physx" --exclude=install.sh . || true)
 for f in "${FILES[@]}"; do
   sed -i \
+    -e "s#/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip#$ROOT#g" \
     -e "s#/home/rokey/vehicle_inspection_physx#$ROOT#g"   -e "s#~/vehicle_inspection_physx#$ROOT#g" \
     -e "s#/home/rokey/Downloads#$DL#g"                    -e "s#~/Downloads#$DL#g" \
     -e "s#/home/rokey/door_opening/.venv_yolo#$ROOT/.venv_yolo#g" -e "s#~/door_opening/.venv_yolo#$ROOT/.venv_yolo#g" \

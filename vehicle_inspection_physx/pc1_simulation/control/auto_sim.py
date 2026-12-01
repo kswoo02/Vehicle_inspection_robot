@@ -37,7 +37,6 @@ PRM = dict(
     v_min_clear=0.05,                          # [수정] 직진 최소 크기를 쓰는 장애물 여유 (정지선 + 이 값 초과)  [원본] 없음
     nav_margin=0.10,                           # 경로 계획: 베이스-장애물 최소 여유
     head_depth=False,                          # [수정] 차량 인식 씨앗에 머리 깊이 사용 (False: 라이다를 머리 RGB 에 투영 - 실물 구성)  [원본] 없음
-    approach_from_far=True,                    # [수정] 미션 시작: 차량 YOLO 로 차를 찾아 대기 자리(옆면 1.6 m)까지 민코프스키 접근  [원본] 없음
     approach="minkowski",                      # [수정] 문 접근: minkowski (차량 YOLO+깊이+라이다 차 모델, 차 기준 경로) | grid (기존)  [원본] 없음
     mk_mode="raster",                          # [수정] 민코프스키 계산: raster (지금 라이다 점 ⊕ 높이 층별 로봇 모양) | polygon (차 모델 다각형)  [원본] 없음
     mk_margin=0.08,                            # [수정] 격자 민코프스키 추가 여유 (m): 주행기 최소 속도 조건(정지선 0.02 + 0.05) 보다 크게  [원본] 없음
@@ -47,7 +46,6 @@ PRM = dict(
     tilt_stop_deg=4.0,
     m_base=0.08, m_arm=0.03,                   # 집기: 베이스-차/문, 팔-실내 최소 여유
     look_lift=0.75,                            # 실내 둘러보기 리프트 높이 (기존 검증값)
-    carry_bottom=0.35,                         # 운반할 때 물품 바닥 높이
     place_clear=0.06,                          # 놓을 때 물품 바닥 - 바구니 테두리
     follow=1.5, follow_min=1.0,                # Lynx 추종 거리 (설계 문서 기준 1.0~2.5 m)
     lynx_vmax=0.35, lynx_wmax=0.8, lynx_amax=0.4,
@@ -275,7 +273,38 @@ def calibrate_kin():
     K["carriage"] = AUTO["geo"].get("carriage")
     AUTO["kin"] = K
     log("kinematics calibrated", **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in K.items()})
+    calibrate_lift_floor()                                         # [2026-12-01] 팔 접힘 최소 리프트
     return K
+
+
+def calibrate_lift_floor(margin=0.02):
+    """[2026-12-01] 팔을 접은 채(팔 길이 작음) 리프트를 내리면 손목·그리퍼가 베이스 몸체를 뚫고 내려간다 (자기 충돌 꺼짐, 시각적으로 관통).
+    USD 링크 경계 상자(base_link 기준)로 잰다: 손목·그리퍼 링크 아랫면(리프트 0 기준)이 베이스 윗면 + margin 위에 오는 최소 리프트,
+    그리고 손목·그리퍼가 베이스 발자국 밖으로 나가는 팔 길이 (그 이상 뻗었으면 최소 리프트를 적용하지 않음).
+    URDF/USD 는 바꾸지 않는다 (명령 단계 arm_targets 에서 제한)."""
+    import omni.usd
+    st = omni.usd.get_context().get_stage()
+    q = q_named()
+    lift, ext = q["lift_joint"], sum(q[j] for j in ARM_J)
+    Mb = _usd_world(ROOT + "/base_link")
+    CB = _corners_in(ROOT + "/base_link", Mb)
+    top = float(CB[:, 2].max())
+    rx = float(np.max(np.abs(CB[:, :2])))
+    z0, x0 = 9.0, 9.0
+    for p in st.GetPrimAtPath(ROOT).GetChildren():
+        n = p.GetName()
+        if not (n.startswith("wrist") or n.startswith("gripper")) or "optical" in n:
+            continue
+        C = _corners_in(ROOT + "/" + n, Mb)
+        if C is None or len(C) == 0:
+            continue
+        z0 = min(z0, float(C[:, 2].min()) - lift)
+        x0 = min(x0, float(C[:, 0].min()) - ext)
+    LF = dict(lift_min=round(max(0.0, top + margin - z0), 4), ext_clear=round(max(0.0, rx + margin - x0), 4),
+              base_top=round(top, 4), wrist_bottom_at_lift0=round(z0, 4), wrist_x_at_ext0=round(x0, 4), margin=margin)
+    T_["lift_floor"] = LF
+    log("lift floor calibrated", **LF)
+    return LF
 
 
 # ----------------------------------------------------------------------------------------------
@@ -423,7 +452,7 @@ def setup_cams():
     import carb
     from pxr import Gf, UsdGeom
     st = omni.usd.get_context().get_stage()
-    W, H, FOCAL, HAP = PERC["W"], PERC["H"], PERC["FOCAL"], PERC["H_APERTURE"]
+    HAP = PERC["H_APERTURE"]                               # [2026-12-01] 카메라별 사양 (perception.CAMERA_SPECS)
     # [수정] JT128(RTX 라이다)는 재생 중 매 프레임 Replicator 가 돌아야 점이 나온다 -> captureOnPlay 켬.
     #        카메라 2대는 평소 렌더를 끄고(capture() 때만 켬) 비용을 막는다.
     carb.settings.get_settings().set("/omni/replicator/captureOnPlay", True)
@@ -434,6 +463,8 @@ def setup_cams():
             continue
         path = link + "/auto_rgbd"
         cam = UsdGeom.Camera.Define(st, path)
+        sp = PERC["spec"](name)
+        W, H, FOCAL = sp["W"], sp["H"], PERC["focal_mm"](name)   # [원본] 두 카메라 모두 PERC W/H/FOCAL (레거시 D415)
         xf = UsdGeom.Xformable(cam)
         xf.ClearXformOpOrder()
         xf.AddRotateXOp().Set(180.0)                       # 광학 프레임(z 앞, y 아래) -> USD 카메라
@@ -473,22 +504,16 @@ async def capture(names=("head", "wrist"), frames=6):
     try:
         for _ in range(frames):
             await app.next_update_async()
-        for _try in range(3):                                         # [수정] RGB·깊이가 둘 다 2차원 영상일 때까지 (23회차: 빈 깊이 배열)
-            if all(np.asarray(cams[n]["annot"]["depth"].get_data()).ndim == 2 and
-                   np.asarray(cams[n]["annot"]["rgb"].get_data()).ndim == 3 for n in names):
-                break
-            for _ in range(3):
-                await app.next_update_async()
         poses = {n: cam_pose(n) for n in names}
         out = {}
         for n in names:
             a = cams[n]["annot"]
             out[n] = dict(rgb=np.asarray(a["rgb"].get_data())[..., :3].copy(),
-                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n])
+                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n],
+                          cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
     finally:
         for n in names:
-            if not (AUTO.get("cam_stream") and n == "head"):          # [수정] 녹화 중이면 머리 카메라 렌더 유지 ([원본] 항상 끔)
-                cams[n]["rp"].hydra_texture.set_updates_enabled(False)
+            cams[n]["rp"].hydra_texture.set_updates_enabled(False)
     return out
 
 
@@ -515,7 +540,8 @@ async def _capture_step(names):
         for n in names:
             a = cams[n]["annot"]
             out[n] = dict(rgb=np.asarray(a["rgb"].get_data())[..., :3].copy(),
-                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n])
+                          depth=np.asarray(a["depth"].get_data()).astype(np.float32).copy(), T_wc=poses[n],
+                          cam=n)                                 # [2026-12-01] 카메라 이름 (역투영 사양 선택)
     finally:
         for n in names:
             cams[n]["rp"].hydra_texture.set_updates_enabled(False)
@@ -551,12 +577,12 @@ async def _capture_step(names):
 
 def depth_points(frame, stride=3, dmax=3.5, mask_self=True):
     """깊이 영상 전체 -> 월드 점 (장애물/바구니용)."""
-    fx, fy, cx, cy = PERC["intrinsics"]()
-    if np.asarray(frame["depth"]).ndim != 2:                          # [수정] 빈 깊이 영상이면 건너뜀 ([원본] 없음)
-        return np.zeros((0, 3))
+    cam = frame.get("cam")                                       # [2026-12-01] 카메라별 사양
+    fx, fy, cx, cy = PERC["intrinsics"](cam)
+    dmin = PERC["spec"](cam)["dmin"] if cam == "wrist" else 0.15   # 손목: OAK-D SR MinZ, 머리: 기존 값
     D = frame["depth"][::stride, ::stride]
     v, u = np.mgrid[0:frame["depth"].shape[0]:stride, 0:frame["depth"].shape[1]:stride]
-    ok = np.isfinite(D) & (D > 0.15) & (D < dmax)
+    ok = np.isfinite(D) & (D > dmin) & (D < dmax)
     z = D[ok]
     pc = np.stack([(u[ok] - cx) / fx * z, (v[ok] - cy) / fy * z, z, np.ones_like(z)], 1)
     P = (frame["T_wc"] @ pc.T).T[:, :3]
@@ -680,7 +706,14 @@ def _drive_step(dt):
     look = 0.05 if D["final"] else 0.3
     if AUTO["mode"] == "wheel":                                  # 실제 관성: 현재 속도의 제동 거리만큼 더 앞을 본다
         look += AUTO.get("s_speed", 0.0) / (2.0 * BASE_RULE["a_emergency"])
-    ahead = (x + vel[0] * look, y + vel[1] * look, th + w * look)
+    # [복사본 2026-12-01 레거시 잔재 수정 B] 줄이기 전 속도(vel)로 직선 앞을 보면, 실제로는 기어가는데도 7.5 cm 앞 (경로가 굽으면
+    #   경로 밖 2~4 cm) 점을 보고 멈춘다 (가설 시험 2026-11-30). -> 실제로 낼 속도(직전 감속 비율 x 계획 속도) 또는 지금 속도 중 큰 값으로
+    #   거리를 정하고, 그 거리만큼 '경로를 따라간' 점을 본다. 정지선·감속·비상 정지 규칙은 그대로.
+    #   [원본] ahead = (x + vel[0] * look, y + vel[1] * look, th + w * look)
+    spd = max(AUTO.get("s_speed", 0.0), float(np.linalg.norm(vel)) * D.get("sc", 0.0))
+    _P = D["path"] if len(D["path"]) >= 2 else [np.array([x, y])] + list(D["path"])
+    _pt = lookahead_point(_P, np.array([x, y]), spd * look)[0]
+    ahead = (float(_pt[0]), float(_pt[1]), th + w * look)
     K = AUTO["kin"]
     nose = nose_now() if D["nose"] == "auto" else D["nose"]            # 기본: 현재 리프트 높이의 코 (항상 감시)
     clr = footprint_clear(grid, ahead, K["r_base"], nose=nose)
@@ -698,6 +731,18 @@ def _drive_step(dt):
     sc = float(np.clip((clr - lo) / max(PRM["slow_clear"] - lo, 1e-3), 0.0, 1.0))
     if D["final"]:
         sc = max(sc, 0.4) if clr > lo else 0.0
+    # [복사본 접근 3번] 여유가 커지는 쪽으로 가는 중이면 막지 않는다 (2~7 cm 띠에서 출발도 빠져나오기도 못 하던 문제).
+    #   지금 자리 여유 > 0 (안 겹침) 이고 명령 방향으로 2 cm 갔을 때 여유가 2 mm 넘게 커지면: 최소 속도로 움직임 허용
+    away = False
+    nvel = float(np.linalg.norm(vel))
+    if AUTO["mode"] == "wheel" and nvel > 1e-6 and remain > PRM["tol_xy"]:
+        dvec = vel / nvel
+        c_now = footprint_clear(grid, (x, y, th), K["r_base"], nose=nose)
+        c_step = footprint_clear(grid, (x + dvec[0] * 0.02, y + dvec[1] * 0.02, th), K["r_base"], nose=nose)
+        away = c_now > 0.0 and c_step > c_now + 0.002
+        if away:
+            sc = max(sc, min(1.0, PRM["v_min"] / max(D["vmax"], 1e-3)))
+    D["away"] = away
     D["min_clear"] = min(D.get("min_clear", 9.0), clr)
     if sc <= 0.0:
         D["stopped"] = True
@@ -739,7 +784,7 @@ def _drive_step(dt):
     #        그 띠에서 명령이 데드밴드 아래면 기어가기와 같이 막힘으로 세어 다시 계획한다.
     n_v = float(np.linalg.norm(vel_out))
     if AUTO["mode"] == "wheel" and remain > PRM["tol_xy"] and 0.0 < n_v < PRM["v_min"]:
-        if clr > lo + PRM["v_min_clear"]:
+        if clr > lo + PRM["v_min_clear"] or away:                # [복사본 접근 3번] 멀어지는 중이면 최소 속도 허용
             vel_out = vel_out * (PRM["v_min"] / n_v)
         else:
             D["blocked_t"] += dt
