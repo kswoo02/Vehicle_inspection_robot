@@ -27,8 +27,10 @@ DRIVE_MODE = "wheel"                  # "wheel": cmd_vel -> 내장 HolonomicCont
 EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 조건). 이름: (파일, x, y, z, yaw)
     # [수정] 시나리오 1: 위험물(썬연료·도검류)과 정상 물품(생수·휴지)을 섞음. 위험물만 회수 대상.
     "WaterBottle": ("water_bottle.usda", 1.85, -8.70, 0.560 + 0.015, 0.0),     # 뒷좌석 (Stretch 쪽) - 정상
-    "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -7.75, 0.581 + 0.011, 30.0),   # 조수석 (반대편), 눕힘 - 위험
-    "WaterBottle_4": ("water_bottle.usda", 2.55, -8.70, 0.560 + 0.015, 0.0),   # 뒷좌석 (반대편) - 정상
+    "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -8.70, 0.560 + 0.011, 180.0),   # [수정 2026-12-02] 뒷좌석 (반대편), 눕힘 일직선, 손잡이 문 쪽 - 위험
+    # [원본] "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -7.75, 0.581 + 0.011, 30.0),   # 조수석 (반대편), 눕힘 - 위험
+    "WaterBottle_4": ("water_bottle.usda", 2.60, -7.75, 0.581 + 0.015, 0.0),   # [수정 2026-12-02] 조수석 (반대편) - 정상 (단검과 자리 바꿈)
+    # [원본] "WaterBottle_4": ("water_bottle.usda", 2.55, -8.70, 0.560 + 0.015, 0.0),   # 뒷좌석 (반대편) - 정상
 }
 # [원본] EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 조건). 이름: (파일, x, y, z, yaw)
 # [원본]     "WaterBottle_2": ("water_bottle.usda", 1.85, -8.70, 0.560 + 0.015, 0.0),   # 뒷좌석 (Stretch 쪽)

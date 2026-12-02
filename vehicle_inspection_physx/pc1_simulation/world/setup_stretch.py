@@ -41,7 +41,8 @@ ITEMS = {  # 이름: (파일, x, y, z, yaw)  운전석 쪽. 로봇 팔이 닿는
 }
 ROBOT_START = (-0.30, -7.86, 0.0)    # 열린 운전석 앞문 옆 빈 차선, 차를 바라봄(+x)
 ROBOT_YAW = 0.0
-DOOR_OPEN = {"door_fr": -70.0, "door_rr": -70.0, "door_fl": 70.0, "door_rl": 70.0}   # 문 모두 열림 (사용자)
+DOOR_OPEN = {"door_fr": -75.0, "door_rr": -75.0, "door_fl": 75.0, "door_rl": 75.0}   # 문 모두 열림 (사용자)  [수정 2026-12-02] 75°
+# [원본] DOOR_OPEN = {"door_fr": -70.0, "door_rr": -70.0, "door_fl": 70.0, "door_rl": 70.0}   # 문 모두 열림 (사용자)
 # 로봇 2: 패키지의 Lynx + 바구니 (참조만, 파일 수정 없음)
 PKG = "/home/rokey/Downloads/test_picup_truck_package/Downloads/"
 PKG_SCENE = "/home/rokey/Downloads/test_picup_truck_package/cobot3_ws/isaacpjt/M0609/scenes/test_picup_truck.usd"
@@ -82,6 +83,13 @@ if not stage.GetPrimAtPath(CARP):
 xc = UsdGeom.XformCache(0)
 for d, deg in DOOR_OPEN.items():
     j = UsdPhysics.RevoluteJoint(stage.GetPrimAtPath(f"{CARP}/joints/{d}_hinge"))
+    # [수정 2026-12-02] 에셋 경첩 한계(0~±70°)보다 크게 열면 물리가 70° 로 밀어냄 -> 장면에서만 한계를 연 각도까지 넓힘 (.usd 파일은 그대로)
+    _lo, _hi = float(j.GetLowerLimitAttr().Get() or 0.0), float(j.GetUpperLimitAttr().Get() or 0.0)
+    if deg > _hi:
+        j.GetUpperLimitAttr().Set(float(deg))
+    if deg < _lo:
+        j.GetLowerLimitAttr().Set(float(deg))
+    # [원본] (한계 그대로)
     b0 = stage.GetPrimAtPath(j.GetBody0Rel().GetTargets()[0])
     M0 = xc.GetLocalToWorldTransform(b0)
     hp = M0.Transform(Gf.Vec3d(j.GetLocalPos0Attr().Get()))

@@ -8,7 +8,8 @@ from pc1_simulation.config import paths as P
 
 SCENARIO = dict(
     car=(2.2, -7.9, 180.0),                       # x, y, yaw(deg)
-    doors={"door_fr": -70.0, "door_rr": -70.0, "door_fl": 70.0, "door_rl": 70.0},
+    doors={"door_fr": -75.0, "door_rr": -75.0, "door_fl": 75.0, "door_rl": 75.0},   # [수정 2026-12-02] 문 75° (손가락-뒷문 접촉 여유)
+    # [원본] doors={"door_fr": -70.0, "door_rr": -70.0, "door_fl": 70.0, "door_rl": 70.0},
     robot=(-0.40, -9.60, 90.0),                   # 차 옆 빈 차선
     lynx=(-1.60, -9.60, 90.0),
     lynx_wheel_z=0.140,
@@ -84,7 +85,14 @@ def open_doors(stage, doors):
     xc = UsdGeom.XformCache(0)
     for d, deg in doors.items():
         j = UsdPhysics.RevoluteJoint(stage.GetPrimAtPath(f"{P.CAR_PRIM}/joints/{d}_hinge"))
-        b0 = stage.GetPrimAtPath(j.GetBody0Rel().GetTargets()[0])
+        # [수정 2026-12-02] 에셋 경첩 한계(0~±70°)보다 크게 열면 물리가 70° 로 밀어냄 -> 장면에서만 한계를 연 각도까지 넓힘 (.usd 파일은 그대로)
+        lo, hi = float(j.GetLowerLimitAttr().Get() or 0.0), float(j.GetUpperLimitAttr().Get() or 0.0)
+        if deg > hi:
+            j.GetUpperLimitAttr().Set(float(deg))
+        if deg < lo:
+            j.GetLowerLimitAttr().Set(float(deg))
+        # [원본] (한계 그대로)
+        b0 =stage.GetPrimAtPath(j.GetBody0Rel().GetTargets()[0])
         M0 = xc.GetLocalToWorldTransform(b0)
         hp = M0.Transform(Gf.Vec3d(j.GetLocalPos0Attr().Get()))
         ax = M0.TransformDir(Gf.Rotation(Gf.Quatd(j.GetLocalRot0Attr().Get())).TransformDir(Gf.Vec3d(0, 1, 0))).GetNormalized()
