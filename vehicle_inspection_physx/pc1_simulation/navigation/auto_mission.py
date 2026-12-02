@@ -292,10 +292,22 @@ async def look_items(item_cls, car, shift=True):
     return []
 
 
+TOP_LOOK_PITCH = 0.52   # [2026-12-02] 대검(눕힌 물체) 찾기용 손목 30° (잡을 때는 reach_top 45°)
+
+
 async def _look_here(item_cls, car):
-    for dl in (0.0, 0.20, -0.20):
+    # [2026-12-02] 손목 수평(0°)으로 세 높이를 봐도 못 찾으면, 리프트를 올리고 손목을 30° 숙여 한 번 더 본다.
+    #   눕힌 대검은 수평 시야에서 끝 쪽에서 보여 작게 찍히거나 화면 아래로 빠져 YOLO 가 거의 못 잡음 (시험: 0° 6회 0, 30° 에서 검출).
+    #   이 단계에서 찾은 것은 대검(잡는 방식 top)만 돌려준다 -> 썬연료 등 다른 물품 동작은 그대로.
+    #   [이전] for dl in (0.0, 0.20, -0.20):
+    from pc1_simulation.navigation import item_policy as _IPl
+    for dl, wp in ((0.0, 0.0), (0.20, 0.0), (-0.20, 0.0), (0.20, TOP_LOOK_PITCH)):
         if not await raise_safely(PRM["look_lift"] + dl, tag="look"):
             continue
+        if wp:
+            grip_off(); command(**{j: GRIP_MAX for j in GRIP_J})        # 그리퍼 활짝: 오므린 손가락이 손목 카메라에서 대검을 가림 (점 69 vs 459)
+            await joints(vrot=0.5, **arm_targets(pitch=wp))
+            await sim_sleep(0.5)
         await sim_sleep(0.5)
         fr = await capture(("wrist", "head"))
         # [수정] Roboflow 위험/안전 판정: 손목 RGB 를 검사 서비스(inspection_rf/server.py)로 보낸다 (팀 패키지 연동)
@@ -338,6 +350,17 @@ async def _look_here(item_cls, car):
             geo = PERC["item_geometry"]({c: [m]}, fr["wrist"])
             if c not in geo:                                           # [bench 2026-12-01] 얇은 물체(칼날)는 가장자리 깎기 뒤 점이 모자라 빠짐
                 _me = measure_item(fr["wrist"], m)                     #   -> 넓힌 마스크 + 깊이 띠 측정(item_measure)으로 위치만
+                if _me is None and IP.grasp_mode(c) == "top":
+                    # [2026-12-02] 대검은 YOLO 로 검출되면 일단 진입: 정밀 측정이 실패해도 검출 영역 깊이 점 중앙값으로 대략 위치만.
+                    #   가드·손잡이·방향은 진입 뒤 가까이서 다시 잰다. [이전] continue (dagger 0.40~0.48 검출됐는데 버려짐)
+                    _d = fr["wrist"]["depth"]; _mm = np.asarray(m, bool) & np.isfinite(_d)
+                    if _mm.sum() >= 3:
+                        _P, _ = PERC["_backproject"](_mm, _d, fr["wrist"]["T_wc"], cam=fr["wrist"].get("cam"))
+                        _P = np.asarray(_P, float).reshape(-1, 3)
+                        if len(_P) >= 3:
+                            _c = np.median(_P, axis=0)
+                            _me = dict(center=_c[:2], width=0.04, z_bot=float(_c[2]) - 0.01, z_top=float(_c[2]) + 0.01, n=int(len(_P)), axis=None, P=_P)
+                            log("눕힌 물체: YOLO 만으로 대략 위치", cls=c, conf=round(conf, 2), n=int(len(_P)), center=np.round(_c, 3).tolist())
                 if _me is None:
                     continue
                 geo = {c: dict(center=_me["center"], radius=_me["width"] / 2, z_bot=_me["z_bot"], z_top=_me["z_top"], n=_me["n"],
@@ -367,7 +390,10 @@ async def _look_here(item_cls, car):
                 pass
         if rest:
             log("정상 물품 (회수 안 함)", items=[(i["label"], np.round(i["center"], 3).tolist()) for i in rest])
-        log("look", lift=round(PRM["look_lift"] + dl, 2), yolo=PERC["S"].get("yolo_items_log"),
+        if wp:
+            items = [i for i in items if _IPl.grasp_mode(i["cls"]) == "top"]
+            await joints(vrot=0.5, **arm_targets(pitch=0.0))
+        log("look", lift=round(PRM["look_lift"] + dl, 2), pitch=round(wp, 2), yolo=PERC["S"].get("yolo_items_log"),
             found=[np.round(i["center"], 3).tolist() for i in items], targets=[i["label"] for i in items])
         if items:
             return items
