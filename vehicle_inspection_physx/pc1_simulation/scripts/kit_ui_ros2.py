@@ -6,4 +6,5 @@ import os
 
 os.environ["UI_TRANSPORT"] = "ros2"
 os.environ.setdefault("ROS_DOMAIN_ID", "115")
+os.environ.setdefault("VINSP_LYNX_RGBD", "1")
 exec(open(os.path.expanduser("~/vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py")).read())

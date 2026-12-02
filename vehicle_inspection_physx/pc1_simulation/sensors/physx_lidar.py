@@ -22,9 +22,10 @@ def _pose(path):
 
 
 class PhysxLidarUnit:
-    def __init__(self, prim_path, name, cfg=PHYSX_LIDAR):
+    def __init__(self, prim_path, name, cfg=PHYSX_LIDAR, sensor_pose=_pose):
         from isaacsim.sensors.physx import RotatingLidarPhysX
         self.path = prim_path
+        self.sensor_pose = sensor_pose
         self.sensor = RotatingLidarPhysX(prim_path=prim_path, name=name, rotation_frequency=cfg["rotation_hz"],
                                          fov=cfg["fov"], resolution=cfg["resolution"], valid_range=cfg["valid_range"])
         self.I = self.sensor._lidar_sensor_interface
@@ -42,7 +43,7 @@ class PhysxLidarUnit:
         P = pc.reshape(-1, 3)
         d = np.linalg.norm(P, axis=1)
         P = P[d < self.rmax - 1e-3]                                   # 최대 거리 = 안 맞음
-        T = _pose(self.path)
+        T = self.sensor_pose(self.path)
         self._acc.append(P @ T[:3, :3].T + T[:3, 3])
         a0 = float(az[0])
         span = float(np.ptp(az)) + (float(az[1] - az[0]) if az.size > 1 else 0.0)
@@ -69,9 +70,9 @@ class PhysxLidarUnit:
 class LidarRig:
     """머리 라이다 2개 묶음 (PhysX). 물리 스텝 콜백에서 한 바퀴를 모은다."""
 
-    def __init__(self, paths, cfg=PHYSX_LIDAR):
+    def __init__(self, paths, cfg=PHYSX_LIDAR, sensor_pose=_pose):
         from omni.physx import get_physx_interface
-        self.units = {side: PhysxLidarUnit(p, "physx_lidar_" + side, cfg) for side, p in paths.items()}
+        self.units = {side: PhysxLidarUnit(p, "physx_lidar_" + side, cfg, sensor_pose) for side, p in paths.items()}
         self._sub = get_physx_interface().subscribe_physics_step_events(self._on_step)
 
     def _on_step(self, dt):

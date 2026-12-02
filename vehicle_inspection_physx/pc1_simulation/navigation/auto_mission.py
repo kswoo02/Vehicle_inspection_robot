@@ -14,11 +14,12 @@
               -> 진입점까지 리프트 최저로 이동(코가 열린 문 아래로 지나감) -> 돌아서 리프트 올림 -> 직선 진입 -> 잡기 확인
   넣기       들어온 직선으로 후진 -> 리프트 낮춤 -> (좁으면 Lynx 쪽 넓은 곳까지 이동) -> Lynx 쪽으로 회전
               -> 물품을 테두리 위로 -> Lynx 호출(몸체 간격 유지) -> 머리 카메라로 바구니 측정 -> 정렬 -> 놓기
-Lynx: 이동 구간은 1.5 m 뒤 자취 추종(좁은 곳은 들어가지 않고 대기), 작업 중에는 작업 반경 밖에서 대기,
+Lynx: 이동 구간은 RGB-D 추종(좁은 곳은 들어가지 않고 대기), 작업 중에는 작업 반경 밖에서 대기,
       Stretch 경로를 막으면 비켜 줌.
 """
 import builtins
 import math
+from contextlib import asynccontextmanager
 
 import numpy as np
 
@@ -62,7 +63,44 @@ def body_profile(K, pad=0.03):
     return out
 
 
+async def set_lynx_mode(kind):
+    """Stretch에서 Lynx의 추종, 정지, 작업 대기를 요청한다."""
+    link = globals().get("lynx_handover")
+    if link is None:
+        if kind == "follow":
+            lynx_follow()
+        else:
+            lynx_hold(backoff=(kind == "hold"))
+        return
+    if kind == "hold" and link.visual:
+        status = await link.request("hold", timeout=5)
+        refresh_lynx_observation()
+        measured = lynx_observation()
+        if (status == "done" and measured is not None
+                and math.dist(measured["center"], base_pose2d()[:2]) < AUTO["r_work"]):
+            raise RuntimeError("Lynx가 팔 작업 범위 안에서 정지함")
+    else:
+        fields = {"backoff": True} if kind == "hold" else {}
+        status = await link.request(kind, timeout=5, **fields)
+    log("lynx command", command=kind, status=status)
+    if status != "done":
+        raise RuntimeError(f"Lynx {kind} 명령 실패 ({status})")
+
+
+@asynccontextmanager
+async def pause_lynx_for_scan():
+    """제자리에서 스캔하는 동안 추종을 멈추고 스캔이 끝나면 재개한다."""
+    pause = ((AUTO.get("lynx") or {}).get("mode") == "follow"
+             and (AUTO.get("drive") or {}).get("status") != "run")
+    if pause:
+        await set_lynx_mode("stop")
+    yield
+    if pause:
+        await set_lynx_mode("follow")
+
+
 # [수정] JT128: 새 한 바퀴를 기다린 뒤 읽는다 (full/half 해상도 구분 없음 - 실제 센서는 항상 같은 해상도)
+@pause_lynx_for_scan()
 async def scan_update(full=False):
     await lidar_fresh()
     P = lidar_scan()
@@ -112,6 +150,8 @@ async def fold_arm():
 # ----------------------------------------------------------------------------------------------
 async def lynx_yield(path):
     """Lynx 가 Stretch 경로를 막고 있으면, 경로에서 충분히 떨어진 가까운 빈 곳으로 비켜 준다."""
+    if AUTO.get("lynx_visual") or lynx_follow_command() is None:
+        return False
     G = AUTO["geo"]
     K = AUTO["kin"]
     g = AUTO["grid"]
@@ -138,10 +178,12 @@ async def lynx_yield(path):
     if lpath is None:
         return False
     log("lynx yields", to=np.round(best, 2).tolist())
-    lynx_goto(lpath, math.atan2(lpath[-1][1] - lpath[-2][1], lpath[-1][0] - lpath[-2][0]) if len(lpath) > 1 else lp[2])
+    yaw = math.atan2(lpath[-1][1] - lpath[-2][1], lpath[-1][0] - lpath[-2][0]) if len(lpath) > 1 else lp[2]
+    lynx_goto(lpath, yaw, require_follow=True)
     await sim_wait(lambda: AUTO["lynx"]["status"] != "run", timeout=60)
+    reached = AUTO["lynx"]["status"] == "done"
     lynx_hold(backoff=False)
-    return True
+    return reached
 
 
 async def nav(goal_xy, goal_yaw, r_plan=None, vmax=None, timeout=120.0, tag="", tries=4, face_path=True, margin=None):
@@ -163,7 +205,7 @@ async def nav(goal_xy, goal_yaw, r_plan=None, vmax=None, timeout=120.0, tag="", 
         if footprint_clear(AUTO["grid"], (x, y, th), K["r_base"], nose=nose_now()) < PRM["stop_clear"] + 0.02 and escape_start():
             await sim_wait(lambda: AUTO.get("escape") is None, timeout=5.0)
         x, y, th = base_pose2d()
-        path = plan_path(AUTO["grid"], (x, y), goal_xy, r_plan, margin=margin, discs=[lynx_disc(0.05)])
+        path = plan_path(AUTO["grid"], (x, y), goal_xy, r_plan, margin=margin, discs=lynx_discs(0.05))
         if path is None:
             free = plan_path(AUTO["grid"], (x, y), goal_xy, r_plan, margin=margin)
             if free is not None and await lynx_yield(free):
@@ -391,7 +433,8 @@ async def _look_here(item_cls, car):
         if rest:
             log("정상 물품 (회수 안 함)", items=[(i["label"], np.round(i["center"], 3).tolist()) for i in rest])
         if wp:
-            items = [i for i in items if _IPl.grasp_mode(i["cls"]) == "top"]
+            # [수정 2026-12-02 사용자] 30° 숙여 본 단계에서도 도검류뿐 아니라 모든 위험물을 집기 대상으로 넘긴다
+            # [원본] items = [i for i in items if _IPl.grasp_mode(i["cls"]) == "top"]
             await joints(vrot=0.5, **arm_targets(pitch=0.0))
         log("look", lift=round(PRM["look_lift"] + dl, 2), pitch=round(wp, 2), yolo=PERC["S"].get("yolo_items_log"),
             found=[np.round(i["center"], 3).tolist() for i in items], targets=[i["label"] for i in items])
@@ -439,7 +482,7 @@ async def track_item(item, item_cls, tag=""):
 
 async def wait_base_still(tag="", tmax=3.0, still_s=0.5, d_tol=0.0005, a_tol=0.0005):
     """[2026-12-01 사용자 승인] straight() 가 도착을 알린 뒤에도 베이스가 약 13 mm·1.7° 더 움직임 (시험대 측정).
-    팔 IK 를 풀기 전에 베이스가 멈출 때까지 기다린다: still_s 동안 위치 변화 < d_tol [m], 방향 변화 < a_tol [rad]. 반환 기다린 시간 [s].
+    팔 IK 를 풀기 전에 베이스가 멈출 때까지 기다린다: still_s 동안 위치 변화 < d_tol [m], 방향 변화 < a_tol [rad]. 반환: 정지 확인 여부.
     근거: 순차 모바일 조작은 베이스가 멈춘 뒤 팔을 움직인다 (Burgess-Limerick et al., arXiv:2212.06991)."""
     t = 0.0; still = 0.0
     b0 = np.array(base_pose2d())
@@ -454,7 +497,7 @@ async def wait_base_still(tag="", tmax=3.0, still_s=0.5, d_tol=0.0005, a_tol=0.0
             still = 0.0
         b0 = b1
     log("베이스 정지 대기", tag=tag, waited_s=round(t, 1), still=still >= still_s)
-    return t
+    return still >= still_s
 
 
 async def grasp(item, item_cls, plan, up):
@@ -738,7 +781,16 @@ def handover_spot(S=None):
     tz = K["base_z"] + K["PAD_DZ"] + travel_lift()
     if turn_clear(g, S, 0.0, K, tz, turn_deg=180, step_deg=15) < 0.02 or g.clearance(S) - K["r_base"] < 0.05:
         return None
-    lp = lynx_pose()
+    visual = AUTO.get("lynx_visual")
+    if visual:
+        measured = lynx_observation()
+        if measured is None:
+            return None
+        center = measured["center"]
+        to_lynx = math.atan2(center[1] - S[1], center[0] - S[0])
+        lp = center - rot2(to_lynx + math.pi) @ G["basket_off"]
+    else:
+        lp = lynx_pose()
     front = G["lynx_hi"][0] - G["basket_off"][0]                   # 바구니 중심 -> Lynx 앞 끝 (Lynx 가 Stretch 를 봄)
     D = max(K["r_base"] + PRM["gap_min"] + front, K["PAD_X0"] + 0.12)
     if D - K["PAD_X0"] > 0.50:
@@ -749,9 +801,10 @@ def handover_spot(S=None):
     held = AUTO.get("held")
     z_place = None
     if held:
-        lz = lynx_pose_z()
-        z_place = lz + G["rim_off_z"] + PRM["place_clear"] + (held["plan"]["z"] - held["item"]["z_bot"])
-    for da in sorted(np.radians(np.arange(-180, 180, 15)), key=abs):
+        rim = measured["rim_z"] if visual else lynx_pose_z() + G["rim_off_z"]
+        z_place = rim + PRM["place_clear"] + (held["plan"]["z"] - held["item"]["z_bot"])
+    angles = (0.0,) if visual else sorted(np.radians(np.arange(-180, 180, 15)), key=abs)
+    for da in angles:
         a = to_l + da
         u = np.array([math.cos(a), math.sin(a)])
         H = S + u * D
@@ -764,14 +817,18 @@ def handover_spot(S=None):
             continue
         # 마지막 직선 A->L: Lynx 앞쪽 끝이 지나는 자리도 주행 중 감시 기준(반폭 + 3 cm)보다 넉넉해야 한다
         seg_ok = True
-        for t in np.linspace(0, 1, 13):
-            q = A + (L - A) * t
+        approach_start = np.asarray(lp[:2]) if visual else A
+        checks = max(13, math.ceil(np.linalg.norm(approach_start - L) / 0.08) + 1)
+        for t in np.linspace(0, 1, checks):
+            q = approach_start + (L - approach_start) * t
             front_pt = q - u * (G["lynx_hi"][0] + 0.15)
             if g.clearance(q) < half_w + 0.10 or g.clearance(front_pt) < half_w + 0.08:
                 seg_ok = False
                 break
         if not seg_ok:
             continue
+        if visual:
+            return dict(yaw=a)
         path = plan_path(g, lp[:2], A, half_w, margin=0.05, discs=[((S[0], S[1]), K["r_base"] + G["r_lynx"])])
         if path is None:
             continue
@@ -786,6 +843,8 @@ def handover_spot(S=None):
 
 def rendezvous(S=None):
     """지금 자리에서 넘겨줄 수 없으면(좁은 곳), 가까운 빈 곳들 중 넘겨줄 수 있는 곳 (경로 길이 순)."""
+    if AUTO.get("lynx_visual") and lynx_observation() is None:
+        return None, None
     K = AUTO["kin"]
     g = AUTO["grid"]
     S = np.array(base_pose2d()[:2]) if S is None else np.asarray(S, float)
@@ -793,7 +852,7 @@ def rendezvous(S=None):
     for r in np.arange(0.3, 3.51, 0.2):
         for a in np.linspace(0, 2 * math.pi, max(8, int(2 * math.pi * r / 0.25)), endpoint=False):
             p = S + r * np.array([math.cos(a), math.sin(a)])
-            if g.inside(p) and g.clearance_with(p, [lynx_disc(0.1)]) - K["r_base"] >= 0.15:
+            if g.inside(p) and g.clearance_with(p, lynx_discs(0.1)) - K["r_base"] >= 0.15:
                 cands.append(p)
     tested = 0
     for p in cands:                                                 # 가까운 것부터
@@ -803,7 +862,7 @@ def rendezvous(S=None):
         sp = handover_spot(p)
         if sp is None:
             continue
-        path = plan_path(g, S, p, K["r_base"], margin=PRM["nav_margin"], discs=[lynx_disc(0.05)])
+        path = plan_path(g, S, p, K["r_base"], margin=PRM["nav_margin"], discs=lynx_discs(0.05))
         if path is not None:
             plen = float(sum(np.linalg.norm(np.asarray(b) - np.asarray(a)) for a, b in zip(path[:-1], path[1:])))
             if plen > max(3.0, 3.0 * float(np.linalg.norm(p - S))):        # 차/벽을 크게 돌아가는 자리는 버림 (가짜 시뮬 v6: 16 m 경로)
@@ -848,11 +907,62 @@ def _carry_lost():
     return "운반 중 떨어뜨림 (%s 단계, t=%.1f, 패드 위치 %s)" % (L["phase"], L["t"], L["pad"])
 
 
+async def call_lynx_for_basket(link, rim_z, hang):
+    """Stretch calls Lynx and checks the basket at rest before allowing placement."""
+    from pc1_simulation.control.lynx_basket import reachable_basket
+
+    kin, geo = AUTO["kin"], AUTO["geo"]
+
+    async def measure(frames):
+        frame = (await capture(("head",), frames=frames))["head"]
+        base = pose(ROOT + "/base_link")
+        held_bottom = pad_world()[0][2] - hang - 0.05 - base[2, 3]
+        bk = reachable_basket(depth_points(frame, stride=2, mask_self=False), base, kin,
+                              geo["basket_half"], rim_z - base[2, 3], held_bottom)
+        return frame, bk
+
+    if not await wait_base_still(tag="visual_call"):
+        return None
+    confirmed = False
+    previous = None
+    try:
+        status = await link.request("call", timeout=5)
+        if status != "done":
+            log("visual call rejected", status=status)
+            return None
+        deadline = AUTO["t"] + 40.0
+        while AUTO["t"] < deadline and not _carry_lost():
+            _, bk = await measure(frames=3)
+            if bk is not None and previous is not None and np.linalg.norm(bk["center"] - previous) < 0.05:
+                confirmed = True
+                break
+            previous = None if bk is None else bk["center"]
+            await sim_sleep(0.15)
+    finally:
+        stopped = False
+        try:
+            stopped = await link.request("stop", timeout=5, at_basket=confirmed) == "done"
+        finally:
+            if not stopped:
+                link.stop_motion()  # local interlock if the simulated ROS endpoint did not acknowledge
+        if not stopped:
+            raise RuntimeError("Lynx 바퀴 정지를 확인하지 못함")
+    if not confirmed:
+        return None
+    frame, bk = await measure(frames=6)
+    save_image("basket_head", frame["rgb"])
+    if bk is None:
+        await link.request("stop", timeout=5)
+    return bk
+
+
 async def handover(item, retry=False):
     K = AUTO["kin"]
     G = AUTO["geo"]
     held = AUTO["held"]
     plan = held["plan"]
+    link = globals().get("lynx_handover")
+    visual = link is not None and link.visual
     hang = plan["z"] - item["z_bot"]                               # 패드 아래로 물품 바닥까지
     AUTO["work"] = False                                           # 넘겨주기: Lynx 가 가까이 오는 것이 정상
     if not retry:
@@ -889,35 +999,42 @@ async def handover(item, retry=False):
     if not await straight(np.array(base_pose2d()[:2]), spot["yaw"], 0.05, tag="turn"):
         return False, "회전 실패"
     # 바구니 테두리 사전값 (Lynx 적재물 사양) -> 물품을 그 위로 올린 뒤 Lynx 를 부른다
-    from omni.physx import get_physx_interface
-    lz = float(get_physx_interface().get_rigidbody_transformation(L_BASE)["position"][2])
-    rim0 = lz + G["rim_off_z"]
+    lz = G["lynx_base_z"] if visual else lynx_pose_z()
+    measured = lynx_observation() if visual else None
+    rim0 = measured["rim_z"] if measured is not None else lz + G["rim_off_z"]
     await joints(vlin=0.05 if held.get("top_pitch") else 0.10, **arm_targets(lift=rim0 + PRM["place_clear"] + hang - K["base_z"] - K["PAD_DZ"]))
     if _carry_lost():                                              # [2026-12-01] Lynx 부르기 전 확인
         return False, _carry_lost()
     AUTO["state"] = "call_lynx"
-    lynx_goto(spot["path"], spot["lynx_yaw"])
-    await sim_wait(lambda: AUTO["lynx"]["status"] != "run", timeout=90)
-    st = AUTO["lynx"]["status"]
-    lynx_hold(backoff=False)
-    log("lynx arrived", status=st)
-    if st not in ("done", "gap_stop"):
-        return False, "Lynx 가 회수 위치에 오지 못함 (%s)" % st
-    # 바구니 측정 (머리 카메라)
-    AUTO["state"] = "measure_basket"
-    await sim_sleep(0.5)
-    fr = await capture(("head",))
-    save_image("basket_head", fr["head"]["rgb"])
-    P = depth_points(fr["head"], stride=2)
-    B = pose(ROOT + "/base_link")
-    pz = pad_world()[0][2]
+    if visual:
+        bk = await call_lynx_for_basket(link, rim0, hang)
+        AUTO["state"] = "measure_basket"
+    else:
+        if link is None:
+            lynx_goto(spot["path"], spot["lynx_yaw"])
+            await sim_wait(lambda: AUTO["lynx"]["status"] != "run", timeout=90)
+            st = AUTO["lynx"]["status"]
+            lynx_hold(backoff=False)
+        else:
+            st = await link.request("call", timeout=90, path=np.asarray(spot["path"]).tolist(), yaw=float(spot["lynx_yaw"]))
+        log("lynx arrived", status=st)
+        if st not in ("done", "gap_stop"):
+            return False, "Lynx 가 회수 위치에 오지 못함 (%s)" % st
+        # 바구니 측정 (머리 카메라)
+        AUTO["state"] = "measure_basket"
+        await sim_sleep(0.5)
+        fr = await capture(("head",))
+        save_image("basket_head", fr["head"]["rgb"])
+        P = depth_points(fr["head"], stride=2)
+        B = pose(ROOT + "/base_link")
+        pz = pad_world()[0][2]
 
-    def own(Pw):                                                   # 접은 팔/들고 있는 물품 점 제외
-        L = (np.linalg.inv(B) @ np.c_[Pw, np.ones(len(Pw))].T).T
-        return (np.abs(L[:, 1] - K["PAD_Y"]) < 0.12) & (L[:, 0] < K["PAD_X0"] + 0.12) & (Pw[:, 2] > pz - hang - 0.05)
-    lp = lynx_pose()
-    prior = np.array(lp[:2]) + rot2(lp[2]) @ G["basket_off"]
-    bk = fit_basket(P, prior, z_min=AUTO["grid"].ground + 0.30, exclude=own)
+        def own(Pw):                                                   # 접은 팔/들고 있는 물품 점 제외
+            L = (np.linalg.inv(B) @ np.c_[Pw, np.ones(len(Pw))].T).T
+            return (np.abs(L[:, 1] - K["PAD_Y"]) < 0.12) & (L[:, 0] < K["PAD_X0"] + 0.12) & (Pw[:, 2] > pz - hang - 0.05)
+        lp = lynx_pose()
+        prior = np.array(lp[:2]) + rot2(lp[2]) @ G["basket_off"]
+        bk = fit_basket(P, prior, z_min=AUTO["grid"].ground + 0.30, exclude=own)
     if bk is None:
         return False, "바구니를 찾지 못함"
     AUTO["basket"] = bk
@@ -931,7 +1048,8 @@ async def handover(item, retry=False):
     if not (0.05 <= ext <= 0.52):
         return False, "바구니까지 팔 길이 범위 밖 (%.2f m)" % ext
     if abs(wrap(yaw - base_pose2d()[2])) > math.radians(0.5):
-        await straight(S, yaw, 0.05, tag="align")
+        if not await straight(S, yaw, 0.05, tag="align") and visual:
+            return False, "바구니 방향 정렬 실패"
     await joints(vlin=0.06, **arm_targets(lift=bk["rim_z"] + PRM["place_clear"] + hang - K["base_z"] - K["PAD_DZ"]))
     if _carry_lost():                                              # [2026-12-01] 놓기 전 확인
         return False, _carry_lost()
@@ -944,16 +1062,31 @@ async def handover(item, retry=False):
     rel = hand_state()                                             # [2026-12-01] 놓기 확인: 손가락이 끝까지 열렸는가 (걸리면 덜 열림)
     log("손 상태: 놓은 뒤", hand=rel, released=rel["state"] == "open")
     AUTO["held"] = None
-    await joints(vlin=0.08, **arm_targets(ext=0.0))
+    retracted = await joints(vlin=0.08, **arm_targets(ext=0.0))
+    if link is not None:
+        def arm_clear():
+            positions = q_named()
+            return sum(abs(positions[joint]) for joint in ARM_J) < 0.02
+
+        if rel["state"] != "open" or not retracted or not await sim_wait(arm_clear, timeout=5):
+            raise RuntimeError("그리퍼 열림과 팔 회수를 확인하지 못해 Lynx 출발을 중단함")
     await sim_sleep(1.0)
     # [수정] 측정한 바구니 중심을 Lynx 좌표계로 저장 (Lynx 가 물러난 뒤 평가할 때 현재 자세로 다시 계산)
     lp0 = lynx_pose()
-    bk_local = rot2(-lp0[2]) @ (np.asarray(bk["center"], float) - np.array(lp0[:2]))
+    # Scoring still uses simulator truth. Put the measured rim in that chart for comparison only.
+    rim = np.r_[bk["center"], bk["rim_z"], 1.0]
+    bk_local = rot2(-lp0[2]) @ (rim[:2] - np.array(lp0[:2]))
     # [원본] (없음)
     # Lynx 가 먼저 뒤로 빠진다 (팔을 바구니 높이에서 내리면 Lynx 에 닿음)
-    lynx_back(0.8)
-    await sim_wait(lambda: AUTO["lynx"]["status"] != "run", timeout=30)
-    lynx_hold(backoff=False)
+    if link is None:
+        lynx_back(0.8)
+        await sim_wait(lambda: AUTO["lynx"]["status"] != "run", timeout=30)
+        lynx_hold(backoff=False)
+    else:
+        st = await link.request("go", timeout=30, distance=0.8)
+        log("lynx departed", status=st)
+        if st != "done":
+            raise RuntimeError("물품을 담은 Lynx가 인계 지점에서 벗어나지 못함 (%s)" % st)
     # 평가 (정답 위치는 결과 기록에만)
     if not held.get("prim"):                                          # [복사본] 평가용 이름이 없으면 바구니 판정 생략
         return False, dict(prim=None, why="평가용 물품 이름 없음")
@@ -963,7 +1096,7 @@ async def handover(item, retry=False):
     bc_now = np.array(lp1[:2]) + rot2(lp1[2]) @ bk_local
     d = float(np.linalg.norm(ip[:2] - bc_now))
     # [원본] d = float(np.linalg.norm(ip[:2] - bk["center"]))
-    inside = d < min(bk["half"]) and ip[2] < bk["rim_z"]
+    inside = d < min(bk["half"]) and ip[2] < rim[2]
     return bool(inside), dict(prim=held["prim"], item_to_basket_center_mm=round(d * 1000, 1), item_z=round(float(ip[2]), 3),
                               inside=bool(inside))
 
@@ -984,7 +1117,7 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
     for rnd in range(max_rounds):
         AUTO["state"] = "goto_door"
         AUTO["work"] = False
-        lynx_follow()
+        await set_lynx_mode("follow")
         # [수정] 차 모델이 있으면 민코프스키 합 경로(차 기준 상대 좌표)로 접근. 실패하면 기존 격자 경로로.
         mk_ok = False
         vm = AUTO.get("vehicle_model")
@@ -1004,7 +1137,9 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                 return
         # [원본] goal, yaw = look_pose(car, door) -> nav(goal, yaw) (격자 A* 만)
         AUTO["work"] = True
-        lynx_hold()
+        await set_lynx_mode("hold")
+        if AUTO.get("lynx_visual"):
+            await scan_update()
         AUTO["state"] = "look"
         items = await look_items(item_cls, car, shift=(rnd == 0))   # 옆으로 옮겨 보기는 문마다 처음 한 번만
         # [수정] 건너뜀은 그 문에서만 유효 ("집기 자세 없음"은 문 위치에 따라 다름). JT128 2회차: A0 에서 앞좌석 생수까지 보여
@@ -1038,14 +1173,14 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                     _dz = TOP_PRM.get("search_dz", 0.15)
                     sitem = dict(item, z_bot=item["z_bot"] + _dz, z_top=item["z_top"] + _dz)
                 if IP.grasp_mode(item_cls) == "top":                    # [bench 2026-12-01] 시험대 대검 잡기 자세 그대로 (손목 45°)
-                    plan = plan_top(item, AUTO["grid"], K, into, discs=[lynx_disc(0.1)], m_base=m_b)
+                    plan = plan_top(item, AUTO["grid"], K, into, discs=lynx_discs(0.1), m_base=m_b)
                     tried = []
                 else:
-                    plan, tried = grasp_search(sitem, AUTO["grid"], K, into, m_base=m_b, m_arm=m_a, discs=[lynx_disc(0.1)],
+                    plan, tried = grasp_search(sitem, AUTO["grid"], K, into, m_base=m_b, m_arm=m_a, discs=lynx_discs(0.1),
                                                grip_half=gh, avoid=avoid)
                 if plan is None and IP.grasp_mode(item_cls) != "top":
                     plan, tried = grasp_search(sitem, AUTO["grid"], K, into, yaw_span_deg=55, m_base=m_b, m_arm=m_a,
-                                               discs=[lynx_disc(0.1)], grip_half=gh, avoid=avoid)
+                                               discs=lynx_discs(0.1), grip_half=gh, avoid=avoid)
                 if plan is None and IP.grasp_mode(item_cls) == "top":
                     why = "눕힌 물체 집기 자세 없음 (손목 45°, 베이스 여유 부족)"
                     break
@@ -1053,14 +1188,16 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                     worst = sorted(tried, key=lambda r: -min(r[2] - m_b, r[3] - m_a, r[4] - m_a))[:3]
                     why = "집기 자세 없음 %s" % [tuple(round(float(v), 3) if not isinstance(v, str) else v for v in w) for w in worst]
                     break
-                # 잡은 뒤 Lynx 에 넘겨줄 곳이 있는지 먼저 본다 (없으면 잡지 않음 - 들고 갇히지 않게)
-                AUTO["held"] = dict(prim=None, cls=item_cls, item=item, plan=plan)   # 넘겨줄 높이 계산용 (가상)
-                pre = plan["pre_base"][:2]
-                hand_ok = handover_spot(pre) is not None or rendezvous(pre)[1] is not None
-                AUTO["held"] = None
-                if not hand_ok:
-                    why = "잡은 뒤 Lynx 에 넘겨줄 자리 없음"
-                    break
+                # [수정 2026-12-02 사용자] 넘겨줄 자리는 집고 나온 다음에 찾는다 (집기 전 확인으로 건너뛰지 않음).
+                #   넘길 자리를 못 찾으면 handover() 가 재시도 -> 제자리에 돌려놓기로 처리한다.
+                # [원본] # 잡은 뒤 Lynx 에 넘겨줄 곳이 있는지 먼저 본다 (없으면 잡지 않음 - 들고 갇히지 않게)
+                # [원본] AUTO["held"] = dict(prim=None, cls=item_cls, item=item, plan=plan)   # 넘겨줄 높이 계산용 (가상)
+                # [원본] pre = plan["pre_base"][:2]
+                # [원본] hand_ok = handover_spot(pre) is not None or rendezvous(pre)[1] is not None
+                # [원본] AUTO["held"] = None
+                # [원본] if not hand_ok:
+                # [원본]     why = "잡은 뒤 Lynx 에 넘겨줄 자리 없음"
+                # [원본]     break
                 up, up_ok, diag = retract_lift(item, plan, AUTO["grid"], K)
                 log("grasp plan", item=np.round(item["center"], 3).tolist(), base=np.round(plan["base"], 3).tolist(),
                     yaw_off=plan["yaw_off_deg"], ext=round(plan["ext"], 3), lift=round(plan["lift"], 3), clear=plan["clear"],
@@ -1100,7 +1237,6 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                     await fold_arm()
                     R_["skipped"].append(dict(door=tag, center=item["center"], why=res))
                     AUTO["work"] = False
-                    lynx_follow()
                     done = True
                     break
                 if AUTO.get("held"):                                   # 넣기 실패 -> 팔 접고 넓은 곳에서 한 번 더
@@ -1112,7 +1248,6 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                     back_ok = await put_back()
                     R_["skipped"].append(dict(door=tag, center=item["center"], why="넣기 실패(%s), 제자리에 돌려놓음=%s" % (res, back_ok)))
                     AUTO["work"] = False
-                    lynx_follow()
                     if AUTO.get("held"):
                         raise RuntimeError("넣기도 돌려놓기도 실패, 물품을 들고 있음: %s" % res)
                     done = True
@@ -1122,7 +1257,6 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                 R_["picked"].append(rec)
                 log("handover", **rec)
                 AUTO["work"] = False
-                lynx_follow()
                 done = True
                 break
             R_["skipped"].append(dict(door=tag, center=item["center"], why=why))
@@ -1144,7 +1278,7 @@ async def go_other_side(car):
     """차 끝(로봇에 가까운 쪽)을 돌아 반대편으로. 차 끝 너머에서 다시 스캔해 차 폭을 잰 뒤 반대편 옆면 앞으로."""
     AUTO["state"] = "go_around"
     AUTO["work"] = False
-    lynx_follow()
+    await set_lynx_mode("follow")
     u, n, c = car["u"], car["n"], car["side_c"]
     x, y, _ = base_pose2d()
     s0, s1 = car["s_range"]
@@ -1179,7 +1313,7 @@ async def go_other_side(car):
         await scan_update(full=True)
     x, y, _ = base_pose2d()
     car2 = fit_car_and_doors(np.vstack(AUTO["scan_pts"]) - [0, 0, AUTO["grid"].ground], (x, y),
-                             exclude_discs=[lynx_disc(0.15)], axis=u)          # 차 방향은 이미 앎
+                             exclude_discs=lynx_discs(0.15), axis=u)          # 차 방향은 이미 앎
     if car2 is None or car2["n"] @ car["n"] > -0.5:
         log("반대편 옆면을 찾지 못함")
         return None
@@ -1320,7 +1454,6 @@ async def wait_for_car(timeout=900.0, period=1.0, settle=3, tol_xy=0.03, tol_deg
     정차 판단: 차 옆면 직선(방향/위치)과 차 길이 방향 끝, 열린 문 개수/각도가 settle 번 연속 거의 같음.
     정차 뒤에는 움직이던 차의 흔적이 남지 않게 지도를 새로 만든다."""
     AUTO["state"] = "wait_car"
-    lynx_hold(backoff=False)
     x, y, _ = base_pose2d()
     t_end = AUTO["t"] + timeout
     prev, stable = None, 0
@@ -1328,7 +1461,7 @@ async def wait_for_car(timeout=900.0, period=1.0, settle=3, tol_xy=0.03, tol_deg
     while AUTO["t"] < t_end:
         await lidar_fresh()                                            # [수정] JT128 새 한 바퀴 기다림 ([원본] 없음)
         P = lidar_scan()
-        car = fit_car_and_doors(P - [0, 0, AUTO.get("ground_z", 0.0)], (x, y), exclude_discs=[lynx_disc(0.15)])
+        car = fit_car_and_doors(P - [0, 0, AUTO.get("ground_z", 0.0)], (x, y), exclude_discs=lynx_discs(0.15))
         if car is not None:
             n_seen += 1
             ends = [car["side_c"] + car["u"] * car["s_range"][0], car["side_c"] + car["u"] * car["s_range"][1]]
@@ -1363,7 +1496,6 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
     AUTO.update(state="init", log=[], result=None, error=None, abort_req=False, follow_log=[], work_violation=0,
                 max_tilt=0.0, t=0.0, held=None, scan_pts=[], lynx=None, drive=None, hold=None, work=False,
                 cb_error=None, s_prev=None, s_speed=0.0, report=dict(picked=[], skipped=[], doors=[]))
-    AUTO["follower"] = TrailFollower(d_follow=PRM["follow"], d_min=PRM["follow_min"])
     # [수정] _rec_t 초기화: 이전 실행의 마지막 기록 시각이 남아 있으면 t 가 그 값을 넘을 때까지 traj 가 비어 있음 (실행 3회차)
     AUTO.update(traj=[], dbg_dir=None, car_hist=[], _img_k=0, _rec_t=-1.0)
     # [원본] AUTO.update(traj=[], dbg_dir=None, car_hist=[], _img_k=0)
@@ -1408,6 +1540,7 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["r_work"] = K["r_base"] + K["PAD_X0"] + K["ext_max"] + PRM["work_extra"]
         x, y, _ = base_pose2d()
         AUTO["state"] = "scan"
+        await set_lynx_mode("stop")
         AUTO["grid"] = Grid((x, y), size=24.0)
         if not await lidar_fresh(5.0):                                 # [수정] JT128 첫 한 바퀴 ([원본] 없음)
             raise RuntimeError("JT128 점 구름이 오지 않음 - Isaac 을 motion BVH 켜고 실행했는지 확인 (tools/start_isaac_jt128.sh)")
@@ -1422,7 +1555,7 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["grid"].add_points(P0)
         AUTO["scan_pts"] = [P0]
         log("first scan", n=len(P0), ground_z=round(AUTO.get("ground_z", 0.0), 3))
-        lynx_follow()
+        await set_lynx_mode("follow")
         # [수정] 멀리서 출발: 차량 YOLO 로 차를 찾아 대기 자리까지 민코프스키 접근. 출발 위치는 차 기준으로 기억 (복귀용)
         AUTO["home_car"] = None
         if PRM.get("approach_from_far") and PRM.get("approach") == "minkowski":
@@ -1433,14 +1566,14 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
                 raise RuntimeError("멀리서 차를 찾아 다가가지 못함 (차량 YOLO / 경로)")
             AUTO["home_car_model"] = m_far
             AUTO["home_car"] = (m_far.frame.to_car([[hx, hy]])[0], m_far.frame.yaw_to_car(hth))
-            await lidar_fresh()
-            P1 = lidar_scan()
-            AUTO["grid"].add_points(P1)
+            P1 = await scan_update()
             AUTO["scan_pts"] = [P1]
             x, y, _ = base_pose2d()
+            if AUTO.get("lynx_visual"):
+                await set_lynx_mode("wait")
         # [원본] (없음 - 차 옆 2 m 에서 출발)
         car = fit_car_and_doors(np.vstack(AUTO["scan_pts"]) - [0, 0, AUTO["grid"].ground], (x, y),
-                                exclude_discs=[lynx_disc(0.15)])
+                                exclude_discs=lynx_discs(0.15))
         if car is None or not car["doors"]:
             raise RuntimeError("차/열린 문을 찾지 못함 (라이다 점 %d)" % len(P0))
         # [수정] 차량 YOLO(vehicle_det) + 머리 깊이 + 라이다 -> 차 모델 (차 기준 좌표). 출발 위치도 차 기준으로 기억 (복귀용)
@@ -1463,7 +1596,7 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
                 xx, yy, _ = base_pose2d()
                 if served:
                     c2 = fit_car_and_doors(np.vstack(AUTO["scan_pts"]) - [0, 0, AUTO["grid"].ground], (xx, yy),
-                                           exclude_discs=[lynx_disc(0.15)], axis=car["u"])
+                                           exclude_discs=lynx_discs(0.15), axis=car["u"])
                     if c2 is not None and c2["n"] @ car["n"] > 0.5:
                         car = c2
                 AUTO["car"] = car
@@ -1495,8 +1628,10 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
             m = m2 or m
             hc, hyaw = AUTO["home_car"]
             hw = m.frame.to_world([hc])[0]
+            await set_lynx_mode("follow")
             ok_home = await nav(hw, m.frame.yaw_to_world(hyaw), tag="home")
             log("복귀", ok=bool(ok_home), goal=np.round(hw, 3).tolist())
+        await set_lynx_mode("stop")
         n_ok = sum(1 for p in R_["picked"] if p["success"])
         AUTO["result"] = dict(success=n_ok > 0, picked_ok=n_ok, picked=R_["picked"],
                               skipped=[dict(door=s["door"], item=np.round(s["center"], 3).tolist(), why=s["why"]) for s in R_["skipped"]],
@@ -1515,7 +1650,12 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         print("[auto] mission error:", AUTO["error"])
         try:
             AUTO["drive"] = None
-            lynx_hold()
+            link = globals().get("lynx_handover")
+            if link is not None:
+                link.stop_motion()
+            else:
+                lynx_hold(backoff=False)
+                robot2.wheels(0.0, 0.0)
             move(vlin=0.1, **arm_targets(ext=0.0))
         except Exception:
             pass

@@ -52,6 +52,19 @@ def wheels(v, w):
     a.apply_action(ArticulationAction(joint_velocities=np.array([wl, wl, wr, wr]), joint_indices=np.array(idx)))
 
 
+def wheel_sample():
+    """Read the four Lynx wheel encoder angles."""
+    a = art2()
+    indices = np.array([a.dof_names.index(name) for name in LEFT + RIGHT])
+    return a.get_joint_positions(joint_indices=indices)
+
+
+def wheels_still():
+    a = art2()
+    indices = np.array([a.dof_names.index(name) for name in LEFT + RIGHT])
+    return bool(np.all(np.abs(a.get_joint_velocities(joint_indices=indices)) * WHEEL_R < 0.01))
+
+
 def _wrap(a):
     return math.atan2(math.sin(a), math.cos(a))
 

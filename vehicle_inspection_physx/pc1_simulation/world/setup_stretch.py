@@ -122,9 +122,32 @@ rx.AddRotateZOp().Set(ROBOT_YAW)
 # Lynx + 바구니: 패키지 장면의 /World 를 통째로 참조한다(바구니 고정 관절, 충돌체, 바퀴 구동 등 패키지 설정 그대로).
 # 패키지 안의 지면/차는 끈다. 참조 안의 관절 경로는 /Pkg 아래로 자동 변환된다.
 pkg = UsdGeom.Xform.Define(stage, "/Pkg")
-pkg.GetPrim().GetReferences().AddReference(PKG_SCENE, "/World")
-pkg.AddTranslateOp().Set(Gf.Vec3d(LYNX_START[0] - 1.4422142825435929, LYNX_START[1], LYNX_START[2]))
-for _off in ("/Pkg/GroundPlane", "/Pkg/sonata_trunk_doors"):
+_demo_lynx = globals().get("LYNX_DEMO_SCENE")
+pkg.GetPrim().GetReferences().AddReference(str(_demo_lynx or PKG_SCENE), "/World")
+LYNX_ASSET_OFFSET = (1.4422142825435929, 0.0, 0.0)
+if _demo_lynx:
+    # ROS 2 RGB·깊이 카메라에 Lynx 전방 카메라의 기본 렌즈 설정을 적용한다.
+    _front_camera = "/Pkg/lynx/front_camera_link"
+    _default_lens = UsdGeom.Camera.Get(stage, f"{_front_camera}/_")
+    _rgbd_camera = UsdGeom.Camera.Get(stage, f"{_front_camera}/rgbd_camera")
+    if not (_default_lens and _rgbd_camera):
+        raise RuntimeError(f"Lynx 전방 카메라 프림을 찾을 수 없습니다: {_demo_lynx}")
+    _rgbd_camera.GetFocalLengthAttr().Set(_default_lens.GetFocalLengthAttr().Get())
+    _rgbd_camera.GetHorizontalApertureAttr().Set(_default_lens.GetHorizontalApertureAttr().Get())
+    _rgbd_camera.GetVerticalApertureAttr().Set(_default_lens.GetVerticalApertureAttr().Get())
+
+    pkg.ClearXformOpOrder()
+    _lynx_base = stage.GetPrimAtPath("/Pkg/lynx/base_link")
+    if not _lynx_base:
+        raise RuntimeError(f"Lynx 베이스 프림을 찾을 수 없습니다: {_demo_lynx}")
+    LYNX_ASSET_OFFSET = UsdGeom.XformCache().GetLocalToWorldTransform(_lynx_base).ExtractTranslation()
+    LYNX_START = (LYNX_START[0], LYNX_START[1], LYNX_ASSET_OFFSET[2])
+    for _prim in list(pkg.GetPrim().GetChildren()):
+        if _prim.IsA(UsdPhysics.Scene):
+            _prim.SetActive(False)
+pkg.AddTranslateOp().Set(Gf.Vec3d(*(xyz - offset for xyz, offset in zip(LYNX_START, LYNX_ASSET_OFFSET))))
+# ROS 2 카메라/라이다 그래프는 사용하고 바퀴는 기존 PhysX 제어기 한 곳에서만 구동한다.
+for _off in ("/Pkg/GroundPlane", "/Pkg/sonata_trunk_doors", "/Pkg/lynx/ROS2_Drive_Graph"):
     if stage.GetPrimAtPath(_off):
         stage.GetPrimAtPath(_off).SetActive(False)
 

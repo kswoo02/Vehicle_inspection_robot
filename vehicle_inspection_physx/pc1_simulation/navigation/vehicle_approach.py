@@ -1,7 +1,7 @@
 """차량 YOLO + 깊이 + 라이다 -> 차 모델 -> 민코프스키 합 경로(차 기준 상대 좌표)로 문 앞 접근. (Isaac 런타임, setup_auto 가 exec)
 
 쓰는 것 (같은 네임스페이스): AUTO, PRM, PERC, log, capture, base_pose2d, straight, nav_start, sim_wait, save_image,
-        self_mask, footprint_clear, nose_now, lynx_disc
+        self_mask, footprint_clear, nose_now, lynx_discs
 모듈: navigation/vehicle_perception.py (V), navigation/minkowski_path.py (M), sensors/yolo_client.py
 흐름
   sense_vehicle(): (라이다로 찾은 후보 쪽으로 몸을 돌림) -> 머리 카메라 -> vehicle_det -> 'sedan'/'car_door' 박스 안 깊이 점
@@ -80,6 +80,7 @@ def _unrotate_box(box, k, H, W):
     return _vm_np.array([P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max()])
 
 
+@pause_lynx_for_scan()
 async def sense_vehicle(face_xy=None, prev=None, conf=0.35, tag="vehicle"):
     """차 모델을 만든다. face_xy 가 있으면 먼저 그쪽으로 몸을 돌린다 (머리 카메라 고정). 반환 VehicleModel 또는 None."""
     from pc1_simulation.sensors.yolo_client import get_client
@@ -107,8 +108,9 @@ async def sense_vehicle(face_xy=None, prev=None, conf=0.35, tag="vehicle"):
     lid = AUTO["lidar_rig"].scan_world()
     if len(lid):
         lid = lid[~self_mask(lid)]
-        (lx, ly), lr = lynx_disc(0.15)
-        lid = lid[_vm_np.hypot(lid[:, 0] - lx, lid[:, 1] - ly) > lr]
+        refresh_lynx_observation()
+        for (lx, ly), lr in lynx_discs(0.15):
+            lid = lid[_vm_np.hypot(lid[:, 0] - lx, lid[:, 1] - ly) > lr]
     # [수정] 씨앗 점: 기본은 라이다를 머리 영상에 투영해 YOLO 박스 안의 점 (실제 머리는 RGB 만).
     #        PRM["head_depth"]=True 면 이전처럼 머리 깊이 영상 역투영 (시뮬레이터 전용)
     car_seed, door_seeds = [], []

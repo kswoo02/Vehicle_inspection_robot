@@ -7,7 +7,9 @@
 시작 위치는 '시나리오 초기 조건'이다 (로봇이 어디서 출발하는지). 제어 코드는 이 값을 읽지 않는다.
 """
 import math
+import os
 import types
+from pathlib import Path
 
 import omni.usd
 from pxr import Gf, Usd, UsdGeom
@@ -40,6 +42,12 @@ EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 �
 
 # [수정] 시나리오 초기 조건: 차를 오른쪽 연석에서 0.6 m 떨어뜨림 (B쪽 문 앞 통로 0.47 -> 약 1.35 m). 차 안 물품도 같이 이동.
 CAR_SHIFT_X = -0.6
+LYNX_DEMO_SCENE = None
+if os.environ.get("VINSP_LYNX_RGBD") == "1":
+    demo_root = Path(V7_ROOT).resolve().parent / "mobile_vehicle_inspection_robot_system" / "pc1_simulation"
+    LYNX_DEMO_SCENE = demo_root / "assets" / "lynx" / "lynx_cargo_v2.usd"
+    if not LYNX_DEMO_SCENE.is_file():
+        raise FileNotFoundError(LYNX_DEMO_SCENE)
 exec(open(SIM + "world/setup_stretch.py").read())
 # [수정] 물리 장면을 CPU 로: 맵 PhysicsScene 에 PhysxSceneAPI 가 없어 기본값(GPU dynamics)으로 돌았고,
 #        61 DOF(롤러 48) articulation 에서 GPU 솔버가 CUDA error 700 으로 죽었다(실행 1회차 t=5.6 s).
@@ -92,9 +100,9 @@ else:
 lx, ly, lyaw = AUTO_START["lynx"]
 _pkg = UsdGeom.Xformable(_st.GetPrimAtPath("/Pkg"))
 _c, _s = math.cos(math.radians(lyaw)), math.sin(math.radians(lyaw))
-_off = 1.4422142825435929
+_dx, _dy, _dz = LYNX_ASSET_OFFSET
 _pkg.ClearXformOpOrder()
-_pkg.AddTranslateOp().Set(Gf.Vec3d(lx - _c * _off, ly - _s * _off, LYNX_START[2]))
+_pkg.AddTranslateOp().Set(Gf.Vec3d(lx - _c * _dx + _s * _dy, ly - _s * _dx - _c * _dy, LYNX_START[2] - _dz))
 _pkg.AddRotateZOp().Set(lyaw)
 
 # ---- 모듈 ----
@@ -106,6 +114,10 @@ exec(open(SIM + "robots/robot2/robot2.py").read(), _r2)
 #        물리 핸들은 죽어 있어(is_physics_handle_valid()=False) 바퀴 명령이 무시됨 (실행 3회차: Lynx 가 출발점에서 안 움직임).
 for _k in ("art", "sub", "goal"):
     _r2["R2"].pop(_k, None)
+if LYNX_DEMO_SCENE:
+    _r2["WHEEL_R"], _r2["TRACK"] = 0.144186, 0.455
+    if _st.GetPrimAtPath("/Pkg/lynx").HasAPI(_UP.ArticulationRootAPI):
+        _r2["L_ART"] = "/Pkg/lynx"
 # [원본] (없음 - ROBOT2 캐시를 그대로 사용)
 robot2 = types.SimpleNamespace(**_r2)
 __import__("builtins").__dict__.setdefault("VEH_APPROACH", {}).pop("_reloaded", None)   # 장면을 새로 만들 때마다 모듈 다시 불러옴
@@ -151,7 +163,8 @@ __import__("builtins").PHYSX_LIDAR_RIG = AUTO["lidar_rig"]
 ITEM_PAD = 0.03 + PRM["lidar_voxel"] / 2      # 물품 자신 점 제외 여유 (PhysX 라이다는 거리 잡음 없음 -> voxel 만)
 print("[lidar] PhysX 라이다 2개:", _px_paths, _px_lidar.PHYSX_LIDAR, "| 연석 충돌체 추가 %d" % _n_curb, "| 물품 제외 여유 %.3f m" % ITEM_PAD)
 # [원본] JT128 RTX (sensors/jt128_lidar.py) - 서브 패키지 vehicle_inspection_sim2real 에 그대로 있음
-for _k in ("sub", "drive", "lynx", "hold", "root_rel", "cams", "grid", "follower", "cb_error", "kin"):   # [수정] kin 추가 ([원본] kin 없음)
+for _k in ("sub", "drive", "lynx", "hold", "root_rel", "cams", "grid", "lynx_follow_cmd",
+           "lynx_observation", "lynx_observation_scan", "lynx_visual", "cb_error", "kin"):
     AUTO.pop(_k, None)
 measure_robots()
 setup_cams()

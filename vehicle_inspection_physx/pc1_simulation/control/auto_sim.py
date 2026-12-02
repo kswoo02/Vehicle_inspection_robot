@@ -6,8 +6,8 @@ auto_core.py 의 계산 함수를 쓴다.
 센서 (정답 라벨/USD 좌표를 실행 중 인식에 쓰지 않는다):
   - 머리 3D 라이다: PhysX 레이캐스트로 흉내 (360도 x 여러 고도각). 자기 몸(ROOT=/World/stretch)만 거른다(로봇 모델 마스크).
   - 머리 카메라(camera_center_optical_link), 손목 카메라(gripper_stereo_camera_color_optical_frame): RGB-D.
-  - Lynx 위치는 '통신으로 공유'한다고 보고 Lynx 자기 위치(pose2d)를 받는다(실제 ROS2 의 /robot2/odom 대역).
-  - 로봇 자기 위치(base_link)는 SLAM 위치의 대역으로 물리 엔진 값을 쓴다.
+  - RGB-D 장면에서는 Lynx 바구니를 Stretch 머리 라이다로 측정하고 Stretch 위치는 바퀴 오도메트리를 쓴다.
+  - 기존 비 RGB-D 장면은 시뮬레이터 로봇 자세를 사용한다.
 
 주행:
   - DRIVE_MODE="wheel" (기본, v6 옴니휠): 경로 추종 제어기가 매 스텝 cmd_vel(vx, vy, w)를 내고,
@@ -18,6 +18,7 @@ auto_core.py 의 계산 함수를 쓴다.
 """
 import builtins
 import math
+import time
 
 import numpy as np
 
@@ -50,7 +51,7 @@ PRM = dict(
     # [원본] m_base=0.08, m_arm=0.03,
     look_lift=0.75,                            # 실내 둘러보기 리프트 높이 (기존 검증값)
     place_clear=0.06,                          # 놓을 때 물품 바닥 - 바구니 테두리
-    follow=1.5, follow_min=1.0,                # Lynx 추종 거리 (설계 문서 기준 1.0~2.5 m)
+    follow_min=1.0,                            # Lynx 최소 추종 거리 (차체 위치로 추가 확인)
     lynx_vmax=0.35, lynx_wmax=0.8, lynx_amax=0.4,
     lynx_rearrive=0.10,                        # [수정] Lynx 최종 회전 중 다시 접근할 거리 (히스테리시스)  [원본] 없음 (0.03 고정)
     gap_min=0.10,                              # 회수 위치에서 두 로봇 몸체 사이 최소 간격
@@ -194,8 +195,12 @@ def measure_robots():
     # Lynx: 바닥 크기(바구니 포함)와 바구니 중심 오프셋 (Lynx 가 자기 적재물 위치를 안다고 본다)
     Mb = _usd_world(L_BASE)
     C = _corners_in("/Pkg/lynx", Mb)
-    bpath, fix = find_payload()
+    demo_basket = L_BASE.rsplit("/", 1)[0] + "/body_link/cargo_basket"
+    import omni.usd
+    stage = omni.usd.get_context().get_stage()
+    bpath, fix = (demo_basket, None) if stage.GetPrimAtPath(demo_basket) else find_payload()
     G["basket_path"] = bpath
+    G["lynx_base_z"] = float(Mb[2, 3])
     if bpath:
         CB = _corners_in(bpath, Mb, fix)
         G["basket_off"] = (CB.min(0) + CB.max(0))[:2] / 2
@@ -314,7 +319,56 @@ def calibrate_lift_floor(margin=0.02):
 # 센서
 # ----------------------------------------------------------------------------------------------
 def lynx_pose():
+    """Simulator truth for scoring, recording and the legacy non-RGB-D scene."""
     return robot2.pose2d()
+
+
+def lynx_observation():
+    # [수정 2026-12-02 사용자] 지금은 Lynx(바구니) 위치를 시뮬레이터 값에서 받아온다 (Stretch 는 Lynx 에 명령만 보냄).
+    #   라이다로 바구니를 찾는 방식은 Lynx 가 4~6 m 뒤처지면 관측이 끊겨 "넘겨줄 자리 없음"으로 집기를 건너뜀.
+    # [원본] observation = AUTO.get("lynx_observation")
+    # [원본] if observation is not None and time.monotonic() - observation[0] <= 0.8:
+    # [원본]     return observation[1]
+    # [원본] return None
+    geo = AUTO["geo"]
+    x, y, yaw = lynx_pose()
+    return dict(center=np.array([x, y]) + rot2(yaw) @ np.asarray(geo["basket_off"], float),
+                rim_z=lynx_pose_z() + geo["rim_off_z"], half=np.asarray(geo["basket_half"], float),
+                axis=np.array([math.cos(yaw), math.sin(yaw)]))
+
+
+def refresh_lynx_observation():
+    if not AUTO.get("lynx_visual"):
+        return
+    from pc1_simulation.control.lynx_basket import locate_basket
+    from pc1_simulation.control.lynx_controller import SENSOR_TTL
+
+    rig = AUTO.get("lidar_rig")
+    if rig is None or "kin" not in AUTO:
+        return
+    now = time.monotonic()
+    generation = tuple(unit.scans for unit in rig.units.values())
+    previous = AUTO.get("lynx_observation_scan")
+    if previous is not None and (now - previous[0] < 0.22 or generation == previous[1]):
+        return
+    AUTO["lynx_observation_scan"] = now, generation
+    points = rig.scan_world()
+    if not len(points):
+        return
+    x, y, _ = base_pose2d()
+    geo = AUTO["geo"]
+    link = globals().get("lynx_handover")
+    target = link.controller.target if link is not None else None
+    hint = None
+    if target is not None and target[1] is not None and now - target[0] <= SENSOR_TTL:
+        hint = target[1] / math.cos(target[2])
+    rim = geo["lynx_base_z"] + geo["rim_off_z"]
+    nearby = (np.abs(points[:, 2] - rim) < 0.09) & (np.hypot(points[:, 0] - x, points[:, 1] - y) < 5.0)
+    nearby = points[nearby]
+    basket = locate_basket(nearby[~self_mask(nearby)], np.array([x, y]), rim, geo["basket_half"],
+                           max_distance=5.0, depth_hint=hint) if len(nearby) else None
+    if basket is not None:
+        AUTO["lynx_observation"] = now, basket
 
 
 # [수정] 진단 (2026-12-01): 주행이 막혔을 때 여유를 정한 것이 무엇인지 (베이스 / 코 원 i / Lynx) + 가장 가까운 점.
@@ -348,6 +402,8 @@ def clear_breakdown(pose3, nose=None):
 
 def lynx_rect_clear(xy, r=0.0):
     """점(반지름 r 원)에서 Lynx 몸체 사각형(바구니 포함, 공유 자세)까지 거리. 원 근사보다 정확 (회수 위치에서 필요)."""
+    if AUTO.get("lynx_visual"):
+        return min((math.dist(xy, center) - radius - r for center, radius in lynx_discs(0.0)), default=99.0)
     G = AUTO["geo"]
     lx, ly, lth = lynx_pose()
     p = rot2(-lth) @ (np.asarray(xy, float) - [lx, ly])
@@ -361,9 +417,14 @@ def lynx_pose_z():
     return float(get_physx_interface().get_rigidbody_transformation(L_BASE)["position"][2])
 
 
-def lynx_disc(extra=0.10):
-    x, y, _ = lynx_pose()
-    return ((x, y), AUTO["geo"]["r_lynx"] + extra)
+def lynx_discs(extra=0.10):
+    geo = AUTO["geo"]
+    if AUTO.get("lynx_visual"):
+        basket = lynx_observation()
+        if basket is None:
+            return []
+        return [(basket["center"], geo["r_lynx"] + np.linalg.norm(geo["basket_off"]) + extra)]
+    return [(lynx_pose()[:2], geo["r_lynx"] + extra)]
 
 
 # [수정] 가상 라이다(물리 레이캐스트 + 몸 충돌체 id 로 자기 몸 건너뛰기) 를 실제 센서 Hesai JT128 x2 (Isaac RTX OmniLidar) 로 교체.
@@ -397,9 +458,12 @@ def lidar_scan():
     if len(ring) > 200:
         z0 = np.percentile(ring[:, 2], 1)
         AUTO["ground_z"] = float(np.median(ring[ring[:, 2] < z0 + 0.10, 2]))
-    (lx, ly), lr = lynx_disc(0.15)                                   # Lynx 는 공유 위치 원으로 뺀다 (움직이는 장애물)
-    if len(P):
-        P = P[np.hypot(P[:, 0] - lx, P[:, 1] - ly) > lr]
+    refresh_lynx_observation()
+    for (lx, ly), lr in lynx_discs(0.15):
+        carrier = np.hypot(P[:, 0] - lx, P[:, 1] - ly) <= lr
+        if AUTO.get("lynx_visual"):
+            carrier &= P[:, 2] <= G["lynx_base_z"] + G["rim_off_z"] + 0.06
+        P = P[~carrier]
     AUTO["last_scan"] = P
     return P
 
@@ -859,11 +923,19 @@ def _drive_step(dt):
 # ----------------------------------------------------------------------------------------------
 def lynx_follow():
     AUTO["lynx"] = dict(mode="follow", v=0.0)
+    AUTO.pop("lynx_follow_cmd", None)
 
 
-def lynx_goto(path, final_yaw):
+def lynx_follow_command():
+    command = AUTO.get("lynx_follow_cmd")
+    if command is not None and time.monotonic() - command[0] <= 0.5 and any(command[1:]):
+        return command[1:]
+    return None
+
+
+def lynx_goto(path, final_yaw, *, require_follow=False):
     AUTO["lynx"] = dict(mode="goto", path=[np.asarray(p, float) for p in path], yaw=final_yaw, v=0.0,
-                        done=False, status="run")
+                        done=False, status="run", require_follow=require_follow)
 
 
 def lynx_back(dist, v=0.12):
@@ -887,6 +959,10 @@ def _lynx_body_clear(pose_xy_th):
 
 
 def _lynx_step(dt):
+    link = globals().get("lynx_handover")
+    if link is not None and link.controller is not None:
+        link.step()
+        return
     L = AUTO.get("lynx")
     if not L:
         return
@@ -901,25 +977,30 @@ def _lynx_step(dt):
     if AUTO.get("work") and d < AUTO["r_work"] and L["mode"] != "goto" and L.get("backoff", True):
         AUTO["work_violation"] = AUTO.get("work_violation", 0) + 1
     v_cmd, w_cmd = 0.0, 0.0
+    follow_cmd = lynx_follow_command()
     if L["mode"] == "follow":
-        tgt, sc, why = AUTO["follower"].command(lp[:2], (sx, sy), AUTO.get("s_speed", 0.0),
-                                                work=AUTO.get("work", False), r_work=AUTO["r_work"])
-        L["why"] = why
-        if tgt is not None:
-            v_cmd, w_cmd, _ = diff_cmd(lp, tgt, vmax=PRM["lynx_vmax"] * sc, wmax=PRM["lynx_wmax"])
+        if follow_cmd is None:
+            L["why"] = "waiting_for_vision_motion"
+        elif AUTO.get("work") or d < PRM["follow_min"]:
+            L["why"] = "keep_clear"
+        else:
+            L["why"] = "rgbd"
+            v_cmd = float(np.clip(follow_cmd[0], 0.0, PRM["lynx_vmax"]))
+            w_cmd = float(np.clip(follow_cmd[1], -PRM["lynx_wmax"], PRM["lynx_wmax"]))
     elif L["mode"] == "back":
         moved = float(np.linalg.norm(np.array(lp[:2]) - L["start"]))
         G_ = AUTO["geo"]
         rear = np.array(lp[:2]) - np.array([math.cos(lp[2]), math.sin(lp[2])]) * (-G_["lynx_lo"][0] + 0.10)
         half_w = (G_["lynx_hi"][1] - G_["lynx_lo"][1]) / 2
-        if moved >= L["dist"] or AUTO["grid"].clearance(rear) - half_w < 0.05:
-            L["status"] = "done"
+        rear_blocked = AUTO["grid"].clearance(rear) - half_w < 0.05
+        if moved >= L["dist"] or rear_blocked:
+            L["status"] = "done" if moved >= L["dist"] else "blocked"
             robot2.wheels(0.0, 0.0)
         else:
             robot2.wheels(-L["vb"], 0.0)
         return
     elif L["mode"] == "hold":
-        if L.get("backoff", True) and AUTO.get("work") and d < AUTO["r_work"]:   # 작업 반경 안이면 뒤로 천천히 물러남
+        if L.get("backoff", True) and AUTO.get("work") and d < AUTO["r_work"]:
             back = (lp[0] - math.cos(lp[2]) * 0.3, lp[1] - math.sin(lp[2]) * 0.3)
             away = (lp[0] - sx) * math.cos(lp[2]) + (lp[1] - sy) * math.sin(lp[2]) < 0   # Stretch 가 앞쪽
             if away and AUTO["grid"].clearance(back) > AUTO["geo"]["r_lynx"] * 0.6:
@@ -927,6 +1008,10 @@ def _lynx_step(dt):
                 L["v"] = 0.0
                 return
     elif L["mode"] == "goto" and L["status"] == "run":
+        if L.get("require_follow") and follow_cmd is None:
+            L.update(status="vision_lost", v=0.0)
+            robot2.wheels(0.0, 0.0)
+            return
         tgt, remain, _ = lookahead_point(L["path"], np.array(lp[:2]), 0.4)
         gap = d - AUTO["kin"]["r_base"] - _lynx_extent_toward(lp, (sx, sy))
         # [수정] 도착 히스테리시스: 최종 회전 단계에 들어간 뒤에는 10 cm 넘게 밀릴 때만 다시 접근.
@@ -982,7 +1067,7 @@ def _auto_step(dt):
         if prev is not None:
             AUTO["s_speed"] = 0.8 * AUTO.get("s_speed", 0.0) + 0.2 * math.hypot(x - prev[0], y - prev[1]) / max(dt, 1e-6)
         AUTO["s_prev"] = (x, y)
-        AUTO["follower"].push((x, y))
+        refresh_lynx_observation()
         if AUTO.get("escape"):                                       # [수정] 좁은 자리 빠져나오기 (복구 동작) ([원본] 없음)
             _escape_step(dt)                                         #        이 동안 _drive_step(정지 유지 _hold)이 명령을 덮어쓰지 않게 건너뜀
         else:
@@ -995,6 +1080,12 @@ def _auto_step(dt):
         AUTO["cb_error"] = traceback.format_exc()
         AUTO["drive"] = None
         AUTO["lynx"] = None
+        if AUTO.get("lynx_visual"):
+            from contextlib import suppress
+            with suppress(Exception):
+                lynx_handover.stop_motion()
+            with suppress(Exception):
+                holo_drive(0.0, 0.0, 0.0, dt, emergency=True)
         print("[auto] callback error:", e)
 
 

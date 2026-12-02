@@ -564,9 +564,16 @@ def _install(B):
 
     async def build_scene():
         B["status"] = "장면 만드는 중"
+        old_link = B.pop("lynx_handover", None)
+        if old_link is not None:
+            old_link.close()
         NS = {"__name__": "auto_ns"}
         builtins.AUTO_NS = NS
         exec(open(DOOR_SCRIPTS + "setup_auto.py").read(), NS)
+        if B.get("ros"):
+            from pc1_simulation.ros2_bridge.lynx_handover import LynxHandover
+
+            NS["lynx_handover"] = B["lynx_handover"] = LynxHandover(NS, app)
         builtins.__dict__.get("VEH_APPROACH", {}).pop("path_world", None)   # [수정] 지난 검사의 경로가 라이다 화면에 남지 않게 ([원본] 없음)
         hook(NS)
         B["NS"] = NS
@@ -585,7 +592,7 @@ def _install(B):
         for _ in range(20):
             P = NS["lidar_scan"]()
             x, y, _ = NS["base_pose2d"]()
-            car = NS["fit_car_and_doors"](P - [0, 0, NS["AUTO"].get("ground_z", 0.0)], (x, y), exclude_discs=[NS["lynx_disc"](0.15)])
+            car = NS["fit_car_and_doors"](P - [0, 0, NS["AUTO"].get("ground_z", 0.0)], (x, y), exclude_discs=NS["lynx_discs"](0.15))
             if car is not None and car["doors"]:
                 B["vehicle_doors"] = len(car["doors"])
                 ev(type="vehicle", stopped=True)
@@ -641,6 +648,8 @@ def _install(B):
             NS["sim_wait"] = original_wait
             B.pop("playback", None)
             B.pop("mission_task", None)
+            if B.get("lynx_handover") and B["alive"] and NS["AUTO"].get("lynx"):
+                B["lynx_handover"].stop_motion()
 
         task.add_done_callback(restore_wait)
         # [원본] task = asyncio.ensure_future(NS["mission"]())
@@ -670,7 +679,7 @@ def _install(B):
                     task.cancel()
                     try:
                         A["drive"] = None
-                        NS["lynx_hold"]()
+                        NS["lynx_hold"](backoff=False)
                         NS["move"](vlin=0.1, **NS["arm_targets"](ext=0.0))
                     except Exception as e:
                         B["errors"].append(("abort stop", str(e)))
@@ -969,8 +978,13 @@ def start():
             task = B.get(key)
             if task and not task.done():
                 task.cancel()
-        B["poster"].stop()
-        B["status"] = "꺼짐"
+        link = B.pop("lynx_handover", None)
+        try:
+            if link is not None:
+                link.close()
+        finally:
+            B["poster"].stop()
+            B["status"] = "꺼짐"
     B["stop"] = stop
     builtins.UI_BRIDGE = B
     _install(B)
