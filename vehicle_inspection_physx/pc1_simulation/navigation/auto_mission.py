@@ -1968,6 +1968,14 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
                         car = c2
                 AUTO["car"] = car
                 pend = [d for d in car["doors"] if not any(np.linalg.norm(d["hinge"] - h) < 0.4 for h in served)]
+                # [수정 2026-12-03 사용자] 한쪽에서 문 2개를 처리한 뒤 새로 잡힌 문은 차 모델(YOLO+깊이)에도 있을 때만 간다.
+                #   UI #5: 차 앞끝보다 앞(경첩 y -5.71)에 가짜 세 번째 문 -> B2 로 갔다가 이동 실패, Lynx 와 자리가 꼬여 함께 복귀 실패
+                if len(served) >= 2 and pend:
+                    vm_ = AUTO.get("vehicle_model")
+                    real = [d for d in pend if vm_ is not None and _match_door(vm_, d["hinge"]) is not None]
+                    if len(real) < len(pend):
+                        log("%s: 차 모델에 없는 문 건너뜀" % side, hinges=[np.round(d["hinge"], 2).tolist() for d in pend if not any(d is r for r in real)])
+                    pend = real
                 if not pend:
                     break
                 _log_car(car, side)
