@@ -5,7 +5,7 @@ import math
 import time
 from uuid import uuid4
 
-from pc1_simulation.control.lynx_controller import LynxController, SCAN, Scan, TARGET
+from pc1_simulation.control.lynx_controller import LynxController, SCAN, SENSOR_TTL, Scan, TARGET
 
 
 COMMAND = "/robot2/handover/command"
@@ -44,6 +44,8 @@ class LynxHandover:
         self.active = None
         self.kind = None
         self.motion_id = None
+        self.close_feedback = None
+        self.next_close_feedback = 0.0
         self.last_command = 0.0
         self.docked = False
         self.closed = False
@@ -106,9 +108,19 @@ class LynxHandover:
 
     def on_status(self, message):
         status = decode(message)
+        if status.get("event") == "close_follow":
+            if self.motion_id is not None and status.get("id") == self.motion_id:
+                depth = status.get("depth")
+                self.close_feedback = (time.monotonic(), depth) if finite(depth) and depth > 0.0 else None
+            return
         state = status.get("state")
         if self.pending is not None and status.get("id") == self.pending and isinstance(state, str):
             self.reply = state
+
+    def close_follow_ready(self, maximum):
+        feedback = self.close_feedback
+        return (feedback is not None and time.monotonic() - feedback[0] <= SENSOR_TTL
+                and feedback[1] <= maximum)
 
     def on_follow(self, message):
         v, w = message.linear.x, message.angular.z
@@ -124,6 +136,7 @@ class LynxHandover:
         else:
             self.controller.stop()
             self.motion_id = None
+            self.close_feedback = None
             if self.active is not None:
                 request_id, self.active = self.active, None
                 self.finish(request_id, "cancelled")
@@ -214,11 +227,14 @@ class LynxHandover:
         if self.active is not None and kind not in ("stop", "hold"):
             self.finish(request_id, "busy")
             return
+        # [수정 2026-12-02] yield 명령의 angle 전달 ([원본] angle 없음)
         status = self.controller.command(kind, now, at_basket=command.get("at_basket") is True,
-                                         distance=command.get("distance"))
+                                         distance=command.get("distance"), angle=command.get("angle"))
         if status is not None:
             if status == "done":
                 self.motion_id = request_id
+                self.close_feedback = None
+                self.next_close_feedback = now
             self.finish(request_id, status)
             return
         if self.active is not None:
@@ -226,11 +242,18 @@ class LynxHandover:
         self.active, self.last_command = request_id, now
         if kind in ("stop", "hold"):
             self.motion_id = None
+            self.close_feedback = None
             self.scene["robot2"].wheels(0.0, 0.0)
 
     def spin(self, _event):
         for _ in range(4):
             self.executor.spin_once(timeout_sec=0.0)
+        now = time.monotonic()
+        if (self.controller is not None and self.controller.mode == "follow_close"
+                and now >= self.next_close_feedback):
+            self.publish(self.status, {"event": "close_follow", "id": self.motion_id,
+                                       "depth": self.controller.close_follow_depth(now)})
+            self.next_close_feedback = now + 0.10
         if self.active is not None and self.controller is not None:
             status = self.controller.result
             if self.scene["AUTO"].get("cb_error"):

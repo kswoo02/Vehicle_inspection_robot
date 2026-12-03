@@ -1,0 +1,9 @@
+기록 시각: 2026-12-02 19:33:10
+OS: Ubuntu 24.04.5 LTS
+GPU/드라이버: NVIDIA GeForce RTX 5080 Laptop GPU, 580.178.04
+Isaac Sim: 5.1.0-rc.19+release.26219.9c81211b.gl
+ROS 2: jazzy (Version: 0.11.0-1noble.20260903.093452)
+시스템 python: Python 3.12.3
+YOLO venv python: Python 3.12.3
+ROS_DOMAIN_ID: 115 (시연 스크립트 기본값)
+MCP 포트: 127.0.0.1:8766

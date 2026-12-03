@@ -15,7 +15,9 @@ import omni.usd
 from pxr import Gf, Usd, UsdGeom
 
 # 패키지 구조 (팀 Vehicle_inspection_robot 구조를 따름): pc1_simulation/{world, robots, sensors, control, navigation, ros2_bridge}
-V7_ROOT = "/home/rokey/vehicle_inspection_physx/"
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+V7_ROOT = "/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/"
+# [원본] V7_ROOT = "/home/rokey/vehicle_inspection_physx/"
 SIM = V7_ROOT + "pc1_simulation/"
 SCRIPTS = SIM + "ros2_bridge/"          # inspection_bridge.py / inspection_pose.py 위치 (auto_mission 이 씀)
 # [수정] 멀리서 출발 (차 뒤쪽 약 6 m 차선): 차량 YOLO 로 차를 찾아 다가가는 단계부터 시험 (2026-11-30 사용자)

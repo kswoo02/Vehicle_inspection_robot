@@ -222,6 +222,9 @@ async def nav(goal_xy, goal_yaw, r_plan=None, vmax=None, timeout=120.0, tag="", 
             await sim_wait(lambda: D["status"] != "run" or AUTO["t"] >= t_next, timeout=PRM["rescan_period"] + 1)
             if D["status"] == "done":
                 return True
+            if D["status"] == "lynx_wait_timeout":
+                log("lynx close follow timeout", tag=tag)
+                raise RuntimeError(f"Lynx 추종이 끊겨 반대편 이동을 중단함 ({tag})")
             if D["status"] in ("blocked", "tilt") or AUTO["t"] > t_end:
                 replan = True
                 break
@@ -242,6 +245,37 @@ async def nav(goal_xy, goal_yaw, r_plan=None, vmax=None, timeout=120.0, tag="", 
             await sim_sleep(1.0)
         await scan_update(full=True)
     return False
+
+
+async def back_off_after_skip(tag, need=0.10, max_back=0.50):
+    """[수정 2026-12-02 사용자] 물품을 건너뛸 때 집기 자리(문턱에 바짝)에서 보고 있던 방향 반대로 똑바로 뒤로 빠진다.
+    실측: 눕힌 도검류 집기 자세 실패 후 몸 앞(팔 기둥 아래, 높이 0.31~0.44 m)이 문턱 선 안 4.4 cm 인 채로 복귀 출발
+    -> 여유 -0.05 로 경로 막힘, escape 4회(16방향 8 cm, 옆으로만 고름) 실패 -> 복귀 실패.
+    몸+코 여유(footprint_clear)가 need 이상 되는 곳까지 5 cm 씩 (최대 max_back). 이미 충분하면 아무것도 안 함."""
+    K, g = AUTO["kin"], AUTO["grid"]
+    x, y, th = base_pose2d()
+    nose = nose_now()
+    here = np.array([x, y])
+    c0 = float(footprint_clear(g, (x, y, th), K["r_base"], nose=nose))
+    if c0 >= need:
+        return
+    await to_travel()
+    back = -np.array([math.cos(th), math.sin(th)])
+    target, best = None, (c0, here)
+    for d in np.arange(0.05, max_back + 1e-6, 0.05):
+        p = here + d * back
+        c = float(footprint_clear(g, (p[0], p[1], th), K["r_base"], nose=nose))
+        if c > best[0]:
+            best = (c, p)
+        if c >= need:
+            target = p
+            break
+    target = best[1] if target is None else target
+    log("skip back_off", tag=tag, clear_before=round(c0, 3), back=round(float(np.linalg.norm(target - here)), 3))
+    if np.linalg.norm(target - here) > 0.01:
+        await straight(target, th, 0.08, nose=None, final=True, tag="skip_back_off")
+    x, y, th = base_pose2d()
+    log("skip back_off done", tag=tag, clear_after=round(float(footprint_clear(g, (x, y, th), K["r_base"], nose=nose_now())), 3))
 
 
 async def straight(goal_xy, goal_yaw, vmax, nose="auto", final=False, tag=""):
@@ -343,7 +377,10 @@ async def _look_here(item_cls, car):
     #   이 단계에서 찾은 것은 대검(잡는 방식 top)만 돌려준다 -> 썬연료 등 다른 물품 동작은 그대로.
     #   [이전] for dl in (0.0, 0.20, -0.20):
     from pc1_simulation.navigation import item_policy as _IPl
-    for dl, wp in ((0.0, 0.0), (0.20, 0.0), (-0.20, 0.0), (0.20, TOP_LOOK_PITCH)):
+    # [수정 2026-12-02 사용자] 문당 3번만 본다: 기본 높이 수평, 낮은 높이 수평, 높은 높이 + 손목 30° 숙임(눕힌 물체용 유지).
+    #   (높은 높이 수평 보기 1번을 뺌 - 숙인 보기가 같은 높이에서 아래쪽까지 같이 봄)
+    # [원본] for dl, wp in ((0.0, 0.0), (0.20, 0.0), (-0.20, 0.0), (0.20, TOP_LOOK_PITCH)):
+    for dl, wp in ((0.0, 0.0), (-0.20, 0.0), (0.20, TOP_LOOK_PITCH)):
         if not await raise_safely(PRM["look_lift"] + dl, tag="look"):
             continue
         if wp:
@@ -856,7 +893,10 @@ def rendezvous(S=None):
                 cands.append(p)
     tested = 0
     for p in cands:                                                 # 가까운 것부터
-        if tested > 60:
+        # [수정 2026-12-02 사용자] 60 -> 400: 가까운 순 60개는 반경 ~0.9 m 뿐이라 문 끝 밖(1 m 넘게)의 자리를 못 봄.
+        #   실측: B쪽 뒷문에서 집은 뒤 Lynx(앞문 벽 뒤에 막힘)와 직선이 트인 자리를 못 찾아 "Lynx 회수 위치 없음" -> 도로 내려놓음.
+        # [원본] if tested > 60:
+        if tested > 400:
             break
         tested += 1
         sp = handover_spot(p)
@@ -933,7 +973,9 @@ async def call_lynx_for_basket(link, rim_z, hang):
         deadline = AUTO["t"] + 40.0
         while AUTO["t"] < deadline and not _carry_lost():
             _, bk = await measure(frames=3)
-            if bk is not None and previous is not None and np.linalg.norm(bk["center"] - previous) < 0.05:
+            # [수정 2026-12-02 사용자] 연속 두 측정 일치 허용 살짝 넓힘 0.05 -> 0.08 m
+            # [원본] if bk is not None and previous is not None and np.linalg.norm(bk["center"] - previous) < 0.05:
+            if bk is not None and previous is not None and np.linalg.norm(bk["center"] - previous) < 0.08:
                 confirmed = True
                 break
             previous = None if bk is None else bk["center"]
@@ -970,6 +1012,29 @@ async def handover(item, retry=False):
         px, py, pyaw = plan["pre_base"]                             # 들어온 직선 그대로 뒤로
         if not await straight((px, py), pyaw, 0.10, nose=None, final=True, tag="back_out"):
             return False, "진입 직선으로 물러나지 못함"
+        # [수정 2026-12-02 사용자] 진입 지점이 열린 문 사이 깊숙이 잡히면 거기서 멈춰 몸통 여유 4.6 cm -> 주행이 출발을 거부해
+        #   회수 위치 이동·제자리 돌려놓기 모두 실패하고 error (실측 pre_base x=-0.137). 몸통 여유가 BACK_OUT_CLEAR 이상 되는 곳까지
+        #   같은 직선으로 더 물러난다 (최대 BACK_OUT_EXTRA). [원본] (pre_base 에서 멈춤)
+        BACK_OUT_CLEAR, BACK_OUT_EXTRA = 0.10, 0.50
+        g = AUTO["grid"]
+        here = np.array(base_pose2d()[:2])
+        back = -np.array([math.cos(pyaw), math.sin(pyaw)])
+        clear_here = float(g.clearance(here)) - K["r_base"]
+        if clear_here < BACK_OUT_CLEAR:
+            target, best = None, (clear_here, here)
+            for d in np.arange(0.05, BACK_OUT_EXTRA + 1e-6, 0.05):
+                p = here + d * back
+                c = float(g.clearance(p)) - K["r_base"]
+                if c > best[0]:
+                    best = (c, p)
+                if c >= BACK_OUT_CLEAR:
+                    target = p
+                    break
+            target = best[1] if target is None else target
+            log("back_out extra", clear_before=round(clear_here, 3), extra=round(float(np.linalg.norm(target - here)), 3))
+            if np.linalg.norm(target - here) > 0.01:
+                await straight(target, pyaw, 0.08, nose=None, final=True, tag="back_out_extra")
+            log("back_out extra done", clear_after=round(float(g.clearance(np.array(base_pose2d()[:2]))) - K["r_base"], 3))
     if _carry_lost():                                              # [2026-12-01] 운반 중 떨어뜨림 확인
         return False, _carry_lost()
     await to_travel()                                              # 물품을 바닥 가까이 (문 아래로 지나갈 높이)
@@ -1041,7 +1106,11 @@ async def handover(item, retry=False):
     log("basket", center=np.round(bk["center"], 3).tolist(), rim_z=round(bk["rim_z"], 3), half=np.round(bk["half"], 3).tolist())
     # 정렬: 패드 직선(옆 오프셋 PAD_Y)이 바구니 중심을 지나게 yaw, 팔 길이 = 거리
     S = np.array(base_pose2d()[:2])
-    v = bk["center"] - S
+    # [수정 2026-12-02 사용자 1번] 조준은 '바구니 안쪽 중 팔이 닿는 점'(place, 없으면 가운데). 채점은 아래에서 가운데 그대로.
+    v = np.asarray(bk.get("place", bk["center"])) - S
+    if "place" in bk:
+        log("basket place", place=np.round(bk["place"], 3).tolist(), shift=round(float(np.linalg.norm(np.asarray(bk["place"]) - bk["center"])), 3))
+    # [원본] v = bk["center"] - S
     a = math.sqrt(max(v @ v - K["PAD_Y"] ** 2, 0.0))
     yaw = math.atan2(v[1], v[0]) - math.atan2(K["PAD_Y"], a)
     ext = a - K["PAD_X0"]
@@ -1141,7 +1210,9 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
         if AUTO.get("lynx_visual"):
             await scan_update()
         AUTO["state"] = "look"
-        items = await look_items(item_cls, car, shift=(rnd == 0))   # 옆으로 옮겨 보기는 문마다 처음 한 번만
+        # [수정 2026-12-02 사용자] 옆으로 옮겨 다시 보기(최대 4자리 x 보기) 끔 -> 문당 3번. 위험물 없는 문에서 200 s 넘게 걸렸음.
+        # [원본] items = await look_items(item_cls, car, shift=(rnd == 0))   # 옆으로 옮겨 보기는 문마다 처음 한 번만
+        items = await look_items(item_cls, car, shift=False)
         # [수정] 건너뜀은 그 문에서만 유효 ("집기 자세 없음"은 문 위치에 따라 다름). JT128 2회차: A0 에서 앞좌석 생수까지 보여
         #        건너뜀 -> A1(앞문)에서 다시 보였는데(0.85) 같은 쪽이라 빼 버림.
         items = [i for i in items if not any(_same(i["center"], s["center"]) and s["door"] == tag for s in R_["skipped"])]
@@ -1261,6 +1332,7 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                 break
             R_["skipped"].append(dict(door=tag, center=item["center"], why=why))
             log("%s: 물품 건너뜀" % tag, item=np.round(item["center"], 3).tolist(), why=why)
+            await back_off_after_skip(tag)   # [수정 2026-12-02 사용자] 집기 자리에서 뒤로 빠진 뒤 다음으로 ([원본] 없음)
         if not done:
             return                                                      # 보이는 것 모두 못 집음 -> 다음 문
 
@@ -1274,19 +1346,244 @@ def _car_points():
     return P[(P[:, 2] > g.ground + 0.2) & (P[:, 2] < g.ground + 1.5)]
 
 
+def close_follow_motion_ready():
+    from pc1_simulation.control.lynx_controller import CLOSE_MAX_DEPTH
+
+    return lynx_handover.close_follow_ready(CLOSE_MAX_DEPTH)
+
+
+async def wait_for_close_follow(tag):
+    from pc1_simulation.control.lynx_controller import CLOSE_START_DEPTH
+
+    if not await sim_wait(lambda: lynx_handover.close_follow_ready(CLOSE_START_DEPTH), timeout=20):
+        log("lynx close follow timeout", tag=tag)
+        raise RuntimeError(f"Lynx가 따라붙지 못해 반대편 이동을 중단함 ({tag})")
+
+
+async def lynx_yield_visual(path, tag="", distance=0.70):
+    """[수정 2026-12-02 사용자] 카메라 추종 Lynx 비키기: Stretch 경로에서 멀어지는 옆 방향(±90°)으로 돌아 distance 만큼 가고 다시 돌아본다.
+    방향은 Lynx 자세(시뮬 자세, 경로 계획의 lynx_discs 와 같은 출처) 기준, 경로에서 더 멀어지고 빈 쪽을 고른다."""
+    link = globals().get("lynx_handover")
+    if link is None or not getattr(link, "visual", False):
+        return False
+    lx, ly, lyaw = lynx_pose()
+    lp = np.array([lx, ly])
+    P = np.asarray(path, float)
+    i = int(np.argmin(np.linalg.norm(P - lp, axis=1)))
+    a, b = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]
+    d = b - a
+    if np.linalg.norm(d) < 1e-6:
+        d = P[-1] - P[0]
+    d = d / max(1e-6, np.linalg.norm(d))
+    g, G = AUTO["grid"], AUTO["geo"]
+    best = None
+    for n in (np.array([-d[1], d[0]]), np.array([d[1], -d[0]])):
+        q = lp + distance * n
+        gain = float(np.min(np.linalg.norm(P - q, axis=1)))
+        ok = g.inside(q) and g.clearance(q) >= G["r_lynx"] + 0.05
+        if ok and (best is None or gain > best[0]):
+            best = (gain, n)
+    if best is None:
+        log("lynx yield 자리 없음", tag=tag)
+        return False
+    heading = math.atan2(best[1][1], best[1][0])
+    angle = float(wrap(heading - lyaw))
+    if abs(angle) < 0.2:
+        angle = math.copysign(0.2, angle or 1.0)
+    st = await link.request("yield", timeout=45, angle=round(angle, 3), distance=distance)
+    nx, ny, _ = lynx_pose()
+    log("lynx yields (visual)", tag=tag, status=st, turn_deg=round(math.degrees(angle), 1),
+        moved=round(float(np.hypot(nx - lx, ny - ly)), 3), clear_path=round(float(np.min(np.linalg.norm(P - np.array([nx, ny]), axis=1))), 3))
+    return st == "done"
+
+
+async def nav_close_follow(goal, yaw, tag, tries=4):
+    if not AUTO.get("close_follow_guard"):
+        return await nav(goal, yaw, tag=tag, tries=tries)
+
+    yields, skip_wait = 0, False
+    for segment in range(24):
+        segment_tag = f"{tag}_{segment}"
+        if not skip_wait:                                      # [수정 2026-12-02] 비킨 직후 한 구간은 붙기를 기다리지 않음
+            await wait_for_close_follow(segment_tag)
+        skip_wait = False
+        x, y, heading = base_pose2d()
+        position = np.array([x, y])
+        path = plan_path(AUTO["grid"], position, goal, AUTO["kin"]["r_base"],
+                         margin=PRM["nav_margin"], discs=lynx_discs(0.05))
+        # [수정 2026-12-02 사용자] 경로가 Lynx 때문에만 막히면 Lynx 에게 비키라고 하고 다시 계획 (최대 2번).
+        #   실측: 차 뒤 모서리 경유점 (0.05,-11.28) 바로 앞 (-0.26,-10.70) 에 근접 추종 중인 Lynx -> no path -> 반대편 포기.
+        #   [원본] if path is None: log("no path"...); return False
+        if path is None and yields < 2:
+            free = plan_path(AUTO["grid"], position, goal, AUTO["kin"]["r_base"], margin=PRM["nav_margin"])
+            if free is not None:
+                yields += 1
+                if await lynx_yield_visual(free, tag=segment_tag):
+                    skip_wait = True
+                    await set_lynx_mode("follow_close")
+                    continue
+        if path is None:
+            log("no path", tag=tag, goal=np.round(goal, 3).tolist())
+            return False
+        target, remaining, _ = lookahead_point(path, position, 0.50)
+        last = remaining <= 0.50
+        # [수정 2026-12-02 사용자] 구간마다 가는 방향으로 몸을 돌리고 이동 (face_path=True), 재시도는 받은 tries 그대로.
+        #   실측: 차 쪽을 본 채 옆걸음(face_path=False)하다 팔 쪽이 열린 앞문 끝(로봇 앞 0.51 m, 높이 33 cm)에
+        #   여유 4 cm 로 막혀 3번 만에 반대편 포기 (원래 _go_other_side 는 face_path 기본값 True, tries=10).
+        # [원본] if not await nav(goal if last else target, yaw if last else heading, vmax=0.12, timeout=30,
+        # [원본]                  tag=segment_tag, tries=min(tries, 3), face_path=False):
+        step = np.asarray(target) - position
+        segment_yaw = float(np.arctan2(step[1], step[0])) if np.linalg.norm(step) > 1e-6 else heading
+        if not await nav(goal if last else target, yaw if last else segment_yaw, vmax=0.12, timeout=30,
+                         tag=segment_tag, tries=tries, face_path=True):
+            return False
+        if last:
+            return True
+    log("lynx close follow segment limit", tag=tag)
+    return False
+
+
 async def go_other_side(car):
-    """차 끝(로봇에 가까운 쪽)을 돌아 반대편으로. 차 끝 너머에서 다시 스캔해 차 폭을 잰 뒤 반대편 옆면 앞으로."""
+    """차량 반대편으로 이동하기 전에 Lynx의 근접 추종을 준비한다."""
     AUTO["state"] = "go_around"
     AUTO["work"] = False
-    await set_lynx_mode("follow")
+    if not AUTO.get("lynx_visual"):
+        await set_lynx_mode("follow")
+        return await _go_other_side(car)
+
+    drive = AUTO.get("drive")
+    if drive is not None and drive["status"] == "run":
+        drive["status"] = "stop"
+    AUTO["escape"] = None
+    AUTO["hold"] = base_pose2d()
+    await set_lynx_mode("follow_close")
+    AUTO["close_follow_guard"] = True
+    try:
+        if not await wait_base_still(tag="close_follow"):
+            raise RuntimeError("차량 반대편 이동 전 Stretch 정지를 확인하지 못함")
+        result = await _go_other_side(car)
+        if result is not None:
+            await wait_for_close_follow("around_arrived")
+        return result
+    finally:
+        AUTO.pop("close_follow_guard", None)
+        AUTO.pop("close_follow_paused_at", None)
+        AUTO["escape"] = None
+        drive = AUTO.get("drive")
+        if drive is not None and drive["status"] == "run":
+            drive["status"] = "stop"
+            AUTO["hold"] = base_pose2d()
+        if AUTO.get("abort_req") or AUTO.get("cb_error"):
+            lynx_handover.stop_motion()
+        else:
+            await set_lynx_mode("stop")
+
+
+HOME_MEET_DIST = 1.15   # [수정 2026-12-02 사용자] 복귀 전 Stretch 가 Lynx 앞으로 다가가는 거리 (= 근접 추종 간격)
+
+
+HOME_DOOR_OUT = 0.9     # [수정 2026-12-02 사용자] 열린 문이 차 옆면에서 튀어나온 길이
+HOME_LANE_GAP = 1.0     # [수정 2026-12-02 사용자] 문 끝에서 더 떨어져 지나가는 거리 (Lynx 가 문 모서리에 안 걸리게)
+
+
+def home_wide_route(frame, model, goal):
+    """[수정 2026-12-02 사용자] 복귀 경유점: 차 옆이면 먼저 문 끝보다 바깥 차선으로 나간 뒤 그 차선으로 차 끝까지, 그다음 출발점.
+    실측: 바로 출발점으로 가면 Stretch 가 문 끝 0.4 m 옆을 지나고, 직선으로 따라오는 Lynx 가 문 모서리 앞에서 안전 정지."""
+    S = np.asarray(base_pose2d()[:2])
+    sx, sy = frame.to_local([S])[0] if hasattr(frame, "to_local") else (frame.R.T @ (S - frame.c))
+    gx, gy = frame.R.T @ (np.asarray(goal) - frame.c)
+    half_l = float(model.length) / 2.0
+    half_w = float(model.width) / 2.0
+    lane = half_w + HOME_DOOR_OUT + HOME_LANE_GAP
+    if abs(sx) > half_l + 0.5 or abs(sy) > lane:      # 이미 차 옆이 아님 (앞뒤로 벗어남 / 차선 바깥)
+        return []
+    side = 1.0 if sy >= 0 else -1.0
+    end_x = (half_l + AROUND_END) * (1.0 if gx >= 0 else -1.0)
+    route = []
+    for x, y in ((sx, side * lane), (end_x, side * lane)):
+        w = frame.c + frame.R @ np.array([x, y])
+        w = nearest_free(AUTO["grid"], w, AUTO["kin"]["r_base"] + PRM["nav_margin"], search=0.8)
+        if w is not None:
+            route.append(np.asarray(w, float))
+    return route
+
+
+async def return_home_with_lynx(goal, yaw, frame=None, model=None):
+    """[수정 2026-12-02 사용자] 복귀를 Lynx 근접 추종으로 (go_other_side 와 같은 틀). Lynx 가 20 s 안에 못 붙으면 예전처럼 혼자 nav."""
+    if not AUTO.get("lynx_visual"):
+        await set_lynx_mode("follow")
+        return await nav(goal, yaw, tag="home")
+    # [수정 2026-12-02 사용자] 출발 전에 Stretch 가 먼저 Lynx 쪽으로 다가가 거리를 줄인다 (Lynx 는 거의 안 움직여도 되게).
+    #   실측: 복귀 시작 때 2.3 m, Lynx 가 옆 0.5 m 열린 문 때문에 라이다 검사에 걸려 20 s 동안 0.3 m 만 와서 근접 추종 실패 -> 혼자 복귀.
+    lx, ly, _ = lynx_pose()
+    S = np.array(base_pose2d()[:2])
+    d = S - np.array([lx, ly])
+    dist = float(np.linalg.norm(d))
+    if dist > HOME_MEET_DIST + 0.15:
+        meet = np.array([lx, ly]) + d / dist * HOME_MEET_DIST
+        meet = nearest_free(AUTO["grid"], meet, AUTO["kin"]["r_base"] + PRM["nav_margin"], search=0.6)
+        if meet is not None:
+            await set_lynx_mode("hold")
+            ok_meet = await nav(meet, math.atan2(goal[1] - meet[1], goal[0] - meet[0]), tag="home_meet", tries=3)
+            log("복귀 전 Lynx 쪽으로 다가감", ok=bool(ok_meet), dist_before=round(dist, 2),
+                dist_after=round(float(np.linalg.norm(np.array(base_pose2d()[:2]) - np.array(lynx_pose()[:2]))), 2))
+    drive = AUTO.get("drive")
+    if drive is not None and drive["status"] == "run":
+        drive["status"] = "stop"
+    AUTO["escape"] = None
+    AUTO["hold"] = base_pose2d()
+    await set_lynx_mode("follow_close")
+    AUTO["close_follow_guard"] = True
+    try:
+        await wait_base_still(tag="home_close_follow")
+        try:
+            # [수정 2026-12-02 사용자] 문 바깥 차선으로 돌아서 복귀 (경유점마다 Lynx 붙기 확인)
+            route = home_wide_route(frame, model, goal) if frame is not None and model is not None else []
+            log("복귀 경로 (문 바깥 차선)", route=[np.round(w, 2).tolist() for w in route])
+            ok = True
+            for i, w in enumerate(route):
+                nxt = route[i + 1] if i + 1 < len(route) else np.asarray(goal)
+                ok = await nav_close_follow(w, math.atan2(nxt[1] - w[1], nxt[0] - w[0]), tag="home_w%d" % (i + 1), tries=10)
+                if not ok:
+                    break
+            if ok:
+                ok = await nav_close_follow(goal, yaw, tag="home", tries=10)
+            # [원본] ok = await nav_close_follow(goal, yaw, tag="home", tries=10)
+        except RuntimeError as e:
+            log("복귀 근접 추종 중단 -> 혼자 복귀", why=str(e))
+            ok = None
+    finally:
+        AUTO.pop("close_follow_guard", None)
+        AUTO.pop("close_follow_paused_at", None)
+        AUTO["escape"] = None
+        drive = AUTO.get("drive")
+        if drive is not None and drive["status"] == "run":
+            drive["status"] = "stop"
+            AUTO["hold"] = base_pose2d()
+    if ok is None or not ok:
+        await set_lynx_mode("follow")
+        if ok is None or np.linalg.norm(np.array(base_pose2d()[:2]) - np.asarray(goal)) > 0.3:
+            ok = await nav(goal, yaw, tag="home")
+    return ok
+
+
+AROUND_END = 1.8    # [수정 2026-12-02 사용자] 차 끝에서 떨어져 도는 거리 ([원본] 1.0)
+AROUND_SIDE = 1.0   # [수정 2026-12-02 사용자] 차 옆면에서 떨어져 도는 거리 ([원본] 0.6)
+
+
+async def _go_other_side(car):
+    """차 끝을 돌아 반대편 앞에 도착하고 차 폭과 열린 문을 확인한다."""
     u, n, c = car["u"], car["n"], car["side_c"]
     x, y, _ = base_pose2d()
     s0, s1 = car["s_range"]
     s_robot = (np.array([x, y]) - c) @ u
     end, sgn = (s0, -1.0) if abs(s_robot - s0) < abs(s_robot - s1) else (s1, 1.0)
-    W1 = c + u * (end + sgn * 1.0) + n * 0.6
+    # [수정 2026-12-02 사용자] 차 끝을 크게 돈다: 끝에서 1.0 -> AROUND_END, 옆에서 0.6 -> AROUND_SIDE.
+    #   실측: 끝 1.0 m 로 돌면 1.15 m 뒤따르는 Lynx 가 앞범퍼 0.4 m 앞에 끼어 (라이다 회전 검사 거부) 둘 다 멈춤.
+    # [원본] W1 = c + u * (end + sgn * 1.0) + n * 0.6
+    W1 = c + u * (end + sgn * AROUND_END) + n * AROUND_SIDE
     W1 = nearest_free(AUTO["grid"], W1, AUTO["kin"]["r_base"] + PRM["nav_margin"], search=1.0)
-    if W1 is None or not await nav(W1, math.atan2(-sgn * u[1], -sgn * u[0]), tag="around1", tries=10):
+    if W1 is None or not await nav_close_follow(W1, math.atan2(-sgn * u[1], -sgn * u[0]), tag="around1", tries=10):
         return None
     await scan_update(full=True)
     # 차 폭: 차 끝 0.8 m 안 점들의 옆 방향 범위
@@ -1300,16 +1597,20 @@ async def go_other_side(car):
     width = float(np.clip(width, 1.8, 2.3))
     # [원본] width = float(np.clip(width, 1.5, 2.3))
     log("car width from end scan", width=round(width, 2), n=int(m.sum()))
-    W2 = c + u * (end + sgn * 1.0) - n * (width + 0.6)
+    # [원본] W2 = c + u * (end + sgn * 1.0) - n * (width + 0.6)
+    W2 = c + u * (end + sgn * AROUND_END) - n * (width + AROUND_SIDE)
     W2 = nearest_free(AUTO["grid"], W2, AUTO["kin"]["r_base"] + PRM["nav_margin"], search=1.0)
-    if W2 is None or not await nav(W2, math.atan2(-sgn * u[1], -sgn * u[0]), tag="around2", tries=10):
+    if W2 is None or not await nav_close_follow(W2, math.atan2(-sgn * u[1], -sgn * u[0]), tag="around2", tries=10):
         return None
     await scan_update(full=True)
     # 반대편 옆면 쪽으로 조금 들어가 한 번 더 스캔 (문이 잘 보이게)
-    W3 = c + u * (end - sgn * 0.6) - n * (width + 0.7)
+    # [원본] W3 = c + u * (end - sgn * 0.6) - n * (width + 0.7)
+    W3 = c + u * (end - sgn * 0.6) - n * (width + AROUND_SIDE + 0.1)
     W3 = nearest_free(AUTO["grid"], W3, AUTO["kin"]["r_base"] + PRM["nav_margin"], search=0.8)
     if W3 is not None:
-        await nav(W3, math.atan2(-sgn * u[1], -sgn * u[0]), tag="around3")
+        arrived = await nav_close_follow(W3, math.atan2(-sgn * u[1], -sgn * u[0]), tag="around3")
+        if AUTO.get("close_follow_guard") and not arrived:
+            return None
         await scan_update(full=True)
     x, y, _ = base_pose2d()
     car2 = fit_car_and_doors(np.vstack(AUTO["scan_pts"]) - [0, 0, AUTO["grid"].ground], (x, y),
@@ -1628,8 +1929,11 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
             m = m2 or m
             hc, hyaw = AUTO["home_car"]
             hw = m.frame.to_world([hc])[0]
-            await set_lynx_mode("follow")
-            ok_home = await nav(hw, m.frame.yaw_to_world(hyaw), tag="home")
+            # [수정 2026-12-02 사용자] 복귀도 Lynx 를 데리고 간다: 반대편 건너가기와 같은 근접 추종(0.5 m 구간마다 Lynx 붙기 확인).
+            #   실측: nav 로 혼자 8.7 m 출발 -> 차 뒤 모서리를 돌자 Lynx 시야에서 사라져 target_unavailable, Lynx 는 B쪽에 남음.
+            # [원본] await set_lynx_mode("follow")
+            # [원본] ok_home = await nav(hw, m.frame.yaw_to_world(hyaw), tag="home")
+            ok_home = await return_home_with_lynx(hw, m.frame.yaw_to_world(hyaw), frame=m.frame, model=m)
             log("복귀", ok=bool(ok_home), goal=np.round(hw, 3).tolist())
         await set_lynx_mode("stop")
         n_ok = sum(1 for p in R_["picked"] if p["success"])

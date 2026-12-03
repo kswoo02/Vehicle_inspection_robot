@@ -4,7 +4,9 @@
 import builtins
 import os
 
-_ROOT = os.path.expanduser("~/vehicle_inspection_physx/pc1_simulation")
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+_ROOT = os.path.expanduser("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation")
+# [원본] _ROOT = os.path.expanduser("~/vehicle_inspection_physx/pc1_simulation")
 builtins.AUTO_NS = {"__name__": "auto_ns"}
 exec(open(_ROOT + "/world/setup_auto.py").read(), builtins.AUTO_NS)
 print("[kit] 장면 준비 끝")

@@ -5,6 +5,10 @@ import math
 import numpy as np
 from scipy.ndimage import binary_dilation, label
 
+# [수정 2026-12-02] 놓는 점: 테두리에서 이만큼 안쪽 (물품 반경 ~0.035 m + 여유), 팔 한계에서 이만큼 안쪽으로 조준
+PLACE_MARGIN = 0.10
+PLACE_EXT_SLACK = 0.01
+
 
 def _rectangular_rim(points, dimensions, min_edges):
     if len(points) < 18:
@@ -28,7 +32,9 @@ def _rectangular_rim(points, dimensions, min_edges):
                 if len(samples) >= 3 and np.ptp(samples) >= 0.50:
                     occupied_edges += 1
         normalized_size = np.sort(size) / expected
-        if occupied_edges < min_edges or np.any((normalized_size < 0.75) | (normalized_size > 1.25)):
+        # [수정 2026-12-02 사용자] 크기 허용 살짝 넓힘 0.75~1.25 -> 0.70~1.30
+        # [원본] if occupied_edges < min_edges or np.any((normalized_size < 0.75) | (normalized_size > 1.25)):
+        if occupied_edges < min_edges or np.any((normalized_size < 0.70) | (normalized_size > 1.30)):
             continue
         # A filled surface can have four bounding edges too. Require an open center.
         if np.mean(np.all((end > 0.23) & (end < 0.77), axis=1)) > 0.22:
@@ -86,13 +92,34 @@ def reachable_basket(points, base, kin, half, rim_height, held_bottom):
     near_arm = np.abs(y - kin["PAD_Y"]) < max(half) + 0.16
     held_item = (x < kin["PAD_X0"] + 0.12) & (np.abs(y - kin["PAD_Y"]) < 0.12) & (z > held_bottom)
     basket = locate_basket(local[front & near_arm & ~held_item], np.zeros(2), rim_height, half,
-                           max_distance=maximum + 2 * max(half), min_edges=4)
+                           max_distance=maximum + 2 * max(half), min_edges=4, max_height_error=0.12)
+    # [수정 2026-12-02 사용자] 테두리 높이 허용 살짝 넓힘 0.09 -> 0.12 m (실측 테두리 0.66 m vs 설정 0.728 m, 7 cm 차이)
+    # [원본] basket = locate_basket(..., max_distance=maximum + 2 * max(half), min_edges=4)
     if basket is None:
         return None
     forward, lateral = basket["center"]
     extension = math.sqrt(max(0.0, forward**2 + lateral**2 - kin["PAD_Y"]**2)) - kin["PAD_X0"]
-    if abs(lateral - kin["PAD_Y"]) > 0.16 or not kin["ext_min"] + 0.02 <= extension <= kin["ext_max"] - 0.01:
+    # [수정 2026-12-02 사용자 1번] 바구니 가운데가 팔 범위를 조금 벗어나도 버리지 않고, 바구니 안쪽 중 팔이 닿는 점(place)에 놓는다.
+    #   실측: 도킹 후 바구니 가운데까지 뻗음 0.538 m > 허용 0.51 m -> None -> "바구니를 찾지 못함" (검출은 3/3 성공).
+    #   가운데에서 Stretch 쪽(또는 바깥쪽)으로 시선 방향을 따라 옮기되, 테두리에서 PLACE_MARGIN 안쪽일 때만 허용.
+    # [원본] if abs(lateral - kin["PAD_Y"]) > 0.16 or not kin["ext_min"] + 0.02 <= extension <= kin["ext_max"] - 0.01:
+    # [원본]     return None
+    # [수정 2026-12-02 사용자] 옆 어긋남 허용 살짝 넓힘 0.16 -> 0.20 m
+    # [원본] if abs(lateral - kin["PAD_Y"]) > 0.16:
+    if abs(lateral - kin["PAD_Y"]) > 0.20:
         return None
+    place = basket["center"]
+    low, high = kin["ext_min"] + 0.02, kin["ext_max"] - 0.01
+    if not low <= extension <= high:
+        aim = min(max(extension, low + PLACE_EXT_SLACK), high - PLACE_EXT_SLACK)
+        radius = math.hypot(aim + kin["PAD_X0"], kin["PAD_Y"])
+        place = basket["center"] * (radius / max(1e-6, float(np.linalg.norm(basket["center"]))))
+        axis = np.asarray(basket["axis"], dtype=float)
+        offset = place - basket["center"]
+        inside = np.abs([offset @ axis, offset @ np.array((-axis[1], axis[0]))])
+        if np.any(inside > np.asarray(basket["half"]) - PLACE_MARGIN):
+            return None
     center = base @ np.r_[basket["center"], basket["rim_z"], 1.0]
-    basket.update(center=center[:2], rim_z=float(center[2]))
+    place_world = base @ np.r_[place, basket["rim_z"], 1.0]
+    basket.update(center=center[:2], rim_z=float(center[2]), place=place_world[:2])
     return basket

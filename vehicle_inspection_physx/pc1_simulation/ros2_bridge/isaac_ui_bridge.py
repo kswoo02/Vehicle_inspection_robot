@@ -28,7 +28,9 @@ import urllib.request
 
 import numpy as np
 
-DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/")
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/world/")
+# [원본] DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/")
 SERVER = os.environ.get("UI_SERVER", "http://127.0.0.1:8000").rstrip("/")
 ITEM_KO = {"water_bottle": "생수", "tissue_roll": "휴지 뭉치"}
 # Roboflow 검사 서비스 (vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/server.py, 팀 학습 YOLO11n 워크플로). 켜져 있으면 위험/안전 판정을 여기서 받는다.

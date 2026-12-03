@@ -13,7 +13,9 @@ import omni.usd
 from pxr import Gf, Sdf, UsdGeom, UsdPhysics
 
 # [수정] 새 맵 (같은 도로를 짧게 자른 판, 2026-11-30 사용자 제공) - 패키지 안 사본. 서브레이어로만, 저장 금지
-MAP = "/home/rokey/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+MAP = "/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
+# [원본] MAP = "/home/rokey/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
 # [원본] MAP = "/home/rokey/Downloads/korean_checkpoint(1).usda"
 CAR = "/home/rokey/Downloads/sonata_isaac_clean.usd"
 CARP = "/World/Vehicles/Sonata"
@@ -163,8 +165,12 @@ _SM._on_stop(None)
 print("stretch scene ready:", robot_path)
 
 # 제어 보정과 충돌 감시 (정지 상태에서 설정해야 articulation 이 유효하게 유지됨)
-exec(open("/home/rokey/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
-exec(open("/home/rokey/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+exec(open("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
+# [원본] exec(open("/home/rokey/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+exec(open("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
+# [원본] exec(open("/home/rokey/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
 for _k in ("sub", "art", "traj", "base", "seq_sub", "seq", "plan", "contact_sub", "kin", "usd_ops_ok", "carry_prims", "attached", "attach_check", "carry"):
     T_.pop(_k, None)
 # 게인은 USD 에 들어 있다 (omni_gains.py 와 비교만, 덮어쓰지 않음)

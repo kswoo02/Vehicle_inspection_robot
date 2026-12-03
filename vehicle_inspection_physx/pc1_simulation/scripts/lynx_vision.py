@@ -21,7 +21,36 @@ def stamp(message):
     return value.sec + value.nanosec * 1e-9
 
 
+# [수정 2026-12-02] 거리는 박스 아래쪽 '바퀴 달린 몸체(베이스)' 영역에서 가장 가까운 덩어리로 잰다.
+#   기존 칸(가운데 50%·높이 77~91%)은 Stretch 가 움직이며 옆을 보이거나 팔이 박스를 넓히면 뒤 배경(차·도로)이 섞여
+#   퍼짐 검사에 걸려 None -> Lynx 가 depth_unavailable 로 멈췄다 (t=28~42 s, 46~48 s 실측).
+#   베이스 영역(가로 10~90%, 높이 75~97%)의 유효 깊이 중 가까운 쪽 10% 값부터 +0.35 m(베이스 두께) 안의 점만 모아 중앙값.
+BASE_X = (0.10, 0.90)
+BASE_Y = (0.75, 0.97)
+BASE_DEPTH_BAND = 0.35
+
+
 def depth_in_box(box, depth):
+    height, width = depth.shape
+    x1, y1, x2, y2 = box
+    xlo = max(0, int(x1 + BASE_X[0] * (x2 - x1)))
+    xhi = min(width, int(x1 + BASE_X[1] * (x2 - x1)))
+    ylo = max(0, int(y1 + BASE_Y[0] * (y2 - y1)))
+    yhi = min(height, int(y1 + BASE_Y[1] * (y2 - y1)))
+    if xhi <= xlo or yhi <= ylo:
+        return None
+    roi = depth[ylo:yhi, xlo:xhi]
+    valid = roi[np.isfinite(roi) & (roi >= 0.15) & (roi <= 10.0)]
+    if valid.size < 20:
+        return None
+    near = float(np.percentile(valid, 10))
+    body = valid[(valid >= near - 0.05) & (valid <= near + BASE_DEPTH_BAND)]
+    if body.size < max(15, 0.05 * roi.size):
+        return None
+    return float(np.median(body))
+
+
+def depth_in_box_center_band(box, depth):   # [원본] 아래 함수가 원래 depth_in_box (비교용으로 이름만 바꿔 남김)
     height, width = depth.shape
     x1, y1, x2, y2 = box
     xlo = max(0, int(x1 + 0.25 * (x2 - x1)))

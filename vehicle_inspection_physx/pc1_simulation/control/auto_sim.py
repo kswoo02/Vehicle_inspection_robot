@@ -1068,9 +1068,22 @@ def _auto_step(dt):
             AUTO["s_speed"] = 0.8 * AUTO.get("s_speed", 0.0) + 0.2 * math.hypot(x - prev[0], y - prev[1]) / max(dt, 1e-6)
         AUTO["s_prev"] = (x, y)
         refresh_lynx_observation()
-        if AUTO.get("escape"):                                       # [수정] 좁은 자리 빠져나오기 (복구 동작) ([원본] 없음)
+        if AUTO.get("close_follow_guard") and not close_follow_motion_ready():
+            drive = AUTO.get("drive")
+            if drive is not None and drive["status"] == "run":
+                drive["v"] = 0.0
+                drive["blocked_t"] = 0.0
+                paused_at = AUTO.setdefault("close_follow_paused_at", AUTO["t"])
+                if AUTO["t"] - paused_at >= 12.0:
+                    drive["status"] = "lynx_wait_timeout"
+            AUTO["hold"] = (x, y, th)
+            if AUTO["mode"] == "wheel":
+                holo_drive(0.0, 0.0, 0.0, dt, emergency=True)
+        elif AUTO.get("escape"):                                     # 좁은 자리 빠져나오기
+            AUTO.pop("close_follow_paused_at", None)
             _escape_step(dt)                                         #        이 동안 _drive_step(정지 유지 _hold)이 명령을 덮어쓰지 않게 건너뜀
         else:
+            AUTO.pop("close_follow_paused_at", None)
             _drive_step(dt)
         # [원본] _drive_step(dt)
         _lynx_step(dt)

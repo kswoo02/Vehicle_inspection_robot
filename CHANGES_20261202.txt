@@ -1,0 +1,57 @@
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_demo/run_lynx_demo.sh:2:# [수정 2026-12-02 사용자] Lynx 근접 추종·회수·함께 복귀 전체 시연을 한 번에 실행 (Isaac 켜기 -> 장면 -> 배치 -> Lynx 비전 -> 녹화 -> 미션).
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_demo/place_items.py:1:# [수정 2026-12-02 사용자] Lynx 시연 배치: 운전석 썬연료(원래) + 뒷좌석 썬연료 하나 더(도검류 자리), 도검류는 맵 밖으로. kit_inject.py 로 넣음.
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_demo/stage_watch.py:1:# [수정 2026-12-02 사용자] 미션 단계·주요 로그를 터미널에 출력 (끝나면 종료):  python3 -I stage_watch.py <이 폴더>
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_demo/q.py:1:# [수정 2026-12-02 사용자] Isaac(MCP :8766) 안에서 파이썬 한 줄 실행하고 stdout 출력:  python3 -I q.py "<코드>"
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_demo/stop_lynx_demo.sh:2:# [수정 2026-12-02 사용자] 시연 멈춤 + rosbag 정상 종료 + Lynx 비전 끄기. --video 면 마지막 bag 을 mp4 로.
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_vision.py:24:# [수정 2026-12-02] 거리는 박스 아래쪽 '바퀴 달린 몸체(베이스)' 영역에서 가장 가까운 덩어리로 잰다.
+vehicle_inspection_physx/pc1_simulation/scripts/lynx_vision.py:64:    # [수정 2026-12-02] 멀리서는(약 4 m 이상) Stretch 몸통이 띠 폭보다 가늘어 배경(10 m 밖·무한대)이 절반 넘게 섞인다.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:251:    """[수정 2026-12-02 사용자] 물품을 건너뛸 때 집기 자리(문턱에 바짝)에서 보고 있던 방향 반대로 똑바로 뒤로 빠진다.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:380:    # [수정 2026-12-02 사용자] 문당 3번만 본다: 기본 높이 수평, 낮은 높이 수평, 높은 높이 + 손목 30° 숙임(눕힌 물체용 유지).
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:473:            # [수정 2026-12-02 사용자] 30° 숙여 본 단계에서도 도검류뿐 아니라 모든 위험물을 집기 대상으로 넘긴다
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:896:        # [수정 2026-12-02 사용자] 60 -> 400: 가까운 순 60개는 반경 ~0.9 m 뿐이라 문 끝 밖(1 m 넘게)의 자리를 못 봄.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:976:            # [수정 2026-12-02 사용자] 연속 두 측정 일치 허용 살짝 넓힘 0.05 -> 0.08 m
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1015:        # [수정 2026-12-02 사용자] 진입 지점이 열린 문 사이 깊숙이 잡히면 거기서 멈춰 몸통 여유 4.6 cm -> 주행이 출발을 거부해
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1109:    # [수정 2026-12-02 사용자 1번] 조준은 '바구니 안쪽 중 팔이 닿는 점'(place, 없으면 가운데). 채점은 아래에서 가운데 그대로.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1213:        # [수정 2026-12-02 사용자] 옆으로 옮겨 다시 보기(최대 4자리 x 보기) 끔 -> 문당 3번. 위험물 없는 문에서 200 s 넘게 걸렸음.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1262:                # [수정 2026-12-02 사용자] 넘겨줄 자리는 집고 나온 다음에 찾는다 (집기 전 확인으로 건너뛰지 않음).
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1335:            await back_off_after_skip(tag)   # [수정 2026-12-02 사용자] 집기 자리에서 뒤로 빠진 뒤 다음으로 ([원본] 없음)
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1364:    """[수정 2026-12-02 사용자] 카메라 추종 Lynx 비키기: Stretch 경로에서 멀어지는 옆 방향(±90°)으로 돌아 distance 만큼 가고 다시 돌아본다.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1407:        if not skip_wait:                                      # [수정 2026-12-02] 비킨 직후 한 구간은 붙기를 기다리지 않음
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1414:        # [수정 2026-12-02 사용자] 경로가 Lynx 때문에만 막히면 Lynx 에게 비키라고 하고 다시 계획 (최대 2번).
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1430:        # [수정 2026-12-02 사용자] 구간마다 가는 방향으로 몸을 돌리고 이동 (face_path=True), 재시도는 받은 tries 그대로.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1482:HOME_MEET_DIST = 1.15   # [수정 2026-12-02 사용자] 복귀 전 Stretch 가 Lynx 앞으로 다가가는 거리 (= 근접 추종 간격)
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1485:HOME_DOOR_OUT = 0.9     # [수정 2026-12-02 사용자] 열린 문이 차 옆면에서 튀어나온 길이
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1486:HOME_LANE_GAP = 1.0     # [수정 2026-12-02 사용자] 문 끝에서 더 떨어져 지나가는 거리 (Lynx 가 문 모서리에 안 걸리게)
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1490:    """[수정 2026-12-02 사용자] 복귀 경유점: 차 옆이면 먼저 문 끝보다 바깥 차선으로 나간 뒤 그 차선으로 차 끝까지, 그다음 출발점.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1512:    """[수정 2026-12-02 사용자] 복귀를 Lynx 근접 추종으로 (go_other_side 와 같은 틀). Lynx 가 20 s 안에 못 붙으면 예전처럼 혼자 nav."""
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1516:    # [수정 2026-12-02 사용자] 출발 전에 Stretch 가 먼저 Lynx 쪽으로 다가가 거리를 줄인다 (Lynx 는 거의 안 움직여도 되게).
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1540:            # [수정 2026-12-02 사용자] 문 바깥 차선으로 돌아서 복귀 (경유점마다 Lynx 붙기 확인)
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1570:AROUND_END = 1.8    # [수정 2026-12-02 사용자] 차 끝에서 떨어져 도는 거리 ([원본] 1.0)
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1571:AROUND_SIDE = 1.0   # [수정 2026-12-02 사용자] 차 옆면에서 떨어져 도는 거리 ([원본] 0.6)
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1581:    # [수정 2026-12-02 사용자] 차 끝을 크게 돈다: 끝에서 1.0 -> AROUND_END, 옆에서 0.6 -> AROUND_SIDE.
+vehicle_inspection_physx/pc1_simulation/navigation/auto_mission.py:1932:            # [수정 2026-12-02 사용자] 복귀도 Lynx 를 데리고 간다: 반대편 건너가기와 같은 근접 추종(0.5 m 구간마다 Lynx 붙기 확인).
+vehicle_inspection_physx/pc1_simulation/world/scene.py:11:    doors={"door_fr": -75.0, "door_rr": -75.0, "door_fl": 75.0, "door_rl": 75.0},   # [수정 2026-12-02] 문 75° (손가락-뒷문 접촉 여유)
+vehicle_inspection_physx/pc1_simulation/world/scene.py:88:        # [수정 2026-12-02] 에셋 경첩 한계(0~±70°)보다 크게 열면 물리가 70° 로 밀어냄 -> 장면에서만 한계를 연 각도까지 넓힘 (.usd 파일은 그대로)
+vehicle_inspection_physx/pc1_simulation/world/setup_auto.py:34:    "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -8.70, 0.560 + 0.011, 180.0),   # [수정 2026-12-02] 뒷좌석 (반대편), 눕힘 일직선, 손잡이 문 쪽 - 위험
+vehicle_inspection_physx/pc1_simulation/world/setup_auto.py:36:    "WaterBottle_4": ("water_bottle.usda", 2.60, -7.75, 0.581 + 0.015, 0.0),   # [수정 2026-12-02] 조수석 (반대편) - 정상 (단검과 자리 바꿈)
+vehicle_inspection_physx/pc1_simulation/world/setup_stretch.py:46:DOOR_OPEN = {"door_fr": -75.0, "door_rr": -75.0, "door_fl": 75.0, "door_rl": 75.0}   # 문 모두 열림 (사용자)  [수정 2026-12-02] 75°
+vehicle_inspection_physx/pc1_simulation/world/setup_stretch.py:88:    # [수정 2026-12-02] 에셋 경첩 한계(0~±70°)보다 크게 열면 물리가 70° 로 밀어냄 -> 장면에서만 한계를 연 각도까지 넓힘 (.usd 파일은 그대로)
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:22:# [수정 2026-12-02 사용자] Stretch 를 놓치면 빠져나간 쪽으로 제자리 회전하며 찾는다.
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:28:YIELD_TRACK = 0.50   # [수정 2026-12-02] 비키기 회전각 계산용 좌우 바퀴 간격 (m, 미끄럼 포함 추정치)
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:52:            # [수정 2026-12-02 사용자] Isaac 라이다는 못 맞힌 빔을 -1 또는 0.0 으로 준다. 0.0 도 '비어 있음'으로 본다.
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:124:        self.last_seen = None   # [수정 2026-12-02] (시각, 방향) 마지막으로 Stretch 가 보인 때
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:130:            self.last_seen = (now, bearing)   # [수정 2026-12-02] 놓쳤을 때 찾을 방향
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:142:    def command(self, kind, now, *, at_basket=False, distance=None, angle=None):   # [수정 2026-12-02] angle (yield)
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:160:        # [수정 2026-12-02 사용자] 비키기: 제자리에서 angle 만큼 돌고 distance 만큼 앞으로 간 뒤 다시 -angle 돌아 원래 방향을 본다.
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:233:        """[수정 2026-12-02] 비키기 진행 (엔코더 기준). 좌/우 앞쪽 이동 차 / 바퀴 폭 = 회전각."""
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:269:            # [수정 2026-12-02 사용자] 화면 가장자리로 빠져나갔으면 그쪽으로 돌며 찾기 ([원본] 바로 target_unavailable 정지)
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:311:        # [수정 2026-12-02] yield 분기 추가 ([원본] velocity, turning = self._reverse(now) if self.mode == "reverse" else self._track(now, work))
+vehicle_inspection_physx/pc1_simulation/control/lynx_controller.py:324:            if self.mode in ("reverse", "yield"):   # [수정 2026-12-02] yield 도 막히면 끝 ([원본] == "reverse")
+vehicle_inspection_physx/pc1_simulation/control/lynx_basket.py:8:# [수정 2026-12-02] 놓는 점: 테두리에서 이만큼 안쪽 (물품 반경 ~0.035 m + 여유), 팔 한계에서 이만큼 안쪽으로 조준
+vehicle_inspection_physx/pc1_simulation/control/lynx_basket.py:35:        # [수정 2026-12-02 사용자] 크기 허용 살짝 넓힘 0.75~1.25 -> 0.70~1.30
+vehicle_inspection_physx/pc1_simulation/control/lynx_basket.py:96:    # [수정 2026-12-02 사용자] 테두리 높이 허용 살짝 넓힘 0.09 -> 0.12 m (실측 테두리 0.66 m vs 설정 0.728 m, 7 cm 차이)
+vehicle_inspection_physx/pc1_simulation/control/lynx_basket.py:102:    # [수정 2026-12-02 사용자 1번] 바구니 가운데가 팔 범위를 조금 벗어나도 버리지 않고, 바구니 안쪽 중 팔이 닿는 점(place)에 놓는다.
+vehicle_inspection_physx/pc1_simulation/control/lynx_basket.py:107:    # [수정 2026-12-02 사용자] 옆 어긋남 허용 살짝 넓힘 0.16 -> 0.20 m
+vehicle_inspection_physx/pc1_simulation/control/auto_sim.py:50:    m_base=0.08, m_arm=0.10,                   # 집기: 베이스-차/문, 팔-실내 최소 여유  [수정 2026-12-02] 손가락-뒷문 아래 접촉 -> 팔 여유 +7 cm (+3, +5 cm 로도 접촉)
+vehicle_inspection_physx/pc1_simulation/control/auto_sim.py:327:    # [수정 2026-12-02 사용자] 지금은 Lynx(바구니) 위치를 시뮬레이터 값에서 받아온다 (Stretch 는 Lynx 에 명령만 보냄).
+vehicle_inspection_physx/pc1_simulation/ros2_bridge/lynx_handover.py:230:        # [수정 2026-12-02] yield 명령의 angle 전달 ([원본] angle 없음)

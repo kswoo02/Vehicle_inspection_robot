@@ -3,8 +3,12 @@ import os
 
 HOME = os.path.expanduser("~")
 DL = HOME + "/Downloads/"
-ROOT_PKG = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
-ROOT = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+ROOT_PKG = "/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/"
+# [원본] ROOT_PKG = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
+# [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
+ROOT = "/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/"
+# [원본] ROOT = "/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/"
 
 MAP_USD = ROOT_PKG + "pc1_simulation/assets/maps/korean_checkpoint_short.usda"   # 서브레이어로만 사용, 저장 금지 (짧은 판)
 CAR_USD = DL + "sonata_isaac_clean.usd"
