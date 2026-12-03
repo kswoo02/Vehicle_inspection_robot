@@ -11,9 +11,12 @@ Stretch가 차 안의 위험물(썬연료)을 집어 Lynx 바구니에 넣습니
 | ├ `external/Downloads/` | 차(sonata), Stretch URDF/USD, 썬연료, 생수·휴지, 바구니 |
 | └ `external/tools/isaacsim-mcp-server` | Isaac MCP 확장 (127.0.0.1:8766) |
 | `mobile_vehicle_inspection_robot_system/` | Lynx 로봇과 바구니 USD (`pc1_simulation/assets/lynx/lynx_cargo_v2.usd`) |
-| `vehicle_inspection_sim2real/`, `stretch4_checkpoint_sim/`, `door_opening/` | 같이 작업하던 보조 패키지 (참고, 그리퍼 근거 자료) |
-| `env_snapshot/` | 원래 PC 환경 기록: 버전, YOLO venv 패키지 목록(`pip freeze`), Isaac 사용자 설정 |
+| `vehicle_inspection_sim2real/` | 실물 이전을 위한 ROS 2 및 위치 추정 참고 구현 |
+| `door_opening/` | YOLO 학습 데이터 생성 및 모델 학습 스크립트 |
+| `env_snapshot/` | 원래 PC 환경 기록: 버전, YOLO venv 패키지 목록(`pip freeze`) |
 | `CHANGES_20261202.txt` | 이번에 바꾼 코드 위치 (`[수정 2026-12-02]` 주석. 바로 아래 `[원본]`에 원래 코드가 있음) |
+
+2026-12-03 정리: 이전 고정 경로 검문 시뮬레이션(`stretch4_checkpoint_sim/`), 사용하지 않는 긴 맵 사본(`external/Downloads/korean_checkpoint(1).usda`), 이전 PC의 Isaac 사용자 설정은 Git 커밋 `06c9898`에서 확인할 수 있습니다. 현재 시연용 코드·에셋·모델과 관제 UI는 유지했습니다.
 
 ## 2. 필요한 환경 (원래 PC 기준, `env_snapshot/versions.txt`)
 | 항목 | 버전 |

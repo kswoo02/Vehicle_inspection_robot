@@ -1,7 +1,0 @@
-# 선택 사항: config.py 의 DETECTOR = "yolo" 로 바꿀 때만 필요 (기본은 ground_truth 라 없어도 4단계가 돕니다)
-# 이 PC 에서 확인한 버전 (CUDA 12.8 용 torch). GPU 드라이버에 맞는 torch 를 쓰세요.
-ultralytics==8.4.220
-torch==2.11.0
-torchvision==0.26.0
-numpy
-pillow

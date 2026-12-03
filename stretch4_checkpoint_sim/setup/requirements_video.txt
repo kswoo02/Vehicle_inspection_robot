@@ -1,3 +1,0 @@
-# 선택 사항: 녹화 프레임을 webm(VP9) 으로 만들 때 (tools/encode_video.py)
-opencv-python-headless
-numpy
