@@ -26,7 +26,13 @@
       }).catch(() => {});
     }
   });
-  const tickClock = () => { $('#clock').textContent = UI.clock(); };
+  // [수정 2026-12-03 사용자] 우상단 시계 = 시뮬레이션 시간 (브리지 pose 의 sim_t). 아직 안 왔으면 현재 시각
+  // [원본] const tickClock = () => { $('#clock').textContent = UI.clock(); };
+  const tickClock = () => {
+    if (state.simT == null) { $('#clock').textContent = UI.clock(); return; }
+    const t = Math.max(0, Math.floor(state.simT)), p = (n) => String(n).padStart(2, '0');
+    $('#clock').textContent = `SIM ${p(Math.floor(t / 3600))}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}`;
+  };
   tickClock(); setInterval(tickClock, 1000);
 
   // ---------- 검문 시작 카드 ----------
@@ -292,6 +298,7 @@
       case 'pose':
         if (!mine(m)) break;
         plan.robot(m.robot, m.x, m.y);
+        if (m.sim_t != null) { state.simT = m.sim_t; tickClock(); }
         break;
       case 'playback':
         if (mine(m)) updatePlayback(m);

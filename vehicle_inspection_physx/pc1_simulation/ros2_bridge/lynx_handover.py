@@ -70,6 +70,11 @@ class LynxHandover:
             self.spin, name="vinsp.lynx_handover",
         )
 
+    def _now(self):
+        """[수정 2026-12-03 사용자] Lynx 타이머·센서 유효시간을 시뮬레이션 시간으로 (실시간보다 느리게 돌면 벽시계 40 s 가
+        시뮬 수십 초로 줄어 call_timeout). [원본] time.monotonic()"""
+        return float(self.scene["AUTO"].get("t", 0.0))
+
     def prepare_visual(self):
         import numpy as np
         import omni.usd
@@ -91,15 +96,15 @@ class LynxHandover:
 
     def on_target(self, message):
         target = message.vector
-        self.controller.see(time.monotonic(), target.x, target.y, target.z)
+        self.controller.see(self._now(), target.x, target.y, target.z)
 
     def on_scan(self, message):
         scan = Scan.from_message(message, self.scan_mount, isaac=True)
-        self.controller.scan = None if scan is None else (time.monotonic(), scan)
+        self.controller.scan = None if scan is None else (self._now(), scan)
 
     def step(self):
         auto = self.scene["AUTO"]
-        velocity = self.controller.step(time.monotonic(), work=auto.get("work", False))
+        velocity = self.controller.step(self._now(), work=auto.get("work", False))
         self.scene["robot2"].wheels(*velocity)
         auto["lynx"] = {"mode": self.controller.mode, "why": self.controller.why}
 
@@ -111,7 +116,7 @@ class LynxHandover:
         if status.get("event") == "close_follow":
             if self.motion_id is not None and status.get("id") == self.motion_id:
                 depth = status.get("depth")
-                self.close_feedback = (time.monotonic(), depth) if finite(depth) and depth > 0.0 else None
+                self.close_feedback = (self._now(), depth) if finite(depth) and depth > 0.0 else None
             return
         state = status.get("state")
         if self.pending is not None and status.get("id") == self.pending and isinstance(state, str):
@@ -119,14 +124,14 @@ class LynxHandover:
 
     def close_follow_ready(self, maximum):
         feedback = self.close_feedback
-        return (feedback is not None and time.monotonic() - feedback[0] <= SENSOR_TTL
+        return (feedback is not None and self._now() - feedback[0] <= SENSOR_TTL
                 and feedback[1] <= maximum)
 
     def on_follow(self, message):
         v, w = message.linear.x, message.angular.z
         auto = self.scene["AUTO"]
         if math.isfinite(v) and math.isfinite(w):
-            auto["lynx_follow_cmd"] = (time.monotonic(), v, w)
+            auto["lynx_follow_cmd"] = (self._now(), v, w)
         else:
             auto.pop("lynx_follow_cmd", None)
 
@@ -217,7 +222,7 @@ class LynxHandover:
             self.finish(request_id, "invalid")
 
     def on_visual_command(self, request_id, kind, command):
-        now = time.monotonic()
+        now = self._now()
         if request_id == self.active:
             self.last_command = now
             return
@@ -248,7 +253,7 @@ class LynxHandover:
     def spin(self, _event):
         for _ in range(4):
             self.executor.spin_once(timeout_sec=0.0)
-        now = time.monotonic()
+        now = self._now()
         if (self.controller is not None and self.controller.mode == "follow_close"
                 and now >= self.next_close_feedback):
             self.publish(self.status, {"event": "close_follow", "id": self.motion_id,
@@ -258,7 +263,7 @@ class LynxHandover:
             status = self.controller.result
             if self.scene["AUTO"].get("cb_error"):
                 status = "aborted"
-            elif status is None and time.monotonic() - self.last_command > 2.0:
+            elif status is None and self._now() - self.last_command > 2.0:
                 status = "timeout"
             if status is not None:
                 request_id, self.active = self.active, None
@@ -291,7 +296,7 @@ class LynxHandover:
             nonlocal next_send
             if self.closed or self.reply is not None:
                 return True
-            now = time.monotonic()
+            now = self._now()
             if now >= next_send:
                 self.publish(self.commands, command)
                 next_send = now + 0.25

@@ -4,7 +4,7 @@
 Isaac 은 ROS 2 로 `/clock /joint_states /jt128/{left,right}/points` 를 내고 `/cmd_vel` 만 받는다 (`pc1_simulation/ros2_bridge/ros2_io.py`).
 PC2 `pc2_control/ros2_ws/src/vinsp_base`: URDF 기반 바퀴 오도메트리, 두 라이다 합치기, pointcloud_to_laserscan, slam_toolbox.
 검증 (2026-11-30): 25 s 주행에서 오도메트리 최대 1.0 cm / 0.6°, slam 1.7 cm / 1.1°. 취약 지점 목록: docs/SIM2REAL_RISKS.md
-메인(기능 구현) 패키지는 `~/vehicle_inspection_physx`.
+메인(기능 구현) 패키지는 `/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx`.
 ```bash
 # PC2 (ROS 2 Jazzy)
 cd pc2_control/ros2_ws && colcon build --symlink-install && source install/setup.bash
@@ -14,14 +14,14 @@ ros2 launch vinsp_base bringup.launch.py use_sim_time:=true
 
 
 폴더 구조는 팀 패키지 `Vehicle_inspection_robot-ltj.zip` 의 `mobile_vehicle_inspection_robot_system/` 구조를 따른다 (구조만 참조, 내용은 v7).
-v6(`~/door_opening`)의 동작을 가져오고 가상 라이다를 **Hesai JT128 ×2 (Isaac RTX)** 로 바꿨다. UI(`~/Vehicle_inspection_robot/inspection_ui`)는 고치지 않고 그대로 붙는다.
+v6(`~/door_opening`)의 동작을 가져오고 가상 라이다를 **Hesai JT128 ×2 (Isaac RTX)** 로 바꿨다. UI(`/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui`)는 고치지 않고 그대로 붙는다.
 
 ```
 vehicle_inspection_sim2real/
 ├─ docs/                         변경 기록 (v6 → v7)
 ├─ shared/models/                YOLO 가중치 (bottle_seg, door_seg, team_v1/{grasp_seg_960, grasp_seg_640, vehicle_det, robot_det})
 ├─ pc1_simulation/               Isaac Sim 5.1 쪽 (PC1)
-│   ├─ assets/                   에셋 목록 (파일은 ~/Downloads, 복사 안 함)
+│   ├─ assets/                   에셋 목록 (파일은 /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads, 복사 안 함)
 │   ├─ config/paths.py           에셋·프림 경로
 │   ├─ world/                    장면: setup_auto.py (진입점), setup_stretch.py, scene.py (헤드리스 시험용)
 │   ├─ robots/robot1/            Stretch 4: stretch.py (관절·그리퍼), stretch_task.py, robot_jt128.py (JT128 부착)
@@ -45,7 +45,7 @@ vehicle_inspection_sim2real/
 # 1) Isaac (GUI + MCP) — RTX 라이다용 motion BVH 인자 포함
 ~/vehicle_inspection_sim2real/pc1_simulation/scripts/start_isaac_jt128.sh
 # 2) UI + 브리지 (UI 에서 [검사 시작] -> Isaac 에서 미션)
-cd ~/Vehicle_inspection_robot/inspection_ui && python3 tools/isaac_inject.py ~/vehicle_inspection_sim2real/pc1_simulation/ros2_bridge/isaac_ui_bridge.py
+cd /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui && python3 tools/isaac_inject.py ~/vehicle_inspection_sim2real/pc1_simulation/ros2_bridge/isaac_ui_bridge.py
 # UI 없이 미션만 (MCP execute_script):
 #   import builtins; builtins.AUTO_NS={"__name__":"auto_ns"}
 #   exec(open('/home/rokey/vehicle_inspection_sim2real/pc1_simulation/world/setup_auto.py').read(), builtins.AUTO_NS)
@@ -60,5 +60,5 @@ for t in pc1_simulation/tests/standalone/test_*.py pc2_control/web/backend/inspe
 cd ~ && ~/isaacsim/python.sh ~/vehicle_inspection_sim2real/pc1_simulation/tests/lidar/check_jt128_scene.py    # 헤드리스 JT128
 ```
 
-공유: venv 2개 (`~/door_opening/.venv_yolo`, `.venv_inspection`), Roboflow 키 `~/door_opening/inspection_rf/roboflow.env` (zip 에 넣지 않음).
+공유: venv 2개 (`/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/.venv_yolo`, `.venv_inspection`), Roboflow 키 `~/door_opening/inspection_rf/roboflow.env` (zip 에 넣지 않음).
 변경 내용과 실행 기록: `docs/CHANGES_v6_to_v7.md`.

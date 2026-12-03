@@ -1,4 +1,4 @@
-"""isaac_ui_bridge.py 순수 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/standalone/test_ui_bridge.py"""
+"""isaac_ui_bridge.py 순수 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/tests/standalone/test_ui_bridge.py"""
 import asyncio
 import math
 import os

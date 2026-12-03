@@ -238,7 +238,8 @@ def _hand_watch():
         x, y, th = base_pose2d()
         H["lost"] = dict(t=round(AUTO["t"], 2), phase=AUTO.get("state"), pad=_gn.round(pad_world()[0], 3).tolist(),
                          base=[round(x, 3), round(y, 3)], defl=s["defl"])
-        log("손 상태: 물품 놓침", **H["lost"])
+        log("손 상태: 물품 놓침", **{("lost_t" if k == "t" else k): v for k, v in H["lost"].items()})   # [2026-12-03] log 의 t 와 겹쳐 TypeError
+        # [원본] log("손 상태: 물품 놓침", **H["lost"])
 
 
 def grip_set(kind, **kw):

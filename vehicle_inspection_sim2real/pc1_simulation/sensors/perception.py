@@ -123,7 +123,7 @@ def _backproject(mask, depth, T_wc):
     return (T_wc @ pc.T).T[:, :3], np.stack([u, v], 1)
 
 
-YOLO_PY = "/home/rokey/door_opening/.venv_yolo/bin/python"
+YOLO_PY = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/.venv_yolo/bin/python"
 YOLO_SCRIPT = "/home/rokey/vehicle_inspection_sim2real/pc1_simulation/sensors/yolo_infer.py"
 YOLO_WEIGHTS = "/home/rokey/vehicle_inspection_sim2real/shared/models/door_seg/weights/best.pt"
 

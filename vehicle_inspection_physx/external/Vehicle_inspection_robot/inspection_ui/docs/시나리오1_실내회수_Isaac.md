@@ -12,7 +12,7 @@ BRD v3.4 시나리오 1을 지금 구현된 기능에 맞게 고친 대본이다
 - **차량:** 세단 1대, 생수 4병 (운전석, 좌측 뒷좌석, 조수석, 우측 뒷좌석)
 
 ## 시연 준비
-1. `bash ~/Vehicle_inspection_robot/inspection_ui/tools/start_isaac_ui.sh` — 앱 서버, Isaac Sim, 브리지를 켬
+1. `bash /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui/tools/start_isaac_ui.sh` — 앱 서버, Isaac Sim, 브리지를 켬
 2. Isaac 화면에 차(문 4개 열림), Stretch, Lynx 가 보이고, 앱 오른쪽 위에 **서버 연결됨** 이 뜬다
 
 ## 절차

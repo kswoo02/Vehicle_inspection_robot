@@ -373,7 +373,12 @@ def handle_event(conn, e: dict) -> tuple[dict, list[dict], list[dict]]:
             _last_pose_log[key] = mono
             conn.execute("INSERT INTO robot_logs (inspection_id, robot, at, x, y, yaw, state, event) VALUES (?, ?, ?, ?, ?, ?, NULL, 'pose')",
                          (iid, robot, t, x, y, yaw))
-        return {"ok": True}, [{"type": "pose", "inspection_id": iid, "robot": robot, "x": x, "y": y, "yaw": yaw}], []
+        msg = {"type": "pose", "inspection_id": iid, "robot": robot, "x": x, "y": y, "yaw": yaw}
+        sim_t = _num(e.get("sim_t"), "sim_t") if e.get("sim_t") is not None else None   # [2026-12-03 사용자] 화면 시계용 시뮬 시간
+        if sim_t is not None:
+            msg["sim_t"] = sim_t
+        return {"ok": True}, [msg], []
+        # [원본] return {"ok": True}, [{"type": "pose", "inspection_id": iid, "robot": robot, "x": x, "y": y, "yaw": yaw}], []
 
     if kind == "capture":
         zone = _zone(e)

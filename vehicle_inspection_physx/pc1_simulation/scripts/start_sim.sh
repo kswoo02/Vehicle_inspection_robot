@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Isaac Sim 켜고 맵·차·로봇까지 한 번에 올린다. 끝나면 mission.sh 로 시나리오 시작.
-#   bash ~/vehicle_inspection_physx/pc1_simulation/scripts/start_sim.sh
+#   bash /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/scripts/start_sim.sh
 # 이미 Isaac 이 켜져 있으면 장면만 새로 만든다.
 set -euo pipefail
 S="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ISAAC_RUN="${ISAAC_RUN:-$HOME/tools/isaacsim-mcp-server/scripts/run_isaac_sim.sh}"
+ISAAC_RUN="${ISAAC_RUN:-/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/tools/isaacsim-mcp-server/scripts/run_isaac_sim.sh}"
 LOG_DIR="$S/../../output/logs"; mkdir -p "$LOG_DIR"
 port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 

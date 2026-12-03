@@ -8,14 +8,14 @@ motion BVH 인자는 필요 없다 (일반 run_isaac_sim.sh 로 실행 가능).
 
 
 폴더 구조는 팀 패키지 `Vehicle_inspection_robot-ltj.zip` 의 `mobile_vehicle_inspection_robot_system/` 구조를 따른다 (구조만 참조, 내용은 v7).
-v6(`~/door_opening`)의 동작을 가져오고 가상 라이다를 **Isaac PhysX 회전 라이다 ×2** 로 바꿨다. UI(`~/Vehicle_inspection_robot/inspection_ui`)는 고치지 않고 그대로 붙는다.
+v6(`~/door_opening`)의 동작을 가져오고 가상 라이다를 **Isaac PhysX 회전 라이다 ×2** 로 바꿨다. UI(`/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui`)는 고치지 않고 그대로 붙는다.
 
 ```
 vehicle_inspection_physx/
 ├─ docs/                         변경 기록 (v6 → v7)
 ├─ shared/models/                YOLO 가중치 (bottle_seg, door_seg, team_v1/{grasp_seg_960, grasp_seg_640, vehicle_det, robot_det})
 ├─ pc1_simulation/               Isaac Sim 5.1 쪽 (PC1)
-│   ├─ assets/                   에셋 목록 (파일은 ~/Downloads, 복사 안 함)
+│   ├─ assets/                   에셋 목록 (파일은 /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads, 복사 안 함)
 │   ├─ config/paths.py           에셋·프림 경로
 │   ├─ world/                    장면: setup_auto.py (진입점), setup_stretch.py, scene.py (헤드리스 시험용)
 │   ├─ robots/robot1/            Stretch 4: stretch.py (관절·그리퍼), stretch_task.py, robot_jt128.py (JT128 부착)
@@ -37,24 +37,24 @@ vehicle_inspection_physx/
 ## 실행
 ```bash
 # 1) Isaac (GUI + MCP) — RTX 라이다용 motion BVH 인자 포함
-~/vehicle_inspection_physx/pc1_simulation/scripts/start_isaac_jt128.sh
+/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/scripts/start_isaac_jt128.sh
 # 2) UI + 브리지 (UI 에서 [검사 시작] -> Isaac 에서 미션)
-cd ~/Vehicle_inspection_robot/inspection_ui && python3 tools/isaac_inject.py ~/vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py
+cd /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui && python3 tools/isaac_inject.py /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py
 # UI 없이 미션만 (MCP execute_script):
 #   import builtins; builtins.AUTO_NS={"__name__":"auto_ns"}
-#   exec(open('/home/rokey/vehicle_inspection_physx/pc1_simulation/world/setup_auto.py').read(), builtins.AUTO_NS)
+#   exec(open('/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/world/setup_auto.py').read(), builtins.AUTO_NS)
 #   exec("import asyncio\nAUTO_TASK=asyncio.ensure_future(mission(wait_car=False))", builtins.AUTO_NS)
 # 상태
-python3 -I ~/vehicle_inspection_physx/pc1_simulation/scripts/mcp_status.py
+python3 -I /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/scripts/mcp_status.py
 ```
 
 ## 시험
 ```bash
 for t in pc1_simulation/tests/standalone/test_*.py pc2_control/web/backend/inspection_rf/test_inspection_rf.py; do python3 -I $t; done
-cd ~ && ~/isaacsim/python.sh ~/vehicle_inspection_physx/pc1_simulation/tests/lidar/check_jt128_scene.py    # 헤드리스 JT128
+cd ~ && ~/isaacsim/python.sh /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/tests/lidar/check_jt128_scene.py    # 헤드리스 JT128
 ```
 
-공유: venv 2개 (`~/door_opening/.venv_yolo`, `.venv_inspection`), Roboflow 키 `~/door_opening/inspection_rf/roboflow.env` (zip 에 넣지 않음).
+공유: venv 2개 (`/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/.venv_yolo`, `.venv_inspection`), Roboflow 키 `~/door_opening/inspection_rf/roboflow.env` (zip 에 넣지 않음).
 변경 내용과 실행 기록: `docs/CHANGES_v6_to_v7.md`.
 
 ## 접근·집기 모듈 (메인, 2026-11-30)

@@ -14,30 +14,30 @@ from pxr import Gf, Sdf, UsdGeom, UsdPhysics
 
 # [수정] 새 맵 (같은 도로를 짧게 자른 판, 2026-11-30 사용자 제공) - 패키지 안 사본. 서브레이어로만, 저장 금지
 # [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
-MAP = "/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
-# [원본] MAP = "/home/rokey/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
-# [원본] MAP = "/home/rokey/Downloads/korean_checkpoint(1).usda"
-CAR = "/home/rokey/Downloads/sonata_isaac_clean.usd"
+MAP = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
+# [원본] MAP = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/assets/maps/korean_checkpoint_short.usda"
+# [원본] MAP = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/korean_checkpoint(1).usda"
+CAR = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/sonata_isaac_clean.usd"
 CARP = "/World/Vehicles/Sonata"
 # ---- 로봇 에셋 (v6 옴니휠): URDF import 하지 않고 USD 를 참조로 넣는다 ----
 import os as _os
-STRETCH_DIRS = [_os.path.expanduser("~/Downloads/stretch4_urdf_v6"),
-                "/home/rokey/door_opening/assets/stretch4_urdf_v6"]       # zip 에 같이 넣은 사본 (fix_paths.sh 가 $HOME 으로 바꿈)
+STRETCH_DIRS = [_os.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6"),
+                "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6"]       # zip 에 같이 넣은 사본 (fix_paths.sh 가 $HOME 으로 바꿈)
 STRETCH_DIR = next((d for d in STRETCH_DIRS if _os.path.exists(_os.path.join(d, "usd", "stretch4_sg4_omni.usd"))), None)
 if STRETCH_DIR is None:
     _src = next((d for d in STRETCH_DIRS if _os.path.exists(_os.path.join(d, "scripts", "build_omni_usd.py"))), None)
     raise FileNotFoundError("stretch4_sg4_omni.usd 없음: %s\n" % STRETCH_DIRS +
                             ("USD 만들기: cd ~ && ~/isaacsim/python.sh %s/scripts/build_omni_usd.py" % _src if _src else
-                             "~/Downloads/stretch4_urdf_v6_omni.zip 을 ~/Downloads 에 풀어 주세요"))
+                             "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6_omni.zip 을 /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads 에 풀어 주세요"))
 STRETCH_ASSET = dict(dir=STRETCH_DIR, usd=_os.path.join(STRETCH_DIR, "usd", "stretch4_sg4_omni.usd"),
                      urdf=_os.path.join(STRETCH_DIR, "urdf", "stretch4_sg4_omni.urdf"),       # Lula 를 쓸 때 이 URDF (롤러는 cspace 제외)
                      gains=_os.path.join(STRETCH_DIR, "scripts", "omni_gains.py"))
 builtins.STRETCH_ASSET = STRETCH_ASSET
 STRETCH_ROOT = builtins.STRETCH_ROOT = "/World/stretch"     # articulation root: /World/stretch/base_footprint, 관절: /World/stretch/joints/<이름>
-ITEMS_DIR = "/home/rokey/Downloads/water_tissue_drone/"
+ITEMS_DIR = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/water_tissue_drone/"
 ITEMS = {  # 이름: (파일, x, y, z, yaw)  운전석 쪽. 로봇 팔이 닿는 x <= 1.95 안쪽
     # [수정] 시나리오 1 물품 (위험물만 회수): 운전석에 썬연료(위험) + 휴지(안전). 생수는 뒷좌석으로 (setup_auto EXTRA_ITEMS)
-    "SunFuel": ("/home/rokey/Downloads/SunFuel(1).usdz", 1.80, -7.75, 0.581 + 0.015, 0.0),  # 운전석 시트
+    "SunFuel": ("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/SunFuel(1).usdz", 1.80, -7.75, 0.581 + 0.015, 0.0),  # 운전석 시트
     # [원본] "WaterBottle": ("water_bottle.usda", 1.80, -7.75, 0.581 + 0.015, 0.0),  # 운전석 시트
     "TissueRoll": ("tissue_roll.usda", 1.80, -7.98, 0.581 + 0.015, 0.0),    # 운전석 시트
 }
@@ -46,8 +46,8 @@ ROBOT_YAW = 0.0
 DOOR_OPEN = {"door_fr": -75.0, "door_rr": -75.0, "door_fl": 75.0, "door_rl": 75.0}   # 문 모두 열림 (사용자)  [수정 2026-12-02] 75°
 # [원본] DOOR_OPEN = {"door_fr": -70.0, "door_rr": -70.0, "door_fl": 70.0, "door_rl": 70.0}   # 문 모두 열림 (사용자)
 # 로봇 2: 패키지의 Lynx + 바구니 (참조만, 파일 수정 없음)
-PKG = "/home/rokey/Downloads/test_picup_truck_package/Downloads/"
-PKG_SCENE = "/home/rokey/Downloads/test_picup_truck_package/cobot3_ws/isaacpjt/M0609/scenes/test_picup_truck.usd"
+PKG = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/test_picup_truck_package/Downloads/"
+PKG_SCENE = "/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/test_picup_truck_package/cobot3_ws/isaacpjt/M0609/scenes/test_picup_truck.usd"
 LYNX_START = (-1.6, -9.6, 0.140)      # Lynx 바퀴 중심 높이 = 바퀴 반지름 0.135 + 5 mm (패키지 장면에서 바퀴 중심 z=0)
 LYNX_YAW = 0.0
 
@@ -166,11 +166,11 @@ print("stretch scene ready:", robot_path)
 
 # 제어 보정과 충돌 감시 (정지 상태에서 설정해야 articulation 이 유효하게 유지됨)
 # [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
-exec(open("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
-# [원본] exec(open("/home/rokey/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
+exec(open("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
+# [원본] exec(open("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch.py").read(), globals())
 # [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
-exec(open("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
-# [원본] exec(open("/home/rokey/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
+exec(open("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
+# [원본] exec(open("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/robots/robot1/stretch_task.py").read(), globals())
 for _k in ("sub", "art", "traj", "base", "seq_sub", "seq", "plan", "contact_sub", "kin", "usd_ops_ok", "carry_prims", "attached", "attach_check", "carry"):
     T_.pop(_k, None)
 # 게인은 USD 에 들어 있다 (omni_gains.py 와 비교만, 덮어쓰지 않음)

@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from vinsp_base import kiwi  # noqa: E402
 
-URDF = os.path.expanduser("~/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf")
+URDF = os.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf")
 
 
 def test_urdf_wheels():

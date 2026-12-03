@@ -1,6 +1,6 @@
 """JT128 2개를 단 v6 Stretch 를 장면에 놓고 점 구름을 받아 본다 (Isaac Sim 5.1 standalone, 화면 없음).
 
-    cd ~ && ~/isaacsim/python.sh /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/lidar/check_jt128_scene.py
+    cd ~ && ~/isaacsim/python.sh /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/tests/lidar/check_jt128_scene.py
 
 확인: 센서 생성, 바퀴(한 바퀴) 점 수, 센서 회전축 방향, 차 옆면 점, 위에서 본 그림(output/jt128_topview.png)
 """

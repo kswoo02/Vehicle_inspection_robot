@@ -11,8 +11,8 @@
 ---
 
 ## 1. 준비물
-- Isaac Sim 5.1.0 (`~/isaacsim`), MCP 확장 (`~/tools/isaacsim-mcp-server`)
-- 로봇 코드 `~/door_opening` 과 에셋 `~/Downloads/...` (`~/door_opening/STATUS_20261129.md` 참고), YOLO venv `~/door_opening/.venv_yolo`
+- Isaac Sim 5.1.0 (`~/isaacsim`), MCP 확장 (`/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/tools/isaacsim-mcp-server`)
+- 로봇 코드 `~/door_opening` 과 에셋 `/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/...` (`~/door_opening/STATUS_20261129.md` 참고), YOLO venv `/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/.venv_yolo`
 - Python 3.10+, 브라우저
 
 ## 2. 설치 (처음 한 번)

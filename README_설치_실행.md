@@ -11,12 +11,14 @@ Stretch가 차 안의 위험물(썬연료)을 집어 Lynx 바구니에 넣습니
 | ├ `external/Downloads/` | 차(sonata), Stretch URDF/USD, 썬연료, 생수·휴지, 바구니 |
 | └ `external/tools/isaacsim-mcp-server` | Isaac MCP 확장 (127.0.0.1:8766) |
 | `mobile_vehicle_inspection_robot_system/` | Lynx 로봇과 바구니 USD (`pc1_simulation/assets/lynx/lynx_cargo_v2.usd`) |
-| `vehicle_inspection_sim2real/` | 실물 이전을 위한 ROS 2 및 위치 추정 참고 구현 |
-| `door_opening/` | YOLO 학습 데이터 생성 및 모델 학습 스크립트 |
+| `vehicle_inspection_sim2real/` | 별도 실물 이전용 ROS 2 참고 구현 |
+| `door_opening/` | YOLO 학습 데이터 생성 및 학습 스크립트 |
 | `env_snapshot/` | 원래 PC 환경 기록: 버전, YOLO venv 패키지 목록(`pip freeze`) |
 | `CHANGES_20261202.txt` | 이번에 바꾼 코드 위치 (`[수정 2026-12-02]` 주석. 바로 아래 `[원본]`에 원래 코드가 있음) |
 
-2026-12-03 정리: 이전 고정 경로 검문 시뮬레이션(`stretch4_checkpoint_sim/`), 사용하지 않는 긴 맵 사본(`external/Downloads/korean_checkpoint(1).usda`), 이전 PC의 Isaac 사용자 설정은 Git 커밋 `06c9898`에서 확인할 수 있습니다. 현재 시연용 코드·에셋·모델과 관제 UI는 유지했습니다.
+2026-12-03 최종 ZIP 기준 정리: 이전 고정 경로 시뮬레이션(`stretch4_checkpoint_sim/`), 구버전 긴 맵, 이전 PC의 Isaac 사용자 설정을 제외했습니다(복구 기준 커밋 `06c9898`). 실행 기록(`output/`), 관제 DB·촬영 이미지, 테스트 캐시와 가상환경은 Git에 올리지 않습니다.
+
+최종 ZIP의 위치 추정 코드(`pc1_simulation/localization/`), 바구니 마스킹(`control/basket_mask.py`), 관제 변경을 포함합니다. 시연 기본 설정은 `LOC_MODE=est`, `LOC_CORR=0`입니다. `LOC_MODE=shadow`는 추정 기록만, `LOC_MODE=off`는 기존 시뮬레이터 자세 기반 제어입니다. `UI=1`로 시연을 실행하면 관제 화면에서 검사 시작을 기다립니다. 관제 UI 가상환경은 `inspection_ui/requirements.txt`로 별도 설치합니다.
 
 ## 2. 필요한 환경 (원래 PC 기준, `env_snapshot/versions.txt`)
 | 항목 | 버전 |

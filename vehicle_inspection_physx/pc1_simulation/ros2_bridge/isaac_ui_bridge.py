@@ -1,6 +1,6 @@
 """Isaac Sim <-> 차량 검문 관리 UI 브리지 (Isaac Sim 5.1, Kit 안에서 실행).
 
-    exec(open('/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/ros2_bridge/isaac_ui_bridge.py').read())      # Script Editor 또는 MCP execute_script
+    exec(open('/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/ros2_bridge/isaac_ui_bridge.py').read())      # Script Editor 또는 MCP execute_script
     UI_BRIDGE["status"]                                                     # 상태 확인
     UI_BRIDGE["stop"]()                                                     # 끄기
 
@@ -29,8 +29,8 @@ import urllib.request
 import numpy as np
 
 # [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
-DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/pc1_simulation/world/")
-# [원본] DOOR_SCRIPTS = os.path.expanduser("/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/world/")
+DOOR_SCRIPTS = os.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/world/")
+# [원본] DOOR_SCRIPTS = os.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/world/")
 SERVER = os.environ.get("UI_SERVER", "http://127.0.0.1:8000").rstrip("/")
 ITEM_KO = {"water_bottle": "생수", "tissue_roll": "휴지 뭉치"}
 # Roboflow 검사 서비스 (vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/server.py, 팀 학습 YOLO11n 워크플로). 켜져 있으면 위험/안전 판정을 여기서 받는다.
@@ -483,6 +483,7 @@ def _install(B):
                 if e["world"] is not None:
                     B["dets"].setdefault(e["zone"], []).append((e["key"], vf.xy(e["world"])))
                     B["det_world"][e["key"]] = e["world"]
+                    B.setdefault("det_item", {})[e["key"]] = e["item"]
             txt = ", ".join("%s %s %d%%" % (RF_ITEM.get(d["class"], (d.get("class"), ""))[0],
                                             "위험" if d.get("level") == "danger" else "안전",
                                             round(100 * (d.get("confidence") or 0))) for d in dets) or "감지 없음"
@@ -506,6 +507,7 @@ def _install(B):
                 key = "%s#%d" % (iz, len(B["dets"].get(iz, [])))
                 B["dets"].setdefault(iz, []).append((key, (cx, cy)))
                 B["det_world"][key] = np.asarray(c, float)[:2]
+                B.setdefault("det_item", {})[key] = ITEM_KO.get(B["item_cls"], "생수")
                 ev(type="detection", zone=iz, item=ITEM_KO.get(B["item_cls"], "생수"),
                    confidence=confs[i] if i < len(confs) else None, pos=[round(cx, 3), round(cy, 3), 0.0], _key=key)
                 new += 1
@@ -517,7 +519,7 @@ def _install(B):
                    kw["ext"], kw["lift"], kw["clear"]["base"], kw["clear"]["grip"]))
         elif msg == "handover":
             ok = bool(kw.get("success"))
-            det = _ensure_det(kw.get("item"), zone)
+            det = _ensure_det(kw.get("item"), zone, kw.get("cls"))      # [수정 2026-12-03] 같은 이름 감지에 붙임
             det_ev = dict(type="retrieval", ok=ok, reason=None if ok else "낙하", zone=det[1] if det else zone,
                           item=RF_ITEM.get(kw.get("cls"), ("생수",))[0])   # [수정] 물품 이름 ([원본] item="생수")
             if det and B["det_ids"].get(det[0]):
@@ -527,8 +529,9 @@ def _install(B):
             ev(type="state", robot="robot2", state="대기", event="바구니 %s (바구니 중심에서 %s mm)" % (
                 "안에 들어감" if ok else "밖으로 떨어짐", d.get("item_to_basket_center_mm", "-")))
         elif msg.endswith("물품 건너뜀"):
-            det = _ensure_det(kw.get("item"), zone)
-            det_ev = dict(type="retrieval", ok=False, reason=retrieval_reason(kw.get("why")), zone=det[1] if det else zone, item="생수")
+            det = _ensure_det(kw.get("item"), zone, kw.get("cls"))
+            det_ev = dict(type="retrieval", ok=False, reason=retrieval_reason(kw.get("why")), zone=det[1] if det else zone,
+                          item=RF_ITEM.get(kw.get("cls"), ("생수",))[0])   # [수정 2026-12-03] ([원본] item="생수")
             if det and B["det_ids"].get(det[0]):
                 det_ev["detection_id"] = B["det_ids"][det[0]]
             ev(**det_ev)
@@ -537,10 +540,11 @@ def _install(B):
         elif msg in ("nav blocked", "no path", "lynx blocked on its path") or msg.startswith("tilt"):
             ev(type="state", robot="robot1", state=STATE_KO.get(NS["AUTO"].get("state"), "-"), zone=zone, event=msg)
 
-    def _ensure_det(item_world, zone):
+    def _ensure_det(item_world, zone, cls=None):
         """회수/건너뜀 대상 물품의 감지 기록이 없으면 먼저 만든다 (Roboflow 가 못 보고 로컬 YOLO 만 본 생수 등).
-        반환 (detection key, zone)."""
-        det = _det_for(item_world)
+        반환 (detection key, zone). cls: 물품 종류 (같은 이름 감지 우선, 새로 만들 때 이름·등급)"""
+        name, grade = RF_ITEM.get(cls, ("생수", "정상"))
+        det = _det_for(item_world, name if cls in RF_ITEM else None)
         if det is not None or item_world is None:
             return det
         xy = B["vf"].xy(item_world)
@@ -548,17 +552,23 @@ def _install(B):
         key = "%s#local%d" % (iz, len(B["det_world"]))
         B["det_world"][key] = np.asarray(item_world, float)[:2]
         B["dets"].setdefault(iz, []).append((key, xy))
-        ev(type="detection", zone=iz, item="생수", grade="정상", confidence=None,
+        B.setdefault("det_item", {})[key] = name
+        ev(type="detection", zone=iz, item=name, grade=grade, confidence=None,
            pos=[round(xy[0], 3), round(xy[1], 3), 0.0], _key=key)
-        ev(type="state", robot="robot1", state="실내 탐색", zone=iz, event="로컬 YOLO 로 찾은 생수 기록 (Roboflow 미감지)")
+        ev(type="state", robot="robot1", state="실내 탐색", zone=iz, event="로컬 YOLO 로 찾은 %s 기록 (Roboflow 미감지)" % name)
+        # [원본] item="생수", grade="정상", event="로컬 YOLO 로 찾은 생수 기록 (Roboflow 미감지)"
         return key, iz
 
-    def _det_for(item_world):
-        """세계 좌표 물품 -> (detection key, zone)."""
+    def _det_for(item_world, name=None):
+        """세계 좌표 물품 -> (detection key, zone). name 이 있으면 같은 이름 감지만 (없으면 이름 무관 가장 가까운 것).
+        [수정 2026-12-03] 이름 무관이면 썬연료 회수가 같은 자리 도검류 오검출 기록에 붙음"""
         if item_world is None:
             return None
         best, bd = None, 0.12
+        names = B.get("det_item", {})
         for key, w in B["det_world"].items():
+            if name is not None and names.get(key) not in (None, name):
+                continue
             d = float(np.linalg.norm(w - np.asarray(item_world, float)[:2]))
             if d < bd:
                 best, bd = key, d
@@ -698,8 +708,9 @@ def _install(B):
                     lx, ly, lth = NS["lynx_pose"]()
                     rx, ry = vf.xy((x, y))
                     qx, qy = vf.xy((lx, ly))
-                    ev(type="pose", robot="robot1", x=round(rx, 3), y=round(ry, 3), yaw=vf.yaw_deg(th))
-                    ev(type="pose", robot="robot2", x=round(qx, 3), y=round(qy, 3), yaw=vf.yaw_deg(lth))
+                    st_ = round(float(A.get("t", 0.0)), 1)                  # [2026-12-03 사용자] 화면 시계용 시뮬 시간
+                    ev(type="pose", robot="robot1", x=round(rx, 3), y=round(ry, 3), yaw=vf.yaw_deg(th), sim_t=st_)
+                    ev(type="pose", robot="robot2", x=round(qx, 3), y=round(qy, 3), yaw=vf.yaw_deg(lth), sim_t=st_)
                 except Exception as e:
                     B["errors"].append(("pose", str(e)))
             s = A.get("state")

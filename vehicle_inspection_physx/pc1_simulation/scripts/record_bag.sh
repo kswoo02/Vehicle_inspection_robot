@@ -4,7 +4,7 @@
 set -e
 NAME="${1:-run}"
 # [수정] 격리 테스트(chan_isolated) 경로로 변경 2026-12-02
-OUT="/home/rokey/Downloads/chan_isolated/merged/vehicle_inspection_physx/output/bags/${NAME}_$(date +%m%d_%H%M%S)"
+OUT="/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/output/bags/${NAME}_$(date +%m%d_%H%M%S)"
 # [원본] OUT="$HOME/vehicle_inspection_physx/output/bags/${NAME}_$(date +%m%d_%H%M%S)"
 mkdir -p "$(dirname "$OUT")"
 exec env -u LD_LIBRARY_PATH bash -c "source /opt/ros/jazzy/setup.bash && exec ros2 bag record -s mcap -o '$OUT' \

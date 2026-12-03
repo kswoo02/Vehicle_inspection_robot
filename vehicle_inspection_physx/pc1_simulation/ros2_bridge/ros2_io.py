@@ -11,7 +11,7 @@
 내보내지 않음: 로봇·Lynx·차의 정답 자세 (평가용 기록은 eval_truth() 로 Isaac 안에서만 꺼낸다).
 
 사용 (setup_auto.py 다음, 같은 네임스페이스):
-    exec(open('/home/rokey/vehicle_inspection_physx/pc1_simulation/ros2_bridge/ros2_io.py').read(), builtins.AUTO_NS)
+    exec(open('/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/ros2_bridge/ros2_io.py').read(), builtins.AUTO_NS)
     ros2_start()          # 재생 중이어야 함
     ros2_stop()
 """

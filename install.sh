@@ -16,9 +16,12 @@ cd "$PKG"
 echo "[1/4] 경로 바꾸기 -> $PKG"
 mapfile -t FILES < <(grep -rlI -e "/home/rokey" -e "~/Downloads" -e "~/door_opening" -e "~/tools/isaacsim-mcp-server" \
     -e "\$HOME/tools/isaacsim-mcp-server" -e "~/Vehicle_inspection_robot" -e "~/vehicle_inspection_physx" \
-    --exclude=install.sh --exclude-dir=env_snapshot . || true)
+    --exclude=install.sh --exclude-dir=env_snapshot --exclude-dir=.git --exclude-dir=.venv --exclude-dir=.venv_yolo --exclude-dir=output --exclude-dir=.pytest_cache . || true)
 for f in "${FILES[@]}"; do
   sed -i \
+    -e "s#/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx_grip#$ROOT#g" \
+    -e "s#/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx#$ROOT#g" \
+    -e "s#/home/rokey/vehicle_inspection_sim2real#$PKG/vehicle_inspection_sim2real#g" \
     -e "s#/home/rokey/Downloads/chan_isolated/merged#$PKG#g" \
     -e "s#/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip#$ROOT#g" \
     -e "s#/home/rokey/vehicle_inspection_physx#$ROOT#g"   -e "s#~/vehicle_inspection_physx#$ROOT#g" \
@@ -34,7 +37,7 @@ for f in "${FILES[@]}"; do
     "$f"
 done
 echo "    ${#FILES[@]} 개 파일 수정"
-left=$(grep -rlI "/home/rokey" --exclude=install.sh --exclude-dir=env_snapshot . | wc -l || true)
+left=$(grep -rlI "/home/rokey" --exclude=install.sh --exclude-dir=env_snapshot --exclude-dir=.git --exclude-dir=.venv --exclude-dir=.venv_yolo --exclude-dir=output --exclude-dir=.pytest_cache . | wc -l || true)
 echo "    남은 원래 PC 경로가 든 파일: $left 개 (0 이어야 정상)"
 
 echo "[2/4] ROS / Isaac 환경 파일 (env_lynx.sh)"

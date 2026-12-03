@@ -12,7 +12,7 @@ if [ -f "$PACKAGE_BRIDGE" ]; then
   DEFAULT_BRIDGE="$PACKAGE_BRIDGE"
 fi
 BRIDGE="${BRIDGE:-$DEFAULT_BRIDGE}"
-ISAAC_RUN="${ISAAC_RUN:-$HOME/tools/isaacsim-mcp-server/scripts/run_isaac_sim.sh}"
+ISAAC_RUN="${ISAAC_RUN:-/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/tools/isaacsim-mcp-server/scripts/run_isaac_sim.sh}"
 PORT="${PORT:-8000}"
 LOG_DIR="$UI_DIR/data/logs"; mkdir -p "$LOG_DIR"
 

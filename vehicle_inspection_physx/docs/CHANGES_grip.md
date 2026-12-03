@@ -4,7 +4,7 @@
 근거 시험: `stretch4_checkpoint_sim/tools/gripper_bench_kit.py`, 결과 `stretch4_checkpoint_sim/output/gripper_bench/RESULTS.md`.
 
 ## 1. 경로
-원본 경로(`/home/rokey/vehicle_inspection_physx/`, `~/vehicle_inspection_physx/`)가 박혀 있던 .py/.sh 14개를 이 폴더 경로로 바꿈
+원본 경로(`/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/`, `/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/`)가 박혀 있던 .py/.sh 14개를 이 폴더 경로로 바꿈
 (안 바꾸면 복사본이 원본 파일을 불러옴). setup_auto.py 의 V7_ROOT 도 이 폴더.
 
 ## 2. 물리로 쥐기 (kin_attach 없음)

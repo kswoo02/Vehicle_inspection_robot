@@ -1,5 +1,5 @@
 """Isaac 안에서 실행: 시나리오 멈추고 녹화 발행 끄고 일시정지.
-호스트:  python3 ~/Vehicle_inspection_robot/inspection_ui/tools/isaac_inject.py ~/vehicle_inspection_physx/pc1_simulation/scripts/kit_stop.py
+호스트:  python3 /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui/tools/isaac_inject.py /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/scripts/kit_stop.py
 """
 import builtins
 

@@ -2,7 +2,7 @@
 다시 계산하거나 튜닝하지 말고, 파일을 그대로 가져다 쓰고 검증 스크립트로 확인만 해.
 
 ## 이미 만들어진 파일 (이 PC)
-~/Downloads/stretch4_urdf_v6/  (같은 내용: ~/Downloads/stretch4_urdf_v6_omni.zip)
+/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/  (같은 내용: /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6_omni.zip)
 - usd/stretch4_sg4_omni.usd    로봇 통짜 USD. 질량 보정 + 옴니휠 롤러 48개 + 확정 게인 포함
 - urdf/stretch4_sg4_omni.urdf  같은 로봇 URDF (Lula용. 링크·관절 이름은 원본과 같음)
 - scripts/omni_gains.py        확정 게인 (유일한 기준)
@@ -11,11 +11,11 @@
 - README.md                    근거와 측정값
 
 ## 할 일 (순서대로)
-1. 검증부터: `cd ~ && ~/isaacsim/python.sh ~/Downloads/stretch4_urdf_v6/scripts/check_asset.py`
+1. 검증부터: `cd ~ && ~/isaacsim/python.sh /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/scripts/check_asset.py`
    RESULT PASS가 아니면 멈추고 출력을 보고해.
    (stretch_safe/ 폴더 안에서 실행하면 그 폴더의 profile.py가 표준 모듈을 가려서 Isaac Sim이 깨진다)
 2. 프로젝트에서 로봇을 불러오는 곳을 바꿔:
-   URDF import 대신 add_reference_to_stage("~/Downloads/stretch4_urdf_v6/usd/stretch4_sg4_omni.usd"(절대경로), "/World/stretch")
+   URDF import 대신 add_reference_to_stage("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/usd/stretch4_sg4_omni.usd"(절대경로), "/World/stretch")
    - articulation root: /World/stretch/base_footprint, 관절 prim: /World/stretch/joints/<이름>
    - 예전 경로를 하드코딩한 곳(게인 설정, 센서 부착, 충돌 필터)을 모두 바꿔.
 3. 게인 설정 코드(set_joint_drives.py, config.Drives)는 USD에 덮어쓰지 말고 끄거나,

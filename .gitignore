@@ -1,0 +1,14 @@
+.venv_yolo
+**/.venv_yolo
+**/output/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+env_lynx.sh
+*.log
+*.pid
+*.db
+*.db-wal
+*.db-shm
+**/inspection_ui/data/

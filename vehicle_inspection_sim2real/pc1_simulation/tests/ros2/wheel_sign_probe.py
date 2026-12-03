@@ -12,7 +12,7 @@ from sensor_msgs.msg import JointState
 sys.path.insert(0, os.path.expanduser("~/vehicle_inspection_sim2real/pc2_control/ros2_ws/src/vinsp_base"))
 from vinsp_base import kiwi  # noqa: E402
 
-W = kiwi.wheels_from_urdf(os.path.expanduser("~/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf"))
+W = kiwi.wheels_from_urdf(os.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf"))
 
 
 class P(Node):

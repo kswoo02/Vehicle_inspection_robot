@@ -75,7 +75,7 @@ async def set_lynx_mode(kind):
     if kind == "hold" and link.visual:
         status = await link.request("hold", timeout=5)
         refresh_lynx_observation()
-        measured = lynx_observation()
+        measured = lynx_observation(max_age=1.0)   # [수정 2026-12-03] 지금 관측만 (25 s 전 인계 때 카메라 값으로 "작업 범위 안" 오판 -> 미션 중단)
         if (status == "done" and measured is not None
                 and math.dist(measured["center"], base_pose2d()[:2]) < AUTO["r_work"]):
             raise RuntimeError("Lynx가 팔 작업 범위 안에서 정지함")
@@ -455,6 +455,13 @@ async def _look_here(item_cls, car):
             #   [팀 d8e22ff, 이 복사본에서는 쓰지 않음] it["radius"] = IP.radius(c, it["radius"])  (물품 사양 지름 표: 물품별 사전값 없이 집기 직전 측정으로 대체)
             if any(o["cls"] == c and np.linalg.norm(o["center"] - it["center"]) < 0.06 for o in seen):
                 continue                                               # 같은 물품 마스크 중복
+            # [수정 2026-12-03 사용자] 다른 종류인데 같은 자리(6 cm 안)면 한 물품을 두 이름으로 본 것 -> 신뢰도 높은 것만
+            #   (썬연료 0.90 자리에 도검류 0.61 이 같이 잡혀 UI 에 도검류로 올라가고, 회수 기록도 도검류에 붙음)
+            dup = [o for o in seen if o["cls"] != c and np.linalg.norm(o["center"] - it["center"]) < 0.06]
+            if dup:
+                if max(o["conf"] for o in dup) >= it["conf"]:
+                    continue
+                seen = [o for o in seen if o not in dup]
             seen.append(it)
         log("inspection result", ok=True, source="team_yolo",
             detections=[dict(**{"class": i["cls"]}, label_ko=i["label"], level=i["level"], confidence=i["conf"]) for i in seen],
@@ -486,7 +493,19 @@ def _attach_prim(item_cls):
     import omni.usd
     base = CLASS_TO_PRIM.get(item_cls, item_cls)
     st = omni.usd.get_context().get_stage()
-    pad = pad_world()[0]
+    # [수정 2026-12-03] 평가용 이름 찾기는 정답끼리 비교: est 모드에서 pad_world 는 추정 좌표, item_pose 는 정답 좌표
+    #   -> 위치 오차(20~30 cm)만큼 멀어져 15 cm 기준에 걸려 prim=None ("평가용 물품 이름 없음", 실제로는 바구니 안)
+    gp = globals().get("_loc_gt_pose")
+    if gp is not None and globals().get("pose") is not gp:
+        saved = globals()["pose"]
+        globals()["pose"] = gp
+        try:
+            pad = pad_world()[0]
+        finally:
+            globals()["pose"] = saved
+    else:
+        pad = pad_world()[0]
+    # [원본] pad = pad_world()[0]
     best, bd = None, 9.0
     for p in st.GetPrimAtPath("/World/Items").GetChildren():
         n = p.GetName()
@@ -521,19 +540,26 @@ async def wait_base_still(tag="", tmax=3.0, still_s=0.5, d_tol=0.0005, a_tol=0.0
     """[2026-12-01 사용자 승인] straight() 가 도착을 알린 뒤에도 베이스가 약 13 mm·1.7° 더 움직임 (시험대 측정).
     팔 IK 를 풀기 전에 베이스가 멈출 때까지 기다린다: still_s 동안 위치 변화 < d_tol [m], 방향 변화 < a_tol [rad]. 반환: 정지 확인 여부.
     근거: 순차 모바일 조작은 베이스가 멈춘 뒤 팔을 움직인다 (Burgess-Limerick et al., arXiv:2212.06991)."""
-    t = 0.0; still = 0.0
+    # [수정 2026-12-03] est 모드: 자세가 잡음 섞인 자이로 적분이라 0.1 s 마다 방향이 조금씩 흔들림 -> 허용을 3배로
+    #   (mask_v2: "차량 반대편 이동 전 Stretch 정지를 확인하지 못함" 으로 미션 중단). 가장 큰 변화도 기록.
+    if (globals().get("LOC") or {}).get("mode") == "est":
+        d_tol, a_tol = d_tol * 3, a_tol * 3
+    t = 0.0; still = 0.0; dmax = amax = 0.0
     b0 = np.array(base_pose2d())
     while t < tmax:
         await sim_sleep(0.1); t += 0.1
         b1 = np.array(base_pose2d())
-        if math.hypot(*(b1[:2] - b0[:2])) < d_tol and abs(wrap(b1[2] - b0[2])) < a_tol:
+        dd, da = math.hypot(*(b1[:2] - b0[:2])), abs(wrap(b1[2] - b0[2]))
+        dmax, amax = max(dmax, dd), max(amax, da)
+        if dd < d_tol and da < a_tol:
             still += 0.1
             if still >= still_s:
                 break
         else:
             still = 0.0
         b0 = b1
-    log("베이스 정지 대기", tag=tag, waited_s=round(t, 1), still=still >= still_s)
+    log("베이스 정지 대기", tag=tag, waited_s=round(t, 1), still=still >= still_s, d_max_mm=round(dmax * 1000, 2),
+        a_max_mrad=round(amax * 1000, 2))
     return still >= still_s
 
 
@@ -957,8 +983,20 @@ async def call_lynx_for_basket(link, rim_z, hang):
         frame = (await capture(("head",), frames=frames))["head"]
         base = pose(ROOT + "/base_link")
         held_bottom = pad_world()[0][2] - hang - 0.05 - base[2, 3]
-        bk = reachable_basket(depth_points(frame, stride=2, mask_self=False), base, kin,
-                              geo["basket_half"], rim_z - base[2, 3], held_bottom)
+        # [수정 2026-12-03 사용자] 자홍색 마스크 점만 쓴다 (차·문·Lynx 몸통 점 제외). 모자라면 예전처럼 깊이 전체
+        P = basket_points_magenta(frame)
+        bk, src = None, "magenta"
+        if len(P) >= 150:
+            bk = reachable_basket(P, base, kin, geo["basket_half"], rim_z - base[2, 3], held_bottom)
+        if bk is None:                                           # 마스크로 못 찾으면 예전처럼 깊이 전체
+            src = "depth"
+            bk = reachable_basket(depth_points(frame, stride=2, mask_self=False), base, kin,
+                                  geo["basket_half"], rim_z - base[2, 3], held_bottom)
+        if bk is not None:
+            bk["src"] = src
+        AUTO.setdefault("basket_src", []).append(src if bk is not None else "none")
+        # [원본] bk = reachable_basket(depth_points(frame, stride=2, mask_self=False), base, kin,
+        # [원본]                       geo["basket_half"], rim_z - base[2, 3], held_bottom)
         return frame, bk
 
     if not await wait_base_still(tag="visual_call"):
@@ -1161,7 +1199,10 @@ async def handover(item, retry=False):
         return False, dict(prim=None, why="평가용 물품 이름 없음")
     ip = item_pose(held["prim"])
     # [수정] 바구니 중심 = 지금 Lynx 자세 + 저장한 상대 위치 (실행 3회차: 물러나기 전 중심과 비교해 822 mm 로 실패 판정, 실제는 안에 있음)
-    lp1 = lynx_pose()
+    # [수정 2026-12-03] est 모드에서 lynx_pose 는 추정 좌표, item_pose 는 정답 좌표 -> 섞여서 안에 든 물품을 496 mm 밖으로 판정.
+    #   평가는 정답끼리: 정답 Lynx 자세 + 바구니 상대 위치 (상대 위치는 좌표계와 무관)
+    lp1 = globals().get("_loc_gt_lynx", lynx_pose)()
+    # [원본] lp1 = lynx_pose()
     bc_now = np.array(lp1[:2]) + rot2(lp1[2]) @ bk_local
     d = float(np.linalg.norm(ip[:2] - bc_now))
     # [원본] d = float(np.linalg.norm(ip[:2] - bk["center"]))
@@ -1331,7 +1372,7 @@ async def serve_door(car, door, tag, item_cls, max_tries=3, max_rounds=6):
                 done = True
                 break
             R_["skipped"].append(dict(door=tag, center=item["center"], why=why))
-            log("%s: 물품 건너뜀" % tag, item=np.round(item["center"], 3).tolist(), why=why)
+            log("%s: 물품 건너뜀" % tag, item=np.round(item["center"], 3).tolist(), why=why, cls=item.get("cls"))   # [수정 2026-12-03] UI 물품 이름용
             await back_off_after_skip(tag)   # [수정 2026-12-02 사용자] 집기 자리에서 뒤로 빠진 뒤 다음으로 ([원본] 없음)
         if not done:
             return                                                      # 보이는 것 모두 못 집음 -> 다음 문
@@ -1459,8 +1500,9 @@ async def go_other_side(car):
     await set_lynx_mode("follow_close")
     AUTO["close_follow_guard"] = True
     try:
-        if not await wait_base_still(tag="close_follow"):
+        if not await wait_base_still(tag="close_follow") and not await wait_base_still(tag="close_follow_retry", tmax=5.0):
             raise RuntimeError("차량 반대편 이동 전 Stretch 정지를 확인하지 못함")
+        # [원본] if not await wait_base_still(tag="close_follow"): raise ...
         result = await _go_other_side(car)
         if result is not None:
             await wait_for_close_follow("around_arrived")
@@ -1856,6 +1898,30 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
         AUTO["grid"].add_points(P0)
         AUTO["scan_pts"] = [P0]
         log("first scan", n=len(P0), ground_z=round(AUTO.get("ground_z", 0.0), 3))
+        # [v9 2026-12-03 사용자] 위치 추정을 켰으면 출발 전 5 s 정지해서 자이로 바이어스 보정 (실물 로봇 기동 절차와 같음)
+        if globals().get("LOC", {}).get("odom") is not None:
+            AUTO["state"] = "gyro_calib"
+            # [v9.5 2026-12-03 사용자] 보정 중 Lynx 정지 + 보정 중 바퀴가 움직였으면(최대 > 0.1 rad/s) 버리고 다시 (최대 3번)
+            #   UI #4 실측: 보정 30 s 동안 바퀴 최대 0.76 rad/s, 몸체 0.0009 rad/s 회전 -> 바이어스 0.001365 (실제 0.0005)
+            await set_lynx_mode("stop")
+            T_["brake"] = True                                          # [v9.2] 바퀴 브레이크 걸고 보정
+            _a = art()
+            for _try in range(3):
+                # [v9.3] 브레이크 뒤 바퀴 엔코더로 1 s 연속 정지 확인 후 보정 (최대 10 s 대기)
+                _still, _tw = 0.0, 0.0
+                while _tw < 10.0 and _still < 1.0:
+                    await sim_sleep(0.1); _tw += 0.1
+                    _qd = _a.get_joint_velocities()
+                    _still = _still + 0.1 if max(abs(float(_qd[i])) for i in LOC["wheel_idx"]) < 0.03 else 0.0   # [v9.4] 정지 중 관절 떨림 0.02
+                log("brake settle", waited_s=round(_tw, 1), still=_still >= 1.0, attempt=_try)
+                loc_gyro_calib_begin()
+                await sim_sleep(30.0)                                   # [v9.4 사용자] 30 s(1800개)
+                _gb, _gn, _gd = loc_gyro_calib_end()
+                log("gyro calib", bias=round(_gb, 6), n=_gn, sec=30.0, attempt=_try, **_gd)
+                if _gd.get("wheel_max", 0.0) <= 0.1:
+                    break
+                log("gyro calib 다시 (보정 중 바퀴 움직임)", wheel_max=_gd.get("wheel_max"), attempt=_try)
+            T_["brake"] = False
         await set_lynx_mode("follow")
         # [수정] 멀리서 출발: 차량 YOLO 로 차를 찾아 대기 자리까지 민코프스키 접근. 출발 위치는 차 기준으로 기억 (복귀용)
         AUTO["home_car"] = None

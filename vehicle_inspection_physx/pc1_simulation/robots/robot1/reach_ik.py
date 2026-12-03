@@ -18,7 +18,7 @@ REACH_PRM = dict(
     car_jump_max=0.10,    # [선정] 차 모델 갱신으로 집기 목표가 이보다 크게 바뀌면 그 갱신은 버림 [m]
 )
 LULA_YAML = SIM + "assets/robot/lula/stretch4_robot_description.yaml"
-LULA_URDF = _ros.path.expanduser("~/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf")
+LULA_URDF = _ros.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf")
 
 
 def _lula():

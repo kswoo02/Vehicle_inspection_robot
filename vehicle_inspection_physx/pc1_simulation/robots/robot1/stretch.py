@@ -299,6 +299,9 @@ def holo_drive(vx, vy, wz, dt, emergency=False):
     from isaacsim.core.utils.types import ArticulationAction
     H = T_.get("holo") or holo_setup()
     R_ = BASE_RULE
+    if T_.get("brake"):                       # [v9.2 2026-12-03 사용자] 자이로 보정 중 브레이크: 어떤 명령이 와도 바퀴 속도 0 (실물 모터 정지 유지)
+        vx = vy = wz = 0.0
+        H["cmd"] = np.zeros(3)
     tgt = np.array([vx, vy, wz], float)
     sp = math.hypot(tgt[0], tgt[1])
     if sp > R_["vmax"]:

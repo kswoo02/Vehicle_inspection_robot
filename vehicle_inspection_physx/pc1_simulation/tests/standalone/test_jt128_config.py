@@ -1,4 +1,4 @@
-"""JT128 설정 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip/pc1_simulation/tests/standalone/test_jt128_config.py"""
+"""JT128 설정 계산 시험 (omni 없이). 실행: python3 -I /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/tests/standalone/test_jt128_config.py"""
 import os
 import sys
 

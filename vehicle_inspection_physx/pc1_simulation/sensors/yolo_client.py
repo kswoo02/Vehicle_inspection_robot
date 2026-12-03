@@ -11,7 +11,7 @@ import threading
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-YOLO_PY = os.path.expanduser("~/door_opening/.venv_yolo/bin/python")   # 공유 venv (ultralytics)
+YOLO_PY = os.path.expanduser("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/.venv_yolo/bin/python")   # 공유 venv (ultralytics)
 IO_DIR = os.path.join(HERE, "..", "..", "output", "yolo_io")
 
 

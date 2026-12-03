@@ -323,18 +323,61 @@ def lynx_pose():
     return robot2.pose2d()
 
 
-def lynx_observation():
+def lynx_observation(max_age=None):
     # [수정 2026-12-02 사용자] 지금은 Lynx(바구니) 위치를 시뮬레이터 값에서 받아온다 (Stretch 는 Lynx 에 명령만 보냄).
     #   라이다로 바구니를 찾는 방식은 Lynx 가 4~6 m 뒤처지면 관측이 끊겨 "넘겨줄 자리 없음"으로 집기를 건너뜀.
     # [원본] observation = AUTO.get("lynx_observation")
     # [원본] if observation is not None and time.monotonic() - observation[0] <= 0.8:
     # [원본]     return observation[1]
     # [원본] return None
+    # [수정 2026-12-03 사용자] LYNX_OBS=vision(기본): 정답 대신 관측값 -> 라이다 테두리(0.8 s 안) > 머리 카메라 자홍색 마스크 > 오래된 라이다
+    #   LYNX_OBS=gt: 예전처럼 시뮬레이터 값
+    import os
+    #   [수정] 둘 다 오래됐으면 더 최근 것 (25 s 전 카메라 값이 0.2 s 전 라이다보다 앞서 쓰여 오판). max_age(s): 그보다 오래된 관측은 없음 취급
+    if os.environ.get("LYNX_OBS", "vision") != "gt":
+        now = AUTO.get("t", 0.0)                                      # 시뮬 시간 (관측 기록도 시뮬 시간)
+        obs = [o for o in (AUTO.get("lynx_observation"), AUTO.get("lynx_vis_obs")) if o is not None]
+        lid = AUTO.get("lynx_observation")
+        if lid is not None and now - lid[0] <= 0.8:
+            return lid[1]
+        if not obs:
+            return None
+        t, bk = max(obs, key=lambda o: o[0])
+        if max_age is not None and now - t > max_age:
+            return None
+        return bk
     geo = AUTO["geo"]
     x, y, yaw = lynx_pose()
     return dict(center=np.array([x, y]) + rot2(yaw) @ np.asarray(geo["basket_off"], float),
                 rim_z=lynx_pose_z() + geo["rim_off_z"], half=np.asarray(geo["basket_half"], float),
                 axis=np.array([math.cos(yaw), math.sin(yaw)]))
+
+
+def basket_points_magenta(frame):
+    """[2026-12-03 사용자] 머리 카메라 한 장 -> 자홍색 픽셀의 월드 점 (OpenCV HSV 마스킹)."""
+    from pc1_simulation.control.basket_mask import magenta_mask, MAGENTA
+    if np.asarray(frame.get("depth")).ndim != 2 or np.asarray(frame.get("rgb")).ndim != 3:
+        return np.zeros((0, 3))
+    m = magenta_mask(frame["rgb"])
+    if int(m.sum()) < MAGENTA["min_px"]:
+        return np.zeros((0, 3))
+    P, _ = PERC["_backproject"](m, frame["depth"], frame["T_wc"], frame.get("cam"))
+    return P
+
+
+def update_basket_from_frame(frame):
+    """머리 카메라에 바구니가 보이면 관측값 갱신 (capture 마다 자동)."""
+    from pc1_simulation.control.basket_mask import basket_from_points
+    P = basket_points_magenta(frame)
+    bk = basket_from_points(P, AUTO["geo"]["basket_half"], eye=frame["T_wc"][:2, 3]) if len(P) else None
+    if bk is None:
+        return None
+    AUTO["lynx_vis_obs"] = (AUTO.get("t", 0.0), bk)                 # 라이다 관측과 같은 시계(시뮬 시간)
+    if AUTO.get("t", 0.0) - AUTO.get("_bk_log_t", -1e9) > 5.0:
+        AUTO["_bk_log_t"] = AUTO.get("t", 0.0)
+        log("basket (magenta)", center=np.round(bk["center"], 3).tolist(), rim_z=round(bk["rim_z"], 3), n=bk["n"],
+            extent=bk["extent"])
+    return bk
 
 
 def refresh_lynx_observation():
@@ -346,7 +389,7 @@ def refresh_lynx_observation():
     rig = AUTO.get("lidar_rig")
     if rig is None or "kin" not in AUTO:
         return
-    now = time.monotonic()
+    now = AUTO.get("t", 0.0)                                         # [수정 2026-12-03] 시뮬 시간 ([원본] time.monotonic())
     generation = tuple(unit.scans for unit in rig.units.values())
     previous = AUTO.get("lynx_observation_scan")
     if previous is not None and (now - previous[0] < 0.22 or generation == previous[1]):
@@ -617,6 +660,11 @@ async def capture(names=("head", "wrist"), frames=6):
         for n in names:
             if not (AUTO.get("cam_stream") and n == "head"):          # [수정] 녹화 중이면 머리 카메라 렌더 유지 ([원본] 항상 끔)
                 cams[n]["rp"].hydra_texture.set_updates_enabled(False)
+    if "head" in out and AUTO.get("lynx_visual"):                     # [2026-12-03 사용자] 찍을 때마다 자홍색 바구니 확인
+        try:
+            update_basket_from_frame(out["head"])
+        except Exception as e:
+            log("basket mask error", err=repr(e))
     return out
 
 
@@ -928,7 +976,7 @@ def lynx_follow():
 
 def lynx_follow_command():
     command = AUTO.get("lynx_follow_cmd")
-    if command is not None and time.monotonic() - command[0] <= 0.5 and any(command[1:]):
+    if command is not None and AUTO.get("t", 0.0) - command[0] <= 0.5 and any(command[1:]):   # [수정 2026-12-03] 시뮬 시간 ([원본] time.monotonic())
         return command[1:]
     return None
 

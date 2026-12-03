@@ -1,7 +1,7 @@
 """녹화용 ROS 2 발행 (메인 PhysX 패키지, Isaac Sim 5.1 Kit 안 rclpy). `ros2 bag record` 로 저장한다.
 
 사용 (setup_auto.py 다음, 같은 네임스페이스):
-    exec(open('/home/rokey/vehicle_inspection_physx/pc1_simulation/ros2_bridge/ros2_record.py').read(), builtins.AUTO_NS)
+    exec(open('/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/pc1_simulation/ros2_bridge/ros2_record.py').read(), builtins.AUTO_NS)
     rec_start()        # 재생 중에
     rec_stop()
 호스트에서:  pc1_simulation/scripts/record_bag.sh <이름>
