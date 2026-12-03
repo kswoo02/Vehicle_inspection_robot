@@ -1,2 +1,0 @@
-# 로봇 모델 (시뮬레이션과 실물 공통). URDF 는 공식 Stretch 4 (v6 옴니 패키지).
-urdf_path: /home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/stretch4_urdf_v6/urdf/stretch4_sg4_omni.urdf

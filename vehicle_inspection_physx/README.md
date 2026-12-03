@@ -2,7 +2,6 @@
 
 **메인 패키지.** 기능 구현 우선. 머리 라이다 = Isaac PhysX 회전 라이다 2개 (JT128 장착 위치, `pc1_simulation/sensors/physx_lidar.py`),
 로봇·Lynx 위치는 시뮬레이터 값 허용. 맵 연석(`/World/Shoulder/*Curb*`)에는 메모리에서만 충돌체를 붙인다 (PhysX 라이다·로봇 물리 일치).
-sim-to-real 버전(JT128 RTX + ROS 2 + 위치 추정)은 별도 패키지 `~/vehicle_inspection_sim2real`.
 구현 목표: 라이다 회피 + 차량 YOLO·깊이 최초 접근 + 민코프스키 합 경로 + 물체 YOLO·깊이 집기(위험물만) + Lynx YOLO 추종 + 복귀.
 motion BVH 인자는 필요 없다 (일반 run_isaac_sim.sh 로 실행 가능).
 

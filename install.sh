@@ -21,7 +21,6 @@ for f in "${FILES[@]}"; do
   sed -i \
     -e "s#/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx_grip#$ROOT#g" \
     -e "s#/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx#$ROOT#g" \
-    -e "s#/home/rokey/vehicle_inspection_sim2real#$PKG/vehicle_inspection_sim2real#g" \
     -e "s#/home/rokey/Downloads/chan_isolated/merged#$PKG#g" \
     -e "s#/home/rokey/Downloads/Vehicle_inspection_robot-main/vehicle_inspection_physx_grip#$ROOT#g" \
     -e "s#/home/rokey/vehicle_inspection_physx#$ROOT#g"   -e "s#~/vehicle_inspection_physx#$ROOT#g" \
