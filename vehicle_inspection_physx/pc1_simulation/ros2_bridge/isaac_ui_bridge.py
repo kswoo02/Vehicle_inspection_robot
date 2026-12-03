@@ -73,6 +73,38 @@ class VehicleFrame:
         return round(-math.degrees(math.atan2(math.sin(a), math.cos(a))), 1)
 
 
+class EstVehicleFrame:
+    """[2026-12-03 사용자] 위치 추정(est) 모드에서 미션이 주는 자세·물품 위치는 추정 좌표인데, 차량 기준틀은 정답(USD) 차로 만든다.
+    둘을 섞으면 추정 오차(실측 약 45 cm)만큼 좌석이 틀어짐 (B1 오른쪽 뒷좌석 썬연료가 UI 2번 구역에 위험으로 뜸).
+    -> 들어오는 추정 좌표를 지금 이 순간의 정답<->추정 변환(LOC _C2)으로 정답 좌표로 바꾼 뒤 차량 기준으로. est 가 아니면 그대로."""
+
+    def __init__(self, vf, NS):
+        self.vf, self.NS = vf, NS
+        self.c, self.f, self.r = vf.c, vf.f, vf.r
+
+    def _C(self):
+        L = self.NS.get("LOC") or {}
+        if L.get("overrides") and "_C2" in self.NS:
+            try:
+                return np.asarray(self.NS["_C2"](), float)
+            except Exception:
+                return None
+        return None
+
+    def to_gt(self, p):
+        p = np.asarray(p, float)[:2]
+        C = self._C()
+        return p if C is None else np.linalg.solve(C, np.r_[p, 1.0])[:2]
+
+    def xy(self, p):
+        return self.vf.xy(self.to_gt(p))
+
+    def yaw_deg(self, yaw_est):
+        C = self._C()
+        th = yaw_est if C is None else yaw_est - math.atan2(C[1, 0], C[0, 0])
+        return self.vf.yaw_deg(th)
+
+
 # [수정] UI '라이다 탐지' 화면: 차량 기준 좌표(x 오른쪽, y 앞)로 위에서 본 그림 -> PNG bytes (omni 없음, PIL)
 VIEW_X, VIEW_Y = (-5.0, 5.0), (-10.0, 5.0)              # [수정] 라이다 화면 범위 (차량 기준 m, x 오른쪽 / y 앞) ([원본] 없음)
 
@@ -589,7 +621,7 @@ def _install(B):
         builtins.__dict__.get("VEH_APPROACH", {}).pop("path_world", None)   # [수정] 지난 검사의 경로가 라이다 화면에 남지 않게 ([원본] 없음)
         hook(NS)
         B["NS"] = NS
-        B["vf"] = vehicle_frame(NS)
+        B["vf"] = EstVehicleFrame(vehicle_frame(NS), NS)   # [수정 2026-12-03 사용자] est 좌표 입력을 정답 차량 기준으로
         B["seen_hinges"] = []
         await frames(30)                       # 새 스테이지가 화면 카메라를 다시 잡은 뒤에 옮긴다 (먼저 옮기면 되돌아감)
         set_view(B["vf"])

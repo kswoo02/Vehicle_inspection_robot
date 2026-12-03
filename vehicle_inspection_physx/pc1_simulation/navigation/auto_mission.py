@@ -1148,6 +1148,19 @@ async def handover(item, retry=False):
     v = np.asarray(bk.get("place", bk["center"])) - S
     if "place" in bk:
         log("basket place", place=np.round(bk["place"], 3).tolist(), shift=round(float(np.linalg.norm(np.asarray(bk["place"]) - bk["center"])), 3))
+        # [수정 2026-12-03 사용자] 바구니 가운데가 팔 끝보다 멀어 가장자리 쪽(place)에 놓던 것을, 베이스를 그만큼 앞으로 옮겨 가운데에 놓는다.
+        #   원격 관제 실행 B1: 가운데에서 6 cm 옮긴 자리에 놓았다가 바구니 끝 벽에 걸림 (판정 236 mm)
+        sh = np.asarray(bk["center"]) - np.asarray(bk["place"])
+        d_sh = float(np.linalg.norm(sh))
+        if 0.015 < d_sh <= 0.10:
+            th0 = base_pose2d()[2]
+            if await straight(S + sh, th0, 0.03, nose=None, final=True, tag="basket_closer"):
+                await wait_base_still(tag="basket_closer")
+                S = np.array(base_pose2d()[:2])
+                v = np.asarray(bk["center"]) - S
+                log("basket place -> 가운데", moved=round(d_sh, 3))
+            else:
+                log("basket place: 베이스 이동 실패 -> 원래 자리", moved=0.0)
     # [원본] v = bk["center"] - S
     a = math.sqrt(max(v @ v - K["PAD_Y"] ** 2, 0.0))
     yaw = math.atan2(v[1], v[0]) - math.atan2(K["PAD_Y"], a)
@@ -1206,9 +1219,14 @@ async def handover(item, retry=False):
     bc_now = np.array(lp1[:2]) + rot2(lp1[2]) @ bk_local
     d = float(np.linalg.norm(ip[:2] - bc_now))
     # [원본] d = float(np.linalg.norm(ip[:2] - bk["center"]))
-    inside = d < min(bk["half"]) and ip[2] < rim[2]
+    # [수정 2026-12-03 사용자] 바구니를 반지름 min(half) 원이 아니라 Lynx 방향 직사각형(half[0] 앞뒤, half[1] 좌우)으로 판정.
+    #   원격 관제 실행 B1: 화면상 바구니 안(긴 쪽 끝)인데 중심에서 236 mm > 173 mm 로 실패 판정
+    loc_ = rot2(-lp1[2]) @ (ip[:2] - bc_now)
+    hb = np.asarray(bk["half"], float)
+    inside = abs(loc_[0]) < max(hb) and abs(loc_[1]) < min(hb) and ip[2] < rim[2]
+    # [원본] inside = d < min(bk["half"]) and ip[2] < rim[2]
     return bool(inside), dict(prim=held["prim"], item_to_basket_center_mm=round(d * 1000, 1), item_z=round(float(ip[2]), 3),
-                              inside=bool(inside))
+                              inside=bool(inside), item_in_basket_mm=[round(float(loc_[0]) * 1000, 1), round(float(loc_[1]) * 1000, 1)])
 
 
 # ----------------------------------------------------------------------------------------------

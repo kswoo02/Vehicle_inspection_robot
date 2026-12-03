@@ -4,7 +4,8 @@
 #   GUI=0 bash ... run_lynx_demo.sh       화면 갱신 끄고 (빠름, 녹화는 그대로)
 #   NO_BAG=1 bash ... run_lynx_demo.sh    rosbag 녹화 없이
 #   (기본) 위치 추정 est: 엔코더+자이로로 제어, 바구니는 자홍색 마스킹      LOC_MODE=off: 정답 좌표 제어
-#   UI=1 bash ...                         관제 UI(:8000) [검사 시작]으로 미션 시작 (UI 서버 먼저 켜기)
+#   UI=1 bash ...                         관제 UI(:8000) [검사 시작]으로 미션 시작 (이 PC 에 서버·중계 노드 자동 시작)
+#   UI=remote bash ...                    관제 PC 가 따로 있음: 서버·중계 노드는 그 PC 에서 (ROS_DOMAIN_ID 같게), 여기선 [검사 시작]만 기다림
 #   LOC_MODE=shadow bash ...              [sim2real] 위치 추정 기록만 (제어는 정답)   LYNX_OBS=gt: 바구니 위치 정답
 # 멈추기: bash pc1_simulation/scripts/lynx_demo/stop_lynx_demo.sh
 set -uo pipefail
@@ -71,8 +72,8 @@ echo "[6/7] 화면"
 if [ "${GUI:-1}" = "0" ]; then q 'from omni.kit.viewport.utility import get_active_viewport;get_active_viewport().updates_enabled=False;print("  화면 갱신 끔")'; fi
 # [수정 2026-12-03 사용자] UI=1: 미션을 여기서 시작하지 않고 관제 UI(http://localhost:8000)의 [검사 시작]을 기다림
 #   (여기서 바로 시작하면 브리지에 검사 번호가 없어 UI 로 이벤트가 하나도 안 감)
-if [ "${UI:-0}" = "1" ]; then
-  echo "[7/7] 관제 UI 에서 [검사 시작]을 누르세요: http://localhost:8000"
+if [ "${UI:-0}" = "1" ] || [ "${UI:-0}" = "remote" ]; then
+  echo "[7/7] 관제 UI 에서 [검사 시작]을 누르세요 (UI=$UI)"
 else
   echo "[7/7] 미션 시작"
   python3 -I "$S/kit_inject.py" "$S/kit_start_mission.py" | tail -1
