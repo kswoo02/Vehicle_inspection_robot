@@ -45,6 +45,7 @@ for _ in $(seq 80); do st=$(q 'import builtins,json;print(json.dumps(builtins.__
 echo "  $st"
 echo "[3/7] 물품 배치"
 python3 -I "$S/kit_inject.py" "$D/place_items.py" | tail -1
+python3 -I "$S/kit_inject.py" "$D/basket_funnel.py" | tail -1
 echo "[4/7] Lynx 비전 (YOLO, ROS 2)"
 for p in $(pgrep -f "$S/lynx_vision.py"); do kill "$p"; done; sleep 1
 (setsid nohup env -u LD_LIBRARY_PATH bash -c "source /opt/ros/jazzy/setup.bash && export ROS_DOMAIN_ID=$ROS_DOMAIN_ID && export PYTHONPATH=$ROOT:\$PYTHONPATH:/usr/lib/python3/dist-packages && exec $ROOT/.venv_yolo/bin/python $S/lynx_vision.py" > "$LOG/lynx_vision.log" 2>&1 < /dev/null &)
