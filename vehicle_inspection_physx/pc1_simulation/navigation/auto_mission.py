@@ -1933,9 +1933,9 @@ async def mission(item_cls="danger", max_tries=3, both_sides=True, wait_car=True
                     _still = _still + 0.1 if max(abs(float(_qd[i])) for i in LOC["wheel_idx"]) < 0.03 else 0.0   # [v9.4] 정지 중 관절 떨림 0.02
                 log("brake settle", waited_s=round(_tw, 1), still=_still >= 1.0, attempt=_try)
                 loc_gyro_calib_begin()
-                await sim_sleep(60.0)
+                await sim_sleep(30.0)                                   # [v9.4 사용자] 30 s(1800개)
                 _gb, _gn, _gd = loc_gyro_calib_end()
-                log("gyro calib", bias=round(_gb, 6), n=_gn, sec=60.0, attempt=_try, **_gd)
+                log("gyro calib", bias=round(_gb, 6), n=_gn, sec=30.0, attempt=_try, **_gd)
                 if _gd.get("wheel_max", 0.0) <= 0.1:
                     break
                 log("gyro calib 다시 (보정 중 바퀴 움직임)", wheel_max=_gd.get("wheel_max"), attempt=_try)
