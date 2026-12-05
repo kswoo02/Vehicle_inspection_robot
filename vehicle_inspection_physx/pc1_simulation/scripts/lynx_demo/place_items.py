@@ -6,6 +6,8 @@ src = st.GetPrimAtPath("/World/Items/SunFuel"); layer = src.GetPrimStack()[0].la
 if not st.GetPrimAtPath("/World/Items/SunFuel_2"):
     Sdf.CopySpec(layer, Sdf.Path("/World/Items/SunFuel"), layer, Sdf.Path("/World/Items/SunFuel_2"))
 for path, xyz in (("/World/Items/SunFuel_2", (2.0, -8.70, None)), ("/World/Items/Dagger", (12.0, 12.0, 0.3))):
+    if not st.GetPrimAtPath(path):          # [수정 2026-12-03] 단검 제외 장면: 없는 물품은 건너뜀 ([원본] 그대로 옮김)
+        continue
     for o in UsdGeom.Xformable(st.GetPrimAtPath(path)).GetOrderedXformOps():
         if o.GetOpType() == UsdGeom.XformOp.TypeTranslate:
             v = o.Get(); o.Set(type(v)(xyz[0], xyz[1], v[2] + 0.01 if xyz[2] is None else xyz[2]))

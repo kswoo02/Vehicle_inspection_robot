@@ -5,11 +5,11 @@
 """
 CLASSES = {  # 클래스: (판정, 한국어, 잡는 방식)
     "sunfuel": ("danger", "썬연료", "side"),         # 세운 원통 캔 -> 옆에서 감싸 잡기
-    "dagger": ("danger", "도검류", "top"),           # 좌석에 눕힌 납작한 물체 -> 위에서 잡기 (미구현)
+    "dagger": ("danger", "도검류", "top"),           # [수정 2026-12-02 사용자] 단검 제외: YOLO 라벨·위험 판정만 남김. 잡기 방식 top 은 지원 안 함 -> 검출되면 보고 후 건너뜀
     "water_bottle": ("safe", "생수", "side"),
     "tissue_roll": ("safe", "티슈", "side"),
 }
-GRASP_SUPPORTED = ("side", "top")   # [bench 2026-12-01] 눕힌 물체 잡기 (reach_top.grasp_lying)  [이전] ("side",)
+GRASP_SUPPORTED = ("side",)   # [수정 2026-12-02 사용자] 단검 제외: 위에서 잡기(reach_top.py) 제거  [이전] ("side", "top")
 # [복사본] 클래스 치수: 지름(충돌체) [m], 잡는 높이 = 바닥에서 무게중심 [m]. 추정 지름 대신 씀 (item_geometry 는 지름을 1~2 cm 작게 냄)
 DIMS = {"sunfuel": (0.0644, 0.078)}    # [에셋 실측] SunFuel(1).usdz CollisionBody r 32.2 mm, 무게중심 0.078 m
 

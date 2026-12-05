@@ -176,46 +176,7 @@ for _k in ("sub", "art", "traj", "base", "seq_sub", "seq", "plan", "contact_sub"
 # 게인은 USD 에 들어 있다 (omni_gains.py 와 비교만, 덮어쓰지 않음)
 _gain_bad = check_gains_usd()
 print("[asset] 게인:", "omni_gains.py 와 같음" if not _gain_bad else _gain_bad)
-set_finger_friction()        # 손가락 고무 마찰 재질 (게인 아님)
-# Surface Gripper (Isaac 5.1 공식 기능): 그리퍼 손바닥에 부착점(D6 관절)을 두고, 닫을 때 앞쪽 물체를 엔진이 붙잡는다.
-# 직접 만든 고정 관절은 런타임에 상대 위치가 반영되지 않아 계산이 폭주함(확인) -> 공식 기능으로 대체.
-from usd.schema.isaac import robot_schema as _rs
-import numpy as _np
-_xc = UsdGeom.XformCache(0)
-_body = stage.GetPrimAtPath(ROOT + "/quick_connect_interface_link")
-_gc = stage.GetPrimAtPath(ROOT + "/grasp_center_link")
-_Mb = _np.array(_xc.GetLocalToWorldTransform(_body)).T
-_Mg = _np.array(_xc.GetLocalToWorldTransform(_gc)).T
-_rel = _np.linalg.inv(_Mb) @ _Mg                       # 그리퍼 몸체 -> 잡는 점
-_app = _rel[:3, 0] / _np.linalg.norm(_rel[:3, 0])     # 접근 방향(잡는 점 x 축)을 몸체 좌표로
-_palm = _rel[:3, 3] - _app * 0.05                     # 잡는 점 5 cm 뒤(손가락 사이 빈 공간)에서 앞으로 찾는다. 8 cm 는 몸체 안이라 못 찾음(확인)
-_z = _np.array([0, 0, 1.0])
-_ax = _np.cross(_z, _app); _ang = _np.arccos(_np.clip(_z @ _app, -1, 1))
-_q = Gf.Rotation(Gf.Vec3d(*_ax.tolist()), float(_np.degrees(_ang))).GetQuat() if _np.linalg.norm(_ax) > 1e-6 else Gf.Quatd(1, 0, 0, 0)
-UsdGeom.Scope.Define(stage, "/World/SurfaceGripper")
-_sg = _rs.CreateSurfaceGripper(stage, "/World/SurfaceGripper/Gripper")
-_sg.GetAttribute("isaac:maxGripDistance").Set(0.12)
-_sg.GetAttribute("isaac:retryInterval").Set(0.3)
-_sg.GetAttribute("isaac:shearForceLimit").Set(1000.0)
-_sg.GetAttribute("isaac:coaxialForceLimit").Set(1000.0)
-_ap = UsdPhysics.Joint.Define(stage, "/World/SurfaceGripper/AttachPalm").GetPrim()
-_rs.ApplyAttachmentPointAPI(_ap)
-# 5.1 헬퍼 버그: 스키마 이름 대신 상수명 "ATTACHMENT_POINT_API" 를 붙임(확인) -> 올바른 이름으로 교체
-_ap.RemoveAppliedSchema("ATTACHMENT_POINT_API")
-_ap.AddAppliedSchema("IsaacAttachmentPointAPI")
-_ap.GetAttribute("isaac:forwardAxis").Set("Z")
-_ap.GetAttribute("isaac:clearanceOffset").Set(0.01)
-_j = UsdPhysics.Joint(_ap)
-_j.CreateBody0Rel().SetTargets([ROOT + "/quick_connect_interface_link"])
-_j.CreateLocalPos0Attr(Gf.Vec3f(*_palm.tolist())); _j.CreateLocalRot0Attr(Gf.Quatf(_q))
-_j.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0)); _j.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
-_j.CreateExcludeFromArticulationAttr(True)
-_j.CreateJointEnabledAttr(False)   # body1 이 비어 있을 때 켜 두면 손바닥이 월드에 고정됨 -> 엔진이 붙잡을 때 켬(시험으로 확인)
-for _dof, (_lo, _hi) in {"transX": (1, -1), "transY": (1, -1), "transZ": (0, 0.01), "rotX": (-3, 3), "rotY": (-3, 3), "rotZ": (-3, 3)}.items():
-    _l = UsdPhysics.LimitAPI.Apply(_ap, _dof); _l.CreateLowAttr(_lo); _l.CreateHighAttr(_hi)
-for _dof, (_k, _c) in {"transZ": (5000, 100), "rotX": (100, 0), "rotY": (100, 0), "rotZ": (10000, 0)}.items():
-    _d = UsdPhysics.DriveAPI.Apply(_ap, _dof); _d.CreateStiffnessAttr(_k); _d.CreateDampingAttr(_c)
-_sg.GetRelationship("isaac:attachmentPoints").SetTargets([_ap.GetPath()])
+# 손가락 마찰 재질은 robots/robot1/gripper.py GRIPPER.setup (setup_auto.py) 에서
 start_contact_monitor_stretch(apply_api=True)
 _SM._on_stop(None)
 print("gains + contact monitor ready")

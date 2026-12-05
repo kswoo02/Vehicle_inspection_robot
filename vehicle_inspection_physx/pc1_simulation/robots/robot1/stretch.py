@@ -20,8 +20,7 @@ ART = ROOT + "/base_footprint"
 GRASP = ROOT + "/grasp_center_link"
 ARM_J = [f"arm_l{i}_joint" for i in range(1, 5)]
 WRIST_J = ["wrist_yaw_joint", "wrist_pitch_joint", "wrist_roll_joint"]
-GRIP_J = ["gripper_finger_left_joint", "gripper_finger_right_joint"]
-GRIP_MAX = 0.5
+# GRIP_J, GRIP_MAX: robots/robot1/gripper.py
 
 T_ = builtins.__dict__.setdefault("STRETCH", {})
 
@@ -64,6 +63,51 @@ def command(**targets):
     a.apply_action(ArticulationAction(joint_positions=np.array(list(targets.values()), float), joint_indices=idx))
 
 
+# [2026-12-03 사용자] 손목 허용 범위: 실물 로봇 자기충돌 감시(센트리, stretch4_body 2026.11.2 의 MuJoCo 충돌 모델) 분석 결과 표.
+#   분석: 충돌 제외 설정 그대로 + 바퀴 충돌 켬 + 바닥 추가, 손목 yaw x pitch 2.5° 간격. 각도는 정면 자세(yaw·pitch·roll 0) 기준,
+#   pitch + 는 아래, roll 은 URDF 부호 (펌웨어와 반대). 리프트 4단계·팔 3단계·roll 2가지만 검사됨 -> 검사 안 된 구간은 보수적으로.
+#   Isaac 에는 센트리가 없으므로 같은 범위를 여기서 지킨다. 쥔 물체·케이블은 넣지 않음 (사용자 결정).
+WRIST_LIMITS = dict(
+    yaw_lo=math.radians(-65.0),        # 아래쪽은 관절 한계까지 충돌 없음
+    yaw_hi=math.radians(190.0),        # 팔 0 m 에서 손끝 ↔ 마스트 (0.15 m 195°, 0.52 m 212.5°) -> 가장 작은 값
+    pitch_up=math.radians(-65.0),      # roll 0 에서 관절 한계까지 충돌 없음
+    pitch_up_roll90=math.radians(-12.5),   # roll -90° 이면 카메라 ↔ 손목 yaw 브래킷
+    pitch_dn_hi_lift=math.radians(135.0),  # 리프트 0.4 m 이상: 팔 접음·손가락 닫음 135° (가장 작은 값; 벌림 175°, 팔 뺌 185~245°)
+    pitch_dn_lo_lift=math.radians(57.5),   # 리프트 0.4 m 아래: 0.15 m·팔 0 m 에서 베이스와 57.5° (사이 구간은 검사 안 됨 -> 이 값)
+    lift_hi=0.40,
+    roll_m45=(math.radians(-25.0), math.radians(65.0)),   # pitch -45° (위로) 이면 roll 은 이 범위만
+    # 센트리가 검사하지 않는 곳 (직접 막아야 함)
+    floor_lift=((math.radians(30.0), 0.0), (math.radians(45.0), 0.045), (math.radians(90.0), 0.125)),  # pitch -> 손끝이 바닥에 닿는 리프트
+    floor_margin=0.02,                 # [선정] 바닥 위 여유 [m]
+    wheel=dict(lift_max=0.15, yaw=(math.radians(30.0), math.radians(100.0)), pitch=(math.radians(50.0), math.radians(75.0)),
+               pad=math.radians(5.0)),  # 앞바퀴 (wheel_0) 띠 + [선정] 각도 여유 5°
+)
+
+
+def wrist_limit_check(lift, ext, yaw, pitch, roll):
+    """손목 자세가 허용 범위 안인가 (WRIST_LIMITS). 반환 (ok, 이유 또는 None, 바닥 때문에 필요한 최소 리프트)."""
+    W = WRIST_LIMITS
+    yaw, pitch, roll = float(yaw or 0.0), float(pitch or 0.0), float(roll or 0.0)
+    if not (W["yaw_lo"] <= yaw <= W["yaw_hi"]):
+        return False, "손목 yaw %.0f° 범위 밖" % math.degrees(yaw), None
+    up_lim = W["pitch_up_roll90"] if abs(roll) > math.radians(45.0) else W["pitch_up"]
+    dn_lim = W["pitch_dn_hi_lift"] if lift >= W["lift_hi"] else W["pitch_dn_lo_lift"]
+    if not (up_lim <= pitch <= dn_lim):
+        return False, "손목 pitch %.0f° 범위 밖 (리프트 %.2f m 에서 %.0f~%.0f°)" % (
+            math.degrees(pitch), lift, math.degrees(up_lim), math.degrees(dn_lim)), None
+    if pitch <= -math.radians(30.0) and not (W["roll_m45"][0] <= roll <= W["roll_m45"][1]):
+        return False, "손목을 위로 든 채 roll %.0f° 범위 밖" % math.degrees(roll), None
+    fl = W["floor_lift"]
+    need = 0.0 if pitch <= fl[0][0] else float(np.interp(pitch, [p for p, _ in fl], [h for _, h in fl])) + W["floor_margin"]
+    if lift < need:
+        return False, "손끝이 바닥에 닿음 (pitch %.0f° 에서 리프트 %.3f m 이상)" % (math.degrees(pitch), need), need
+    w = W["wheel"]
+    if (lift <= w["lift_max"] and w["yaw"][0] - w["pad"] <= yaw <= w["yaw"][1] + w["pad"]
+            and w["pitch"][0] - w["pad"] <= pitch <= w["pitch"][1] + w["pad"]):
+        return False, "앞바퀴와 닿는 자세 (리프트 %.2f, yaw %.0f°, pitch %.0f°)" % (lift, math.degrees(yaw), math.degrees(pitch)), None
+    return True, None, need
+
+
 def arm_targets(lift=None, ext=None, yaw=None, pitch=None, roll=None):
     t = {}
     if lift is not None:
@@ -82,17 +126,44 @@ def arm_targets(lift=None, ext=None, yaw=None, pitch=None, roll=None):
     for j, v in zip(WRIST_J, (yaw, pitch, roll)):
         if v is not None:
             t[j] = float(v)
+    # [2026-12-03 사용자] 손목 허용 범위 (WRIST_LIMITS). 바닥에 닿으면 리프트를 올리고, 그 밖의 위반은 손목 명령을 빼고 기록한다
+    #   (실물 센트리가 멈추는 것과 같은 효과). 지금 쓰는 자세(pitch 0, 둘러보기 30°, yaw 0.10 rad 안)는 모두 범위 안 -> 동작 변화 없음.
+    #   [이전] 손목 명령을 그대로 보냄
+    if any(v is not None for v in (yaw, pitch, roll)) or "lift_joint" in t:
+        q = q_named()
+        ev = {j: t.get(j, q[j]) for j in WRIST_J}
+        lf = t.get("lift_joint", q["lift_joint"])
+        ex = ext if ext is not None else sum(q[j] for j in ARM_J)
+        ok, why, need = wrist_limit_check(lf, ex, ev["wrist_yaw_joint"], ev["wrist_pitch_joint"], ev["wrist_roll_joint"])
+        if not ok and need is not None and lf < need:
+            t["lift_joint"] = float(min(1.2, need))
+            ok, why, _ = wrist_limit_check(t["lift_joint"], ex, ev["wrist_yaw_joint"], ev["wrist_pitch_joint"], ev["wrist_roll_joint"])
+            _limit_log("손목 한계: 바닥 -> 리프트 올림", lift=round(t["lift_joint"], 3))
+        # [수정 2026-12-04 사용자 "다 고치자"] 리프트를 내리는 명령인데 지금 손목이 그 높이에서 허용 밖이면 리프트를 내리지 않는다.
+        #   [이전] 손목 명령만 빼고 리프트는 그대로 내림 -> 아래를 향한 손이 문턱·시트를 눌러 로봇이 넘어감 (12-04, 89°)
+        if not ok and "lift_joint" in t and t["lift_joint"] < q["lift_joint"] - 1e-3:
+            ok_now, _, _ = wrist_limit_check(q["lift_joint"], ex, ev["wrist_yaw_joint"], ev["wrist_pitch_joint"], ev["wrist_roll_joint"])
+            if ok_now:
+                t.pop("lift_joint", None)
+                ok = True
+                _limit_log("손목 한계: 리프트 내림 거부 (손목을 먼저 펴야 함)", why=why, cmd=dict(yaw=yaw, pitch=pitch, roll=roll, lift=lift, ext=ext))
+        if not ok:
+            for j in WRIST_J:
+                t.pop(j, None)
+            _limit_log("손목 한계: 손목 명령 뺌", why=why, cmd=dict(yaw=yaw, pitch=pitch, roll=roll, lift=lift, ext=ext))
     return t
+
+
+def _limit_log(msg, **kw):
+    f = builtins.__dict__.get("AUTO_NS", {}).get("log")
+    if f is not None:
+        f(msg, **kw)
+    else:
+        print("[stretch]", msg, kw)
 
 
 PAD_IN_GRASP = np.array([0.010, 0.0, 0.0])    # [사용자 지정 2026-11-30, 복사본] 잡는 위치 = 그리퍼 몸체 x 0.245 m (grasp_center 0.235 + 0.010)
 # [원본] PAD_IN_GRASP = np.array([-0.025, 0.0, 0.0])   # 손가락 패드 중앙 (grasp_center_link 좌표, 실측) -> 0.210 (손가락 안쪽, 시험대에서 실패)
-
-
-def set_gripper(amount):
-    """0 = 열림, 1 = 닫힘. 실측: 관절 0.5 rad 가 열림(안쪽 간격 142 mm), 0 이 닫힘 (README 설명과 반대)."""
-    v = GRIP_MAX * (1.0 - float(np.clip(amount, 0, 1)))
-    command(**{j: v for j in GRIP_J})
 
 
 def _gain_table():
@@ -142,29 +213,6 @@ def set_wrist_gains():
     return bad
 
 
-def set_finger_friction(mu_s=1.2, mu_d=1.0):
-    """손가락 끝에 고무 마찰 재질(물품 README 권고: 0.8 이상). 게인이 아니라 접촉 재질. 정지 상태에서 호출."""
-    from pxr import UsdPhysics, UsdShade, Usd
-    st = omni.usd.get_context().get_stage()
-    mp = "/World/PhysicsMaterials/FingerRubber"
-    mat = UsdShade.Material.Define(st, mp)
-    pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
-    pm.CreateStaticFrictionAttr(mu_s)
-    pm.CreateDynamicFrictionAttr(mu_d)
-    pm.CreateRestitutionAttr(0.0)
-    for s in ("left", "right"):
-        for link in (f"gripper_fingertip_{s}_link", f"gripper_finger_{s}_link"):
-            for c in Usd.PrimRange(st.GetPrimAtPath(f"{ROOT}/{link}"), Usd.TraverseInstanceProxies()):
-                if c.HasAPI(UsdPhysics.CollisionAPI):
-                    tgt = c if not c.IsInstanceProxy() else st.GetPrimAtPath(f"{ROOT}/{link}")
-                    UsdShade.MaterialBindingAPI.Apply(tgt).Bind(mat, UsdShade.Tokens.weakerThanDescendants, "physics")
-
-
-def set_gripper_gains(*_a, **_k):
-    """(v6) 게인 덮어쓰기 없음. 손가락 마찰 재질만 붙인다 (이전 호출 호환)."""
-    set_finger_friction()
-
-
 def pad_world():
     G = pose(GRASP)
     return G[:3, 3] + G[:3, :3] @ PAD_IN_GRASP, G[:3, :3]
@@ -184,14 +232,9 @@ def _on_step(dt):
     b = T_.get("base")
     if b:
         _base_step(dt, b)
-    if T_.get("grip") and "_grip_step" in globals():     # [복사본] 물리로 쥐기: 손가락 토크·스프링 + 대칭 결합 (grip_physical.py)
-        _grip_step(dt)
-    k = T_.get("kin")
-    if k:                                           # 운동학적 부착: 물품을 그리퍼 자세에 맞춰 매 스텝 둔다
-        M = pose(k["link"]) @ k["rel"]
-        q = Rot.from_matrix(M[:3, :3]).as_quat()
-        _set_usd_pose(k["item"], M[:3, 3], q)      # USD 에 써야 화면에도 보이고 PhysX 가 kinematic 목표로 읽음
-                                                  # (내부 API 로만 옮기면 화면은 시트 위에 그대로 - 확인)
+    G = globals().get("GRIPPER")                    # 물리로 쥐기: 손가락 토크·스프링 + 대칭 결합 (gripper.py)
+    if G is not None:
+        G.step(dt)
 
 
 def ensure_stepper():
@@ -395,24 +438,6 @@ def _base_step(dt, b):
             wheel_brake(True)
 
 
-def _set_usd_pose(path, pos, q_xyzw):
-    from pxr import UsdGeom, Gf
-    prim = omni.usd.get_context().get_stage().GetPrimAtPath(path)
-    xf = UsdGeom.Xformable(prim)
-    if T_.get("usd_ops_ok") != path:
-        xf.ClearXformOpOrder()
-        xf.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble) if not prim.HasAttribute("xformOp:translate") else None
-        xf.GetXformOpOrderAttr().Set(["xformOp:translate", "xformOp:orient"])
-        if not prim.HasAttribute("xformOp:orient"):
-            xf.AddOrientOp()
-        T_["usd_ops_ok"] = path
-    t = prim.GetAttribute("xformOp:translate")
-    t.Set(Gf.Vec3d(*map(float, pos)) if "3d" in str(t.GetTypeName()) else Gf.Vec3f(*map(float, pos)))
-    o = prim.GetAttribute("xformOp:orient")
-    w, x, y, z = float(q_xyzw[3]), float(q_xyzw[0]), float(q_xyzw[1]), float(q_xyzw[2])
-    o.Set(Gf.Quatd(w, x, y, z) if "quatd" in str(o.GetTypeName()) else Gf.Quatf(w, x, y, z))
-
-
 def _carry_prim(path):
     from isaacsim.core.prims import SingleRigidPrim
     cp = T_.setdefault("carry_prims", {})
@@ -430,8 +455,3 @@ def base_goto(x, y, yaw, vmax=0.3, amax=None, wmax=0.5):
     T_["base_done"] = False
 
 
-def gripper_width():
-    """손가락 끝 사이 거리 (m)."""
-    L = pose(ROOT + "/gripper_fingertip_left_link")[:3, 3]
-    Rr = pose(ROOT + "/gripper_fingertip_right_link")[:3, 3]
-    return float(np.linalg.norm(L - Rr))
