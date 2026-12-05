@@ -561,23 +561,14 @@ def _install(B):
             ev(type="state", robot="robot2", state="대기", event="바구니 %s (바구니 중심에서 %s mm)" % (
                 "안에 들어감" if ok else "밖으로 떨어짐", d.get("item_to_basket_center_mm", "-")))
         elif msg.endswith("물품 건너뜀"):
-            det = _ensure_det(kw.get("item"), zone, kw.get("cls"))   # [병합 2026-12-03] 팀 변경: 클래스 전달
-            # [수정 2026-12-03 사용자] 물품 이름을 실제 클래스로 ([이전] item="생수" 고정 -> 썬연료를 못 집어도 '생수'로 나감)
-            item_ko = RF_ITEM.get(kw.get("cls"), (ITEM_KO.get(kw.get("cls"), "생수"),))[0]
-            reason = retrieval_reason(kw.get("why"))
-            det_ev = dict(type="retrieval", ok=False, reason=reason, zone=det[1] if det else zone, item=item_ko)
+            det = _ensure_det(kw.get("item"), zone, kw.get("cls"))
+            det_ev = dict(type="retrieval", ok=False, reason=retrieval_reason(kw.get("why")), zone=det[1] if det else zone,
+                          item=RF_ITEM.get(kw.get("cls"), ("생수",))[0])   # [수정 2026-12-03] ([원본] item="생수")
             if det and B["det_ids"].get(det[0]):
                 det_ev["detection_id"] = B["det_ids"][det[0]]
             ev(**det_ev)
             ev(type="state", robot="robot1", state="건너뜀", zone=det[1] if det else zone,
                event="못 집음: %s" % str(kw.get("why", ""))[:80])
-            # [수정 2026-12-03 사용자] 로봇이 못 집는 자리(도달 불가: 집기 자세 없음, 팔이 안 닿음 등)는 물품이 차에 남으므로 관리자에게 알림.
-            #   UI 서버 회수 사유는 4개로 고정(service.RETRIEVAL_REASONS)이라 사유는 '도달 불가' 그대로, 알림(alert)은 종류·문구가 자유.
-            #   낙하·파지 실패는 기존 사유로만 보냄. [이전] 알림 없음
-            if reason == "도달 불가":
-                z_ = det[1] if det else zone
-                ev(type="alert", kind="관리자 확인 필요", zone=z_,
-                   message="집기 불가: %s %s (%s)" % (NS["REF_ZONE_NAME"].get(z_, z_ or "-"), item_ko, str(kw.get("why", ""))[:60]))
         elif msg in ("nav blocked", "no path", "lynx blocked on its path") or msg.startswith("tilt"):
             ev(type="state", robot="robot1", state=STATE_KO.get(NS["AUTO"].get("state"), "-"), zone=zone, event=msg)
 

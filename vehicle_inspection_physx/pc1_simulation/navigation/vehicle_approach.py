@@ -217,18 +217,7 @@ def _robot_layers():
     """높이 층별 로봇 부분 (절대 높이): 몸체 띠(베이스·캐리지·마스트·머리 원) + 코(팔·그리퍼 원들, 지금 리프트 높이)."""
     g = AUTO.get("ground_z", 0.0)
     prof = getattr(AUTO["grid"], "profile", None) or [(0.0, 0.35, AUTO["kin"]["r_base"])]
-    # [사용자 승인 2026-12-05 "고쳐서 6번부터 다시 돌려줘"] 마스트만 있는 띠는 원 대신 실제 마스트 단면 사각형 ⊕ 원(pad) (모서리 4개의 반지름 pad 원 -> part_shape
-    #   볼록 껍질 = 둥근 사각형 = 정확한 민코프스키 합). 이 계획기는 방향 고정(옴니휠 평행 이동)이라 방향을 앎. 근거: auto_core MAST_PRM 주석 (뒷문 문 윗모서리).
-    #   [직전] layers = [(z0 + g, z1 + g, [(0.0, 0.0, r)]) for z0, z1, r in prof]
-    mb, rect = AUTO.get("mast_band"), (AUTO.get("geo") or {}).get("mast_rect")
-    pad_m = float((globals().get("MAST_PRM") or {}).get("pad", 0.03))
-    layers = []
-    for z0, z1, r in prof:
-        if rect and mb and abs(z0 - mb[0]) < 1e-6 and abs(z1 - mb[1]) < 1e-6 and (globals().get("MAST_PRM") or {}).get("use", True):
-            x0, x1, y0, y1 = rect
-            layers.append((z0 + g, z1 + g, [(x0, y0, pad_m), (x1, y0, pad_m), (x1, y1, pad_m), (x0, y1, pad_m)]))
-        else:
-            layers.append((z0 + g, z1 + g, [(0.0, 0.0, r)]))
+    layers = [(z0 + g, z1 + g, [(0.0, 0.0, r)]) for z0, z1, r in prof]
     nose = nose_now()
     nose = [nose] if nose and isinstance(nose[0], (int, float)) else list(nose or [])
     bands = {}

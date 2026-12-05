@@ -78,3 +78,16 @@ def item_pose(name):
     return np.array(get_physx_interface().get_rigidbody_transformation(f"/World/Items/{name}")["position"])
 
 
+SG_PATH = "/World/SurfaceGripper/Gripper"
+
+
+def _sg():
+    from isaacsim.robot.surface_gripper import _surface_gripper
+    if "sg_iface" not in T_:
+        T_["sg_iface"] = _surface_gripper.acquire_surface_gripper_interface()
+    return T_["sg_iface"]
+
+
+KIN_LINK = ROOT + "/quick_connect_interface_link"
+
+

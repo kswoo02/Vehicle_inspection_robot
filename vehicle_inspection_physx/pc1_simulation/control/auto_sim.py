@@ -28,7 +28,7 @@ AUTO = builtins.__dict__.setdefault("AUTO", {})
 PRM = dict(
     drive_mode="wheel",
     vmax=0.25, amax=0.25, wmax=0.50,           # 프로젝트 규칙: 가속 0.25 m/s^2, 최고 0.3 m/s (holo_drive 가 한 번 더 제한)
-    carry_vmax=0.15, carry_amax=0.12, carry_wmax=0.30,   # [bench 2026-12-01] 물품을 들고 있을 때 (흔들림에 썬연료가 빠짐) [선정]
+    carry_vmax=0.15, carry_amax=0.12, carry_wmax=0.30,   # [bench 2026-12-01] 물품을 들고 있을 때 (흔들림에 썬연료·대검이 빠짐) [선정]
     lift_tol=0.005,
     v_creep=0.01,                              # 이보다 느린 명령이 1.5 s 이어지면 막힘으로 본다 (바퀴 구동)                            # 리프트 정착: 목표 오차 5 mm 이하가 된 뒤 팔을 움직인다
     tilt_fallback_pose=False,
@@ -47,9 +47,7 @@ PRM = dict(
     use_roboflow=False,                        # [수정] Roboflow 클라우드 판정 (팀 YOLO 를 로컬 서버로 쓰므로 기본 끔)  [원본] 없음
     stop_clear=0.02, slow_clear=0.20,          # 주행 중: 이 여유 아래면 정지 / 감속 시작 (좁은 곳은 아주 천천히)
     tilt_stop_deg=4.0,
-    m_base=0.06, m_arm=0.05,                   # [사용자 2026-12-04] 베이스 6 cm 고정 ("6cm는 바꿀생각없어"), 팔·손 5 cm (손-안쪽 점은 auto_core CLEAR_PRM m_in 1.5 cm).
-                                               #   12-04 측정(곧은 자세, 각 문 288 칸): 8/10 cm 뒷문 3·앞문 9 칸 -> 6/5/1.5 cm 뒷문 10·앞문 46 칸
-    # [직전] m_base=0.08, m_arm=0.10,          # 집기: 베이스-차/문, 팔-실내 최소 여유  [수정 2026-12-02] 손가락-뒷문 아래 접촉 -> 팔 여유 +7 cm (+3, +5 cm 로도 접촉)
+    m_base=0.08, m_arm=0.10,                   # 집기: 베이스-차/문, 팔-실내 최소 여유  [수정 2026-12-02] 손가락-뒷문 아래 접촉 -> 팔 여유 +7 cm (+3, +5 cm 로도 접촉)
     # [원본] m_base=0.08, m_arm=0.03,
     look_lift=0.75,                            # 실내 둘러보기 리프트 높이 (기존 검증값)
     place_clear=0.06,                          # 놓을 때 물품 바닥 - 바구니 테두리
@@ -232,9 +230,6 @@ def measure_robots():
                          float(np.hypot(hi[0] - lo[0], hi[1] - lo[1]) / 2))                            # 실제 반지름
     else:
         G["carriage"] = None
-    # [사용자 승인 2026-12-05] 마스트 실제 단면 (base_link 좌표 x0, x1, y0, y1): 마스트 높이 띠 여유를 원 대신 이 사각형으로 (auto_core._mast_rect_clear)
-    CM_ = _corners_in(ROOT + "/mast_link", Mbase)
-    G["mast_rect"] = (float(CM_[:, 0].min()), float(CM_[:, 0].max()), float(CM_[:, 1].min()), float(CM_[:, 1].max())) if len(CM_) else None
     # 바퀴 (표시용 역기구학): 관절 위치/축을 base_link 좌표로
     G["wheels"] = _wheel_geometry()
     AUTO["geo"] = G
@@ -284,15 +279,8 @@ def calibrate_kin():
     K = dict(PAD_X0=float(pl[0] - ext), PAD_Y=float(pl[1]), PAD_DZ=float(pl[2] - lift),
              base_z=float(B[2, 3]), r_base=G["r_base"], ext_min=0.05, ext_max=0.52)
     K["carriage"] = AUTO["geo"].get("carriage")
-    # [2026-12-03 사용자] 손목을 돌린 손: 패드가 손목 0 일 때보다 얼마나 옮겨지는지 (FK, 베이스 좌표) + 손목 허용 범위 + 기울기 기준.
-    #   grasp_search 가 기운·누운 물체에서 같은 탐색으로 자세를 고를 때 쓴다 (서 있는 물체는 쓰지 않음).
-    p00 = tool_world(np.eye(4), 0.5, 0.3, 0.0)
-    K["pad_off"] = lambda w: tuple(float(v) for v in (tool_world(np.eye(4), 0.5, 0.3, w[0], w[1], w[2]) - p00))
-    K["grip_len"] = float(-K["pad_off"]((0.0, math.pi / 2, 0.0))[0])   # 손목 pitch 축 ~ 패드 (FK 2026-12-03: 0.306 m)
-    K["wrist_ok"] = wrist_limit_check
-    K["tilt_min_deg"] = float(GRASP_RULE["tilt_min_deg"])
     AUTO["kin"] = K
-    log("kinematics calibrated", **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in K.items() if not callable(v)})
+    log("kinematics calibrated", **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in K.items()})
     calibrate_lift_floor()                                         # [2026-12-01] 팔 접힘 최소 리프트
     return K
 
@@ -432,10 +420,7 @@ def clear_breakdown(pose3, nose=None):
     grid = AUTO["grid"]
     K = AUTO["kin"]
     x, y, th = pose3
-    # [사용자 승인 2026-12-05 "응 넣어줘"] 진단 base 를 실제 판정(footprint_clear 격자 쪽 = grid_clear_mast)과 같은 함수로 + 막은 띠·점.
-    #   [직전] base=round(float(grid.clearance((x, y)) - K["r_base"]), 3)  (옛 원 방식이라 판정과 다른 값을 찍음: 뒷문 -2.8 cm vs 판정 11 cm)
-    _w = grid_why(grid, (x, y), K["r_base"], th=th)
-    out = dict(base=_w["value"], base_part=_w["part"], base_pt=_w["pt"],
+    out = dict(base=round(float(grid.clearance((x, y)) - K["r_base"]), 3),
                lynx=round(float(lynx_rect_clear((x, y), K["r_base"]) - 0.03), 3), nose=[])
     B = np.array([x, y])
     if nose:
@@ -838,14 +823,14 @@ def nose_now(extra=0.0):
     return ns
 
 
-def nav_start(path, goal_yaw, vmax=None, nose="auto", final=False, tag="", face_path=True, stop=None, tol_xy=None):
+def nav_start(path, goal_yaw, vmax=None, nose="auto", final=False, tag="", face_path=True, stop=None):
     """face_path=False: 진행 방향으로 돌지 않고 목표 yaw 를 유지 (차 옆 직선 진입/후진)."""
     vmax = vmax or PRM["vmax"]
     if AUTO.get("held"):                                          # [bench 2026-12-01] 들고 있으면 천천히
         vmax = min(vmax, PRM["carry_vmax"])
     D = dict(path=[np.asarray(p, float) for p in path], yaw=float(goal_yaw), vmax=vmax,
              v=0.0, done=False, blocked_t=0.0, status="run", nose=nose, final=final, tag=tag, face_path=face_path,
-             stop=stop, tol_xy=tol_xy)                          # [2026-12-04 A안] 이 이동만의 도착 기준 (None = PRM tol_xy)
+             stop=stop)
     AUTO["drive"] = D
     AUTO["hold"] = None
     if AUTO["mode"] != "wheel":
@@ -890,17 +875,12 @@ def _drive_step(dt):
     K = AUTO["kin"]
     nose = nose_now() if D["nose"] == "auto" else D["nose"]            # 기본: 현재 리프트 높이의 코 (항상 감시)
     clr = footprint_clear(grid, ahead, K["r_base"], nose=nose)
-    # [2026-12-04 사용자 승인] 최소 속도 판정(아래 v_min_clear)용 여유: 베이스를 실제 점 거리로. 정지선·감속(clr)은 격자 그대로.
-    clr_pts = footprint_clear(grid, ahead, K["r_base"], nose=nose, pts=True)
-    c_lx = lynx_rect_clear(ahead[:2], K["r_base"]) - 0.03                   # Lynx: 몸체 사각형 기준
+    clr = min(clr, lynx_rect_clear(ahead[:2], K["r_base"]) - 0.03)          # Lynx: 몸체 사각형 기준
     if nose:
         for nx, ny, nr, zl, zh in ([nose] if isinstance(nose[0], (int, float)) else nose):
             if zl < AUTO["geo"]["rim_off_z"] + 0.15:                      # 코가 바구니 테두리보다 낮을 때만 Lynx 와 비교
                 npt = np.array(ahead[:2]) + rot2(ahead[2]) @ np.array([nx, ny])
-                c_lx = min(c_lx, lynx_rect_clear(npt, nr) - 0.03)
-    clr = min(clr, c_lx)
-    clr_pts = min(clr_pts, c_lx)
-    # [직전] clr = min(clr, lynx_rect_clear(...) - 0.03); 코마다 clr = min(clr, lynx_rect_clear(npt, nr) - 0.03) (값 같음, c_lx 로 모음)
+                clr = min(clr, lynx_rect_clear(npt, nr) - 0.03)
     lo = PRM["stop_clear"] if not D["final"] else 0.015
     if D.get("stop") is not None:
         lo = min(lo, D["stop"])                                      # 계획에서 좁은 길을 허용한 구간
@@ -913,8 +893,7 @@ def _drive_step(dt):
     #   지금 자리 여유 > 0 (안 겹침) 이고 명령 방향으로 2 cm 갔을 때 여유가 2 mm 넘게 커지면: 최소 속도로 움직임 허용
     away = False
     nvel = float(np.linalg.norm(vel))
-    _tol = D.get("tol_xy") or PRM["tol_xy"]                      # [2026-12-04 A안] 이동별 도착 기준 ([이전] PRM["tol_xy"] 고정)
-    if AUTO["mode"] == "wheel" and nvel > 1e-6 and remain > _tol:
+    if AUTO["mode"] == "wheel" and nvel > 1e-6 and remain > PRM["tol_xy"]:
         dvec = vel / nvel
         c_now = footprint_clear(grid, (x, y, th), K["r_base"], nose=nose)
         c_step = footprint_clear(grid, (x + dvec[0] * 0.02, y + dvec[1] * 0.02, th), K["r_base"], nose=nose)
@@ -964,23 +943,20 @@ def _drive_step(dt):
     #        다시 스캔한 문 모서리가 정지선 안으로 들어와 끼임 -> 어느 쪽으로도 못 감 (UI 연동 2회차 조수석, 여유 3 mm).
     #        그 띠에서 명령이 데드밴드 아래면 기어가기와 같이 막힘으로 세어 다시 계획한다.
     n_v = float(np.linalg.norm(vel_out))
-    if AUTO["mode"] == "wheel" and remain > _tol and 0.0 < n_v < PRM["v_min"]:
-        # [2026-12-04 사용자 승인 "코드만 바꿔"] 기준 lo + v_min_clear (7 cm) 그대로, 여유를 실제 점 거리(clr_pts)로 잼. 격자는 5 cm 칸이라
-        #   실제보다 1~3 cm 짧게 봐 계획(base_clear)과 어긋남. 정지(sc<=0)는 위에서 격자 clr 로 이미 판단 -> 정지선 2 cm 는 그대로 보수적.
-        #   [직전] if clr > lo + PRM["v_min_clear"] or away:
-        if clr_pts > lo + PRM["v_min_clear"] or away:                # [복사본 접근 3번] 멀어지는 중이면 최소 속도 허용
+    if AUTO["mode"] == "wheel" and remain > PRM["tol_xy"] and 0.0 < n_v < PRM["v_min"]:
+        if clr > lo + PRM["v_min_clear"] or away:                # [복사본 접근 3번] 멀어지는 중이면 최소 속도 허용
             vel_out = vel_out * (PRM["v_min"] / n_v)
         else:
             D["blocked_t"] += dt
             if D["blocked_t"] > 1.5:
                 D["status"] = "blocked"
                 _actuate(np.zeros(2), 0.0, dt, emergency=True)
-                log("nav blocked (deadband near obstacle)", tag=D["tag"], clear=round(clr, 3), clear_pts=round(clr_pts, 3))
+                log("nav blocked (deadband near obstacle)", tag=D["tag"], clear=round(clr, 3))
                 log("blocked breakdown", tag=D["tag"], **clear_breakdown((x, y, th), nose))   # [수정] 진단 ([원본] 없음)
                 return
     _actuate(vel_out, w_out, dt)
     # [원본] _actuate(vel * sc, w * max(sc, 0.5), dt)
-    if remain < _tol and abs(eyaw) < PRM["tol_yaw"]:
+    if remain < PRM["tol_xy"] and abs(eyaw) < PRM["tol_yaw"]:
         D["done"] = True
         D["status"] = "done"
         gp = D["path"][-1]
@@ -1297,16 +1273,7 @@ async def joints(**targets_kw):
         ok = await joints(vlin=vlin, vrot=vrot, **targets_kw)
         return await joints(vlin=vlin, vrot=vrot, **arm_part) and ok
     move(vlin=vlin, vrot=vrot, **targets_kw)
-    # [수정 2026-12-04 사용자 "다 고치자"] 팔·리프트가 움직이는 동안에도 기울기를 본다 (주행 중에만 보던 것). 넘으면 그 자리에서 멈추고 False.
-    #   12-04: 리프트가 내려가며 손이 문턱을 눌러 89° 까지 넘어가는 동안 아무도 멈추지 않음. [이전] ok = await sim_wait(lambda: T_.get("traj_done"), timeout=30)
-    _t0 = tilt_deg()
-    ok = await sim_wait(lambda: T_.get("traj_done") or (tilt_deg() > PRM["tilt_stop_deg"] and tilt_deg() > _t0 + 1.0), timeout=30)
-    if not T_.get("traj_done") and tilt_deg() > PRM["tilt_stop_deg"]:
-        _q = q_named()
-        move(vlin=vlin, vrot=vrot, **{k: float(_q[k]) for k in targets_kw})
-        log("팔 동작 중 기울어짐 -> 멈춤", tilt=round(tilt_deg(), 1), cmd={k: round(float(v), 3) for k, v in targets_kw.items()})
-        await sim_sleep(0.3)
-        return False
+    ok = await sim_wait(lambda: T_.get("traj_done"), timeout=30)
     if lift_t is not None:
         settled = await sim_wait(lambda: abs(q_named()["lift_joint"] - lift_t) <= PRM["lift_tol"], timeout=5.0)
         if not settled:

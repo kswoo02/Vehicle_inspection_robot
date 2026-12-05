@@ -18,10 +18,7 @@ import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shared", "models")
 MODELS = {
-    # [사용자 2026-12-04 "개선된 모델이고 돌아간 상도 검출하는거 확인했으니까 적용해"] 같은 4 클래스(water_bottle, tissue_roll, sunfuel, dagger, 순서 같음),
-    #   기울어진 썬연료 추가 학습 (Isaac SDG 데이터, 다른 PC). 학습 설정: imgsz 960, 30 epoch, degrees 15, flipud 0.3, fliplr 0.5 (2026-12-04 11:09)
-    "items": ("team_v1/grasp_seg_960_sunfuel_tilt/best.pt", 960),
-    # [이전] "items": ("team_v1/grasp_seg_960/best.pt", 960),   (12 epoch, 회전 증강 없음)
+    "items": ("team_v1/grasp_seg_960/best.pt", 960),
     "vehicle": ("team_v1/vehicle_det/best.pt", 640),
     "robot": ("team_v1/robot_det/best.pt", 640),
 }

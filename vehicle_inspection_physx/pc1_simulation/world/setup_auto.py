@@ -31,8 +31,7 @@ DRIVE_MODE = "wheel"                  # "wheel": cmd_vel -> 내장 HolonomicCont
 EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 조건). 이름: (파일, x, y, z, yaw)
     # [수정] 시나리오 1: 위험물(썬연료·도검류)과 정상 물품(생수·휴지)을 섞음. 위험물만 회수 대상.
     "WaterBottle": ("water_bottle.usda", 1.85, -8.70, 0.560 + 0.015, 0.0),     # 뒷좌석 (Stretch 쪽) - 정상
-    "SunFuel_2": ("/home/rokey/vehicle_inspection_lynx_sim2real/vehicle_inspection_physx/external/Downloads/SunFuel(1).usdz", 2.60, -8.70, 0.560 + 0.015, 0.0),   # [수정 2026-12-02 사용자] 단검 제외: 단검 자리에 썬연료 (세움) - 위험
-    # [이전 같은 날] "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -8.70, 0.560 + 0.011, 180.0),   # [수정 2026-12-02] 뒷좌석 (반대편), 눕힘 일직선, 손잡이 문 쪽 - 위험
+    "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -8.70, 0.560 + 0.011, 180.0),   # [수정 2026-12-02] 뒷좌석 (반대편), 눕힘 일직선, 손잡이 문 쪽 - 위험
     # [원본] "Dagger": (SIM + "assets/items/dagger.usd", 2.60, -7.75, 0.581 + 0.011, 30.0),   # 조수석 (반대편), 눕힘 - 위험
     "WaterBottle_4": ("water_bottle.usda", 2.60, -7.75, 0.581 + 0.015, 0.0),   # [수정 2026-12-02] 조수석 (반대편) - 정상 (단검과 자리 바꿈)
     # [원본] "WaterBottle_4": ("water_bottle.usda", 2.55, -8.70, 0.560 + 0.015, 0.0),   # 뒷좌석 (반대편) - 정상
@@ -46,10 +45,7 @@ EXTRA_ITEMS = {                       # 문마다 물품 (시나리오 초기 �
 # [수정] 시나리오 초기 조건: 차를 오른쪽 연석에서 0.6 m 떨어뜨림 (B쪽 문 앞 통로 0.47 -> 약 1.35 m). 차 안 물품도 같이 이동.
 CAR_SHIFT_X = -0.6
 LYNX_DEMO_SCENE = None
-# [수정 2026-12-04 사용자] Lynx 는 센서가 들어간 최신 에셋(lynx_cargo_v2.usd: RPLIDAR S2E OmniLidar, 전방 RGB-D 카메라, ROS2 그래프)이 기본.
-#   예전 패키지 Lynx(test_picup_truck_package/.../lynx.usd)는 센서가 메시 껍데기뿐. 예전 것을 쓰려면 VINSP_LYNX_RGBD=0.
-# [원본] if os.environ.get("VINSP_LYNX_RGBD") == "1":
-if os.environ.get("VINSP_LYNX_RGBD", "1") == "1":
+if os.environ.get("VINSP_LYNX_RGBD") == "1":
     demo_root = Path(V7_ROOT).resolve().parent / "mobile_vehicle_inspection_robot_system" / "pc1_simulation"
     LYNX_DEMO_SCENE = demo_root / "assets" / "lynx" / "lynx_cargo_v2.usd"
     if not LYNX_DEMO_SCENE.is_file():
@@ -68,18 +64,28 @@ for _p in omni.usd.get_context().get_stage().Traverse():
 # [원본] (없음 - PhysicsScene 기본값 그대로 사용)
 for _n, (_f, _x, _y, _z, _yaw) in EXTRA_ITEMS.items():
     _it = UsdGeom.Xform.Define(omni.usd.get_context().get_stage(), f"/World/Items/{_n}")
-    # [수정 2026-12-02 사용자] 단검 제외: 단검 에셋 전용 처리(자식 참조, 강체·볼록 껍질 충돌체·질량 0.30 kg) 제거
-    _it.GetPrim().GetReferences().AddReference(_f if _f.startswith("/") else ITEMS_DIR + _f)   # [수정] 절대 경로 허용
+    if _n == "Dagger":                    # [수정] 에셋 루트에 자체 translate/orient/scale 이 있음 -> 자식으로 참조 (크기 유지)
+        UsdGeom.Xform.Define(omni.usd.get_context().get_stage(), f"/World/Items/{_n}/model").GetPrim().GetReferences().AddReference(_f)
+    else:
+        _it.GetPrim().GetReferences().AddReference(_f if _f.startswith("/") else ITEMS_DIR + _f)   # [수정] 절대 경로 허용
+    if _n == "Dagger":                    # [수정] 변환한 도검류 에셋에는 물리가 없음 -> 강체·충돌체(볼록 껍질)·질량 (메모리에서만)
+        from pxr import UsdPhysics as _UPd
+        _dp = _it.GetPrim()
+        _UPd.RigidBodyAPI.Apply(_dp)
+        _UPd.MassAPI.Apply(_dp).CreateMassAttr(0.30)
+        for _m in Usd.PrimRange(_dp):
+            if _m.IsA(UsdGeom.Mesh):
+                _UPd.CollisionAPI.Apply(_m)
+                _UPd.MeshCollisionAPI.Apply(_m).CreateApproximationAttr("convexHull")
     _it.AddTranslateOp().Set(Gf.Vec3d(_x + CAR_SHIFT_X, _y, _z))   # [수정] 차와 같이 이동 ([원본] _x)
     _it.AddRotateZOp().Set(_yaw)
 
-# 물리로 쥐기 (붙이지 않음): 그리퍼 클래스 GRIPPER - 재생 전, 실행 중 스테이지만 (구동 상한·재질·충돌체 근사·흡착컵 기준점)
-exec(open(SIM + "robots/robot1/gripper.py").read())
-print("[grip] 그리퍼 모델:", GRIPPER.setup(omni.usd.get_context().get_stage(), STRETCH_ROOT))
+# [복사본] 물리로 쥐기 (kin_attach 없이): 손끝 패드, 손가락 본체 충돌 끔, 재질·비틀림 - 재생 전, 실행 중 스테이지만
+exec(open(SIM + "robots/robot1/grip_physical.py").read())
+print("[grip] 그리퍼 모델:", setup_gripper_model(omni.usd.get_context().get_stage(), STRETCH_ROOT))
 exec(open(SIM + "robots/robot1/reach_ik.py").read())
 exec(open(SIM + "robots/robot1/item_measure.py").read())
-# [수정 2026-12-02 사용자] 단검 제외: 위에서 잡기(reach_top.py) 불러오지 않음
-# [원본] exec(open(SIM + "robots/robot1/reach_top.py").read())               # [bench 2026-12-01] 눕힌 물체 잡기 (손목 45°, 직선 접근)            # [변형 tip 2026-12-01] 집기 직전 측정 -> 모양 -> 잡는 규칙                 # [복사본] 접근 마지막 단계: 캔 재측정 + IK
+exec(open(SIM + "robots/robot1/reach_top.py").read())               # [bench 2026-12-01] 눕힌 물체 잡기 (손목 45°, 직선 접근)            # [변형 tip 2026-12-01] 집기 직전 측정 -> 모양 -> 잡는 규칙                 # [복사본] 접근 마지막 단계: 캔 재측정 + IK
 
 # ---- 시작 위치 (정지 상태) ----
 _st = omni.usd.get_context().get_stage()
@@ -117,9 +123,7 @@ if LYNX_DEMO_SCENE:
 # [원본] (없음 - ROBOT2 캐시를 그대로 사용)
 robot2 = types.SimpleNamespace(**_r2)
 __import__("builtins").__dict__.setdefault("VEH_APPROACH", {}).pop("_reloaded", None)   # 장면을 새로 만들 때마다 모듈 다시 불러옴
-for _f in ("navigation/auto_core.py", "control/auto_sim.py", "navigation/auto_mission.py", "navigation/grasp_task.py",
-           "navigation/top_look.py",          # [2026-12-03 사용자] 위에서 내려다보기 측정
-           "navigation/vehicle_approach.py"):   # [수정 2026-12-03] grasp_task 분리   # [수정] vehicle_approach 추가
+for _f in ("navigation/auto_core.py", "control/auto_sim.py", "navigation/auto_mission.py", "navigation/vehicle_approach.py"):   # [수정] vehicle_approach 추가
     exec(open(SIM + _f).read())
 PRM["drive_mode"] = DRIVE_MODE
 # [수정] 머리 라이다 = Isaac PhysX 회전 라이다 x2 (lidar_left_link / lidar_right_link, sensors/physx_lidar.py).
