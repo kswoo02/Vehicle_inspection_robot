@@ -124,6 +124,8 @@ def _loc_step(dt):
                 L["calib_n"] += 1
                 L["calib_enc"] = L.get("calib_enc", 0.0) + float(v[2])
                 L["calib_wmax"] = max(L.get("calib_wmax", 0.0), max(abs(x) for x in w))
+                wz = L["gyro_b"]                                 # [2026-12-06] 보정 중(브레이크로 세움)은 회전 0 으로 적분 (바이어스를 아직 몰라 30 s 에 0.68° 흐르던 것)
+                #   [이전] 보정 중에도 wz - gyro_b(=0) 를 적분 -> 출발 yaw 오차 0.68° (시험 gyro_calib_diag.py)
             wz -= L["gyro_b"]
         L["ekf"].predict((float(v[0]), float(v[1]), wz), dt)
         if LOC_CFG["line_on"] and L.get("ref") is not None:
