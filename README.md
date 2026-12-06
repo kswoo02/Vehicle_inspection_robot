@@ -11,8 +11,8 @@
 | 인식 | Ultralytics YOLO (팀 학습 가중치 3종: 물품 분할, 차량 검출, 로봇 검출) |
 | 경로 | 차 기준 상대 좌표 + 민코프스키 합(설정 공간) + A* / 가시성 그래프 |
 | 관제 | FastAPI + WebSocket + SQLite, 순수 HTML/JS 화면 |
-| 검사 물품 | 위험: 썬연료, 도검류 · 정상: 생수, 휴지 |
-| 기준 커밋 | `main` `9f9ad8b` (2026-12-04) |
+| 검사 물품 | 위험: 썬연료 · 정상: 생수, 휴지 |
+| 기준 커밋 | `main` `588865a` (2026-12-06, 그리퍼·집기·보기 자세 개선) |
 
 ---
 
@@ -43,9 +43,10 @@
 1. 근무자가 차량번호를 입력하고 신원 확인, 하차 확인을 체크합니다.
 2. 로봇이 라이다와 차량 YOLO로 차가 멈춘 것을 확인하면 [검사 시작] 버튼이 열립니다.
 3. Stretch가 차 뒤 약 6 m에서 출발합니다. 머리 카메라 차량 YOLO와 라이다로 차를 찾아 옆면까지 다가갑니다.
-4. 열린 문마다 손목 카메라(YOLO 분할 + 깊이)로 좌석을 봅니다.
-   - **위험물(썬연료, 도검류)**: 집어서 Lynx 바구니에 넣습니다.
+4. 열린 문마다 손목 카메라(YOLO 분할 + 깊이)로 좌석을 두 번 봅니다(위에서 내려다보기 + 중간 높이).
+   - **위험물(썬연료)**: 집어서 Lynx 바구니에 넣습니다.
    - **정상 물품(생수, 휴지)**: 집지 않고 사진과 판정만 기록합니다.
+   - 팔이 닿지 않아 집지 못하면 관제 화면에 **관리자 확인 필요** 알림을 보냅니다.
 5. 한쪽 문을 다 보면 차 끝을 돌아 반대편 문도 같은 방식으로 검사합니다.
 6. 두 로봇이 함께 출발 위치로 돌아옵니다. 출발 위치는 차 기준 좌표로 기억해 둡니다.
 7. 관제 화면에 결과 팝업이 뜹니다. 근무자는 구역별 사진과 판정을 보고 압류를 확인한 뒤 **차단** 또는 **통과**를 누릅니다.
@@ -97,21 +98,22 @@
 | 단계 (그림) | `AUTO["state"]` | 하는 일 | 주요 함수 |
 |---|---|---|---|
 | 정차 확인 | (브리지) | 재생 → 라이다 옆면 맞추기 → 실패하면 차량 YOLO + 라이다 차 모델로 확인 → `vehicle stopped` | `isaac_ui_bridge.announce_vehicle` |
-| 준비 | `init`, `scan` | 자산 점검, 운동학·그리퍼 보정, 첫 라이다 한 바퀴로 점유 격자 생성 | `asset_check_runtime`, `calibrate_kin`, `calibrate_gripper`, `Grid` |
-| (위치 추정) | `gyro_calib` | `LOC_MODE`가 켜져 있으면 브레이크 후 30 s 자이로 바이어스 보정 (최대 3회) | `loc_gyro_calib_begin/end` |
+| 준비 | `init`, `scan` | 자산 점검, 운동학·그리퍼 보정, 첫 라이다 한 바퀴로 점유 격자 생성 | `asset_check_runtime`, `calibrate_kin`, `GRIPPER.calibrate`, `Grid` |
+| (위치 추정) | `gyro_calib` | `LOC_MODE`가 켜져 있으면 브레이크 후 30 s 자이로 바이어스 보정 (최대 3회). 보정 중에는 바퀴를 구동하지 않고 회전을 0으로 적분 | `loc_gyro_calib_begin/end` |
 | 차량 접근 | `approach_car` | 머리 카메라 차량 YOLO 박스를 따라가다, 차 옆면 1.6 m 대기 자리까지 민코프스키 경로 | `approach_car_from_far`, `yolo_approach_car` |
 | 문 선택 | `goto_door` | 가까운 열린 문부터. 차 모델의 문 판 앞 둘러보기 자리까지 이동 (실패 시 격자 A*) | `serve_door`, `approach_door`, `look_pose` |
-| 촬영·판정 | `look` | 문당 3번 촬영: 기본 높이 수평, 낮은 높이 수평, 높은 높이 + 손목 30° 숙임 | `look_items`, `_look_here`, `item_policy.split` |
-| 집기 | `plan`, `approach`, `reach`, `close`, `lift_out`, `back_out` | 자세 탐색 → 진입 앞 자리 → 직선 진입 → 손목 재측정·IK → 물리 그리퍼로 쥐기 → 들고 빼기 | `grasp_search`, `grasp`, `reach_solve`, `grip_close_physical` |
-| 넘겨주기 | `rendezvous`, `face_lynx`, `call_lynx`, `measure_basket`, `place` | Lynx 호출 → 바구니 관측(라이다 테두리 / 자홍색 마스크) → 바구니 안쪽에 놓기 → Lynx 0.8 m 후진 | `handover`, `call_lynx_for_basket`, `locate_basket` |
-| 실패 처리 | `put_back` | 넣기를 두 번 실패하면 잡았던 자리에 돌려놓고 건너뜀 기록 | `put_back` |
+| 촬영·판정 | `look` | 문당 2번 촬영: ① 리프트 1.10 m·팔 0.30 m·손목 45° 숙여 내려다보기 ② 중간 높이 0.95 m에서 30° 숙여 한 장 더. 손목 방향·팔 길이·숙임은 시트 구역이 보이는 비율로 점수를 매겨 고르고(`look_view_plan`), 두 장의 검출은 6 cm 안이면 하나로 합침. 리프트를 못 올리면 이전 3장 둘러보기로 | `look_items`, `_look_here_views`, `look_view_plan`, `item_policy.split` |
+| 집기 | `plan`, `approach`, `reach`, `close`, `lift_out`, `back_out` | 자세 탐색(자세가 없으면 위에서 내려다보고 다시 잼) → 진입 앞 자리 → 직선 진입 → 진입점에서 손목 깊이로 다시 재고 IK → 물리 그리퍼로 쥐기(잘못 쥐면 들지 않음) → 쥔 동안 손 안 회전 감시(20° 넘으면 속도 0.5배) → 들고 빼기. 물품마다 최대 3번 | `grasp_item`, `GraspTask`(`grasp_task.py`), `grasp_search`, `top_look`, `reach_solve`, `GRIPPER.close` |
+| 넘겨주기 | `rendezvous`, `face_lynx`, `call_lynx`, `measure_basket`, `place` | Lynx 호출 → 바구니 관측(라이다 테두리 / 자홍색 마스크) → 바구니 안쪽에 놓기 → 손가락이 멈출 때까지 대기(최대 6 s) 후 놓음 확인 → Lynx 0.8 m 후진. 넘길 자리가 없으면 Lynx를 차에서 비키게 한 뒤 한 번 더 찾음(물품마다 1번, 센서 값만 사용) | `handover`, `call_lynx_for_basket`, `locate_basket`, `GRIPPER.wait_still`, `lynx_make_room` |
+| 실패 처리 | `put_back` | 넣기를 두 번 실패하면 잡았던 자리에 돌려놓고 건너뜀 기록. 집기 자세가 없어 못 집으면(`도달 불가`) 관제에 `관리자 확인 필요` 알림 | `put_back`, `isaac_ui_bridge` |
 | 반대편 | `go_around` | Lynx 근접 추종 상태에서 차 끝을 크게 돌아(끝 1.8 m, 옆 1.0 m) 반대편 문 재추정 | `go_other_side`, `_go_other_side` |
 | 복귀 | `return_home` | 차를 다시 인식하고, 차 기준으로 기억한 출발 위치로 Lynx와 함께 이동 | `return_home_with_lynx`, `home_wide_route` |
 | 끝 | `done` / `error` | 결과 정리, `output/auto_debug_*` 저장, UI에 `done` | `save_log` |
 
 **판정과 DB 기록**
 
-- 판정 규칙은 `navigation/item_policy.py`에 있습니다. 썬연료·도검류는 `danger`, 생수·휴지는 `safe`입니다. 회수 정책 기본값은 `PRM["pick_policy"]="danger_only"`입니다.
+- 판정 규칙은 `navigation/item_policy.py`에 있습니다. 썬연료는 `danger`, 생수·휴지는 `safe`입니다. 회수 정책 기본값은 `PRM["pick_policy"]="danger_only"`입니다.
+- 잡는 방식은 옆에서 잡기(`side`)만 지원합니다(`GRASP_SUPPORTED`).
 - 서버는 `위험` 감지가 들어오면 알림을 만들고 로봇에 `stop`(BR-16)을 보냅니다. Isaac 브리지는 `abort=True`가 붙은 `stop`만 미션 중단으로 처리하고, 나머지 문도 끝까지 검사합니다.
 - 위험 판정 검사는 모든 위험 물품을 압류 처리해야 **차단**할 수 있습니다. 정상 판정은 **통과**만 가능합니다(`app/rules.py`).
 
@@ -124,6 +126,7 @@ Vehicle_inspection_robot/
 ├─ README.md                         이 문서
 ├─ README_설치_실행.md               2026-12-02 Lynx 버전 설치·실행 요약 (zip 배포 기준)
 ├─ CHANGES_20261202.txt              2026-12-02 수정 위치 목록 ([수정 2026-12-02] 주석 grep 결과)
+├─ 0001-Rewrite-README-...patch      README 재작성 패치 파일 (기록용, 실행에 쓰지 않음)
 ├─ install.sh                        경로 바꾸기 + .venv_yolo + env_lynx.sh + 환경 점검 (sudo 없음)
 ├─ .gitignore                        venv, output/, DB, 로그, env_lynx.sh 제외
 ├─ docs/images/                      README 그림 (시스템 구조, 기능 흐름)
@@ -133,20 +136,21 @@ Vehicle_inspection_robot/
 │   └─ pc1_simulation/assets/lynx/   Lynx + 바구니 USD (lynx_cargo_v2.usd: RGB-D·2D 라이다 ROS 2 그래프 포함)
 └─ vehicle_inspection_physx/         ★ 메인 패키지
     ├─ README.md                     패키지 개요 (2026-11-30 기준)
+    ├─ COMMIT_NOTES_20261206.md      2026-12-06 그리퍼·집기·보기 자세 개선 묶음 설명 (시험 결과, 알려진 문제)
     ├─ install.sh                    패키지 단독 설치 스크립트 (구버전, 루트 install.sh 권장)
     ├─ requirements_yolo.txt         YOLO venv 최소 패키지
     ├─ 실행_명령.md / 설치_및_실행.md / 설치_및_실행_팀원원본.md   이전 실행 안내 (기록용)
     ├─ docs/                         변경·상태·트러블슈팅·sim2real 위험 기록
     ├─ shared/models/                YOLO 가중치
     ├─ pc1_simulation/               Isaac Sim 쪽 (PC1)
-    │   ├─ assets/                   맵(korean_checkpoint_short.usda), 도검류 USD, Lula 로봇 설명
+    │   ├─ assets/                   맵(korean_checkpoint_short.usda), 물품 USD, Lula 로봇 설명
     │   ├─ config/                   paths.py (에셋·프림 경로)
     │   ├─ world/                    장면 구성 (setup_auto.py 진입점)
-    │   ├─ robots/robot1/            Stretch 4 제어·그리퍼·IK·물품 측정
+    │   ├─ robots/robot1/            Stretch 4 제어·그리퍼(gripper.py)·IK·물품 측정
     │   ├─ robots/robot2/            Lynx 바퀴 제어
     │   ├─ sensors/                  라이다, 카메라·YOLO
     │   ├─ control/                  주행·센서 런타임, Lynx 제어기, 바구니 인식
-    │   ├─ navigation/               미션 상태 머신, 차 인식, 민코프스키 경로, 판정
+    │   ├─ navigation/               미션 상태 머신, 집기(grasp_task), 위에서 보기(top_look), 차 인식, 민코프스키 경로, 판정
     │   ├─ localization/             바퀴 엔코더 + 자이로 위치 추정 (sim2real)
     │   ├─ ros2_bridge/              UI 브리지, Lynx 인계, 녹화, ROS 2 경계
     │   ├─ scripts/                  호스트 실행 스크립트, lynx_demo/
@@ -169,8 +173,8 @@ Vehicle_inspection_robot/
 
 | 파일 | 역할 |
 |---|---|
-| `setup_auto.py` | **진입점.** 시작 위치(`AUTO_START`: Stretch `(-0.60, -15.50, 90°)`, Lynx `(-0.60, -17.00, 90°)`), 추가 물품, 차 이동량(`CAR_SHIFT_X=-0.6`)을 정한 뒤 `setup_stretch.py`를 exec 합니다. 이어서 물리 장면을 CPU로 바꾸고(GPU dynamics 끔, MBP), 물품과 그리퍼 모델을 넣고, 모든 제어 모듈을 같은 네임스페이스에 exec 합니다. 연석에 충돌체를 붙이고 PhysX 라이다 2개를 답니다. 마지막에 `auto_selfcheck()`를 돌립니다. |
-| `setup_stretch.py` | 메모리 스테이지에 맵을 서브레이어로 얹습니다(맵 파일 저장 안 함). 쏘나타를 놓고 문 4개를 75°로 엽니다(경첩 한계도 장면에서만 넓힘). 운전석 물품, Stretch USD 참조, Lynx 패키지 참조를 넣고 보이지 않는 충돌 바닥(`/World/CollisionGround`)을 만듭니다. `stretch.py`·`stretch_task.py`를 exec 하고 Surface Gripper와 접촉 감시를 설정합니다. |
+| `setup_auto.py` | **진입점.** 시작 위치(`AUTO_START`: Stretch `(-0.60, -15.50, 90°)`, Lynx `(-0.60, -17.00, 90°)`), 추가 물품, 차 이동량(`CAR_SHIFT_X=-0.6`)을 정한 뒤 `setup_stretch.py`를 exec 합니다. 이어서 물리 장면을 CPU로 바꾸고(GPU dynamics 끔, MBP), 물품과 그리퍼 모델(`gripper.py`의 `GRIPPER.setup`)을 넣고, 모든 제어 모듈을 같은 네임스페이스에 exec 합니다. 연석에 충돌체를 붙이고 PhysX 라이다 2개를 답니다. 마지막에 `auto_selfcheck()`를 돌립니다. |
+| `setup_stretch.py` | 메모리 스테이지에 맵을 서브레이어로 얹습니다(맵 파일 저장 안 함). 쏘나타를 놓고 문 4개를 75°로 엽니다(경첩 한계도 장면에서만 넓힘). 운전석 물품, Stretch USD 참조, Lynx 패키지 참조를 넣고 보이지 않는 충돌 바닥(`/World/CollisionGround`)을 만듭니다. `stretch.py`·`stretch_task.py`를 exec 하고 접촉 감시를 켭니다. (Surface Gripper와 손가락 마찰 설정은 2026-12-06에 빠졌고, 손끝 마찰·충돌 근사는 `gripper.py`가 설정합니다.) |
 | `scene.py` | 같은 장면을 함수(`build`, `open_doors`)로 만든 헤드리스 시험용 버전 (`tests/lidar/check_jt128_scene.py`가 사용). |
 
 장면 물품 배치 (차 기준, `CAR_SHIFT_X` 적용 전 월드 좌표):
@@ -180,21 +184,22 @@ Vehicle_inspection_robot/
 | `SunFuel` | `external/Downloads/SunFuel(1).usdz` | 운전석 | 위험 |
 | `TissueRoll` | `water_tissue_drone/tissue_roll.usda` | 운전석 | 정상 |
 | `WaterBottle` | `water_bottle.usda` | 뒷좌석 (Stretch 쪽) | 정상 |
-| `Dagger` | `pc1_simulation/assets/items/dagger.usd` | 뒷좌석 (반대편), 눕힘 | 위험 |
+| `SunFuel_2` | `external/Downloads/SunFuel(1).usdz` | 뒷좌석 (반대편), 세움 | 위험 |
 | `WaterBottle_4` | `water_bottle.usda` | 조수석 (반대편) | 정상 |
 
-`scripts/lynx_demo/place_items.py`는 시연용으로 배치를 바꿉니다. 뒷좌석에 `SunFuel_2`를 하나 더 두고 도검류는 맵 밖으로 뺍니다. Lynx 바구니는 자홍색으로 칠합니다(머리 카메라 마스킹용).
+`scripts/lynx_demo/place_items.py`는 시연용으로 배치를 바꿉니다. `SunFuel_2`를 뒷좌석 `(2.0, -8.70)`으로 옮깁니다. Lynx 바구니는 자홍색으로 칠합니다(머리 카메라 마스킹용).
 
 ### 5.2 `pc1_simulation/robots/` 로봇
 
 | 파일 | 역할 |
 |---|---|
 | `robot1/stretch.py` | Stretch 4 관절 명령(`command`, `move`, `arm_targets`), 물리 스텝 콜백(`_on_step`), 옴니휠 구동(`holo_setup`, `holo_drive`, 가속 0.25 m/s², 최고 0.3 m/s), 게인 비교(`check_gains_usd`, 덮어쓰지 않음), 손가락 마찰. DOF 61(롤러 48 포함), 리프트 0~1.2 m, 팔 4단 각 0~0.13 m. |
-| `robot1/stretch_task.py` | 접촉 감시(`start_contact_monitor_stretch`, `contacts`), 바퀴 접지 확인, 평가용 물품 자세. 레거시 고정 좌표 집기와 `kin_attach`는 삭제됨. |
-| `robot1/grip_physical.py` | **물리로 쥐기** (붙이기 없음). 작은 토크로 접촉 찾기 → 스프링형 구동(강성 25 N·m/rad, δ 0.24 rad → 약 6 N·m) + 좌우 대칭 결합. 휨으로 잡힘 판정, 들 때 손가락이 더 닫히면 미끄러짐 판정, 운반 중 손 상태 감시(`_hand_watch`). 튜닝 근거가 `GRIP_PRM` 주석에 있습니다. |
+| `robot1/stretch_task.py` | 접촉 감시(`start_contact_monitor_stretch`, `contacts`), 바퀴 접지 확인, 평가용 물품 자세. 레거시 고정 좌표 집기, `kin_attach`, Surface Gripper 코드는 삭제됨. |
+| `robot1/gripper.py` | **물리로 쥐기** (붙이기 없음). `GRIPPER` 객체 하나로 장면 설정(`setup`: 손끝 충돌 볼록 분해, 마찰 2.0/2.0, 비틀림 접촉 반경 18 mm, 구동 상한 7 N·m), 벌림 표 보정(`calibrate`), 벌리기(`open_for`, `open`), 쥐기(`close`: 0.3 N·m로 접촉 찾기 → 스프링형 구동 강성 25 N·m/rad, δ 0.22 rad → 5.5 N·m + 좌우 대칭 결합 50 N·m/rad), 물리 스텝마다 구동(`step`), 손 상태(`state`: 휨으로 잡힘·빈손·미끄러짐), 놓은 뒤 멈춤 대기(`wait_still`). 튜닝 근거가 `GRIP_PRM` 주석에 있습니다. |
+| `robot1/grip_physical.py` | (미사용) 이전 물리 그리퍼 (δ 0.24 rad → 6 N·m). 2026-12-06부터 `setup_auto.py`가 `gripper.py`를 씁니다. 기록용으로 남김. |
 | `robot1/reach_ik.py` | 진입점에서 손목 카메라로 물품을 다시 재고, 실제 베이스 자세에서 Lula FK 뉴턴법으로 리프트·팔 길이·손목 yaw를 풉니다(잔차 5 mm). |
 | `robot1/item_measure.py` | 손목 깊이 점군으로 폭·높이·주축을 재서 `upright`/`lying`을 구분하고 잡는 높이·벌림을 정합니다(물품 이름별 사전 치수를 쓰지 않음). |
-| `robot1/reach_top.py` | 눕힌 길쭉한 물체(도검류) 위에서 잡기. 손목 45°, 직선 접근 16단계, 가드에서 손잡이 쪽을 잡음. |
+| `robot1/reach_top.py` | (미사용) 눕힌 길쭉한 물체 위에서 잡기. 2026-12-02부터 `setup_auto.py`에서 빠졌습니다. 기록용으로 남김. |
 | `robot1/robot_jt128.py` | Hesai JT128 RTX 라이다를 라이다 링크에 다는 코드 (현재 메인 장면은 PhysX 라이다 사용, 시험용으로 남김). |
 | `robot2/robot2.py` | Lynx 4륜 스키드 스티어 바퀴 속도(`wheels`), 엔코더 읽기(`wheel_sample`), 간단한 `goto`. |
 
@@ -222,26 +227,29 @@ Vehicle_inspection_robot/
 
 | 파일 | 역할 |
 |---|---|
-| `auto_mission.py` | **미션 상태 머신** (`mission()`). 문 처리(`serve_door`), 촬영·판정(`look_items`), 집기(`grasp`), 넘겨주기(`handover`), 돌려놓기(`put_back`), 반대편(`go_other_side`), 복귀(`return_home_with_lynx`), Lynx 명령(`set_lynx_mode`, `lynx_yield_visual`), 상태 조회(`auto_status`), 기록 저장(`save_log`). |
-| `auto_core.py` | Isaac 없는 계산: 점유 격자(`Grid`), A*(`plan_path`), 차 옆면·열린 문 맞추기(`fit_car_and_doors`), 집기 자세 탐색(`grasp_search`), 진입 직선, 리프트 여유, 바구니 맞추기, 추종 논리, 3륜 역기구학. |
+| `auto_mission.py` | **미션 상태 머신** (`mission()`). 문 처리(`serve_door`), 촬영·판정(`look_items`, 보기 자세 계획 `look_view_plan`), 집기 시도(`grasp_item` → `GraspTask`), 넘겨주기(`handover`), 넘길 자리 만들기(`lynx_make_room`), 돌려놓기(`put_back`), 반대편(`go_other_side`), 복귀(`return_home_with_lynx`), Lynx 명령(`set_lynx_mode`, `lynx_yield_visual`), 상태 조회(`auto_status`), 기록 저장(`save_log`). |
+| `grasp_task.py` | **옆에서 집기 한 번** (`GraspTask.run`). 진입 → 진입점에서 손목 깊이로 다시 재서 원 맞추기 보정 → IK → 쥐기 → 잘못 쥠 판정(닿은 각 > 벌림 + 0.03 rad면 들지 않음) → 들기·빼기. 쥔 동안 손 안 물품 축을 1 s마다 재서 20° 넘게 돌면 주행 속도 0.5배(`inhand_watch`), 쥔 동안만 관절 솔버 반복을 올림(`hold_solver`). |
+| `top_look.py` | 집기 자세를 못 찾으면 물품 위로 팔을 뻗고 손목을 90° 숙여 내려다보며 다시 잽니다 (물품마다 1번). |
+| `collision_model.py` | 구 모델 그리퍼 충돌 판정. `COLL_PRM["use"]=False`라 현재 꺼져 있습니다. |
+| `auto_core.py` | Isaac 없는 계산: 점유 격자(`Grid`), A*(`plan_path`), 차 옆면·열린 문 맞추기(`fit_car_and_doors`), 집기 자세 탐색(`grasp_search`), 진입 직선, 리프트 여유, 바구니 맞추기, 추종 논리, 3륜 역기구학. 마스트 높이 층은 원 대신 실제 마스트 단면 사각형 + 3 cm로 검사합니다(`MAST_PRM`). `WIN_PRM`, `FRAME_PRM`은 꺼져 있습니다. |
 | `vehicle_perception.py` | 차량 YOLO 박스 안 점(씨앗) + 라이다 영역 성장 → `VehicleModel`(차 좌표계, 길이·폭, 열린 문 판). 옆면 밀도 봉우리로 방향을 고르고, 경첩 기준으로 재인식 흔들림을 막습니다(`anchor_to_prev`). |
 | `vehicle_approach.py` | 런타임 접근. 머리 영상을 바로 세워 YOLO에 넣고(`_upright_k`), 라이다를 영상에 투영해 차 점을 고르고(실제 Stretch 4 머리는 RGB만), 구간마다 차를 다시 인식하며 민코프스키 경로로 이동합니다. 회전 안전 규칙(`_safe_turn`)도 여기 있습니다. |
-| `raster_minkowski.py` | **기본 경로 계산** (`PRM["mk_mode"]="raster"`). 높이 층마다 "라이다 점 ⊕ (−그 높이의 로봇 모양)"을 격자에 칠하고 합친 뒤 A* + 직선화. |
+| `raster_minkowski.py` | **기본 경로 계산** (`PRM["mk_mode"]="raster"`). 높이 층마다 "라이다 점 ⊕ (−그 높이의 로봇 모양)"을 격자에 칠하고 합친 뒤 A* + 직선화. 마스트 층의 로봇 모양은 마스트 사각형(`vehicle_approach.py`가 만듦)입니다. |
 | `minkowski_path.py` | 다각형 버전: 차 몸체·문 판 ⊕ 로봇 원 → 가시성 그래프 최단 경로. 차 좌표계 `VehicleFrame`. |
-| `item_policy.py` | 클래스 → (판정, 한국어 이름, 잡는 방식). 회수 대상 고르기(`split`). |
+| `item_policy.py` | 클래스 → (판정, 한국어 이름, 잡는 방식). 회수 대상 고르기(`split`). 지원하는 잡는 방식은 `GRASP_SUPPORTED=("side",)` 하나입니다. |
 
 ### 5.6 `pc1_simulation/localization/` 위치 추정 (sim2real)
 
 | 파일 | 역할 |
 |---|---|
 | `estimator.py` | 옴니휠 오도메트리(`WheelOdom`), 차 기준 점군(`CarReference`), point-to-line ICP, EKF(`PoseEKF`), 직선 맞추기. numpy만 사용. |
-| `runtime.py` | Isaac 안에서 미션에 붙입니다(`loc_install`). `shadow`는 추정만 기록, `est`는 제어도 추정 좌표로 합니다. 바퀴 엔코더(vx, vy) + 시뮬레이션 자이로(wz, 바이어스·잡음 모델) 적분, 정지 감지(ZUPT)로 바이어스 추정. `est`에서는 장애물 지도를 최근 10 s 점만 씁니다. `corr`이 켜져 있으면 차 옆면·문짝·경첩으로 보정합니다. 기록은 `output/loc/`. |
+| `runtime.py` | Isaac 안에서 미션에 붙입니다(`loc_install`). `shadow`는 추정만 기록, `est`는 제어도 추정 좌표로 합니다. 바퀴 엔코더(vx, vy) + 시뮬레이션 자이로(wz, 바이어스·잡음 모델) 적분, 정지 감지(ZUPT)로 바이어스 추정. `est`에서는 장애물 지도를 최근 10 s 점만 씁니다. `corr`이 켜져 있으면 차 옆면·문짝·경첩으로 보정합니다. 자이로 보정 중(브레이크)에는 회전을 0으로 적분합니다(2026-12-06, 보정 30 s 동안 0.68° 흐르던 문제 수정). 기록은 `output/loc/`. |
 
 ### 5.7 `pc1_simulation/ros2_bridge/` 외부 연동
 
 | 파일 | 역할 |
 |---|---|
-| `isaac_ui_bridge.py` | **Isaac ↔ 관제 UI 브리지.** 장면 만들기 → 정차 확인 → [검사 시작] 대기 → `mission()` 실행 → 상태·자세(5 Hz, 차량 기준 좌표)·사진·감지·회수·접촉·완료 이벤트 전송. 1 s마다 라이다 화면 PNG(라이다 점, 확장 장애물, 경로, 두 로봇)를 보냅니다. 일시정지·재개(`InspectionPlayback`), 검사 중단, 조치 뒤 다음 차량 준비도 처리합니다. 전송 방식은 `UI_TRANSPORT=ros2`(`RosPoster`) 또는 HTTP(`Poster`). |
+| `isaac_ui_bridge.py` | **Isaac ↔ 관제 UI 브리지.** 장면 만들기 → 정차 확인 → [검사 시작] 대기 → `mission()` 실행 → 상태·자세(5 Hz, 차량 기준 좌표)·사진·감지·회수·접촉·완료 이벤트 전송. 1 s마다 라이다 화면 PNG(라이다 점, 확장 장애물, 경로, 두 로봇)를 보냅니다. 일시정지·재개(`InspectionPlayback`), 검사 중단, 조치 뒤 다음 차량 준비도 처리합니다. 회수 실패 사유가 `도달 불가`이면 `관리자 확인 필요` 알림을 함께 보냅니다. 전송 방식은 `UI_TRANSPORT=ros2`(`RosPoster`) 또는 HTTP(`Poster`). |
 | `lynx_handover.py` | Stretch ↔ Lynx 명령 채널(`/robot2/handover/command`·`status`, JSON). Lynx 쪽 수신 노드가 `LynxController`를 돌리고 `/robot2/vision/stretch`, `/robot2/scan`을 받습니다. 타이머는 시뮬레이션 시간 기준입니다. |
 | `ros2_record.py` | 녹화용 토픽 발행 (`rec_start`, `rec_stop`). YOLO 판정 화면도 발행하고 `output/yolo_vis/`에 저장합니다. |
 | `ros2_io.py` | 실물 드라이버와 같은 경계(`/clock`, `/joint_states`, `/jt128/*/points` 발행, `/cmd_vel` 구독). `pc2_control`과 짝을 이루는 실험용이며 `mission()`과 같이 쓰지 않습니다. |
@@ -347,7 +355,31 @@ python3 -m venv --system-site-packages .venv      # rclpy 를 쓰려면 --system
 .venv/bin/pip install -r requirements.txt         # fastapi, uvicorn, websockets, pytest, httpx
 ```
 
-### 6.4 설치 확인 (Isaac 없이)
+### 6.4 사용 장비
+
+| 구분 | 장비 | 비고 |
+|---|---|---|
+| Isaac Sim PC | Ubuntu 24.04, NVIDIA GPU (원래 PC: RTX 5080 Laptop 16 GB, 드라이버 580) | 장면·물리·미션·YOLO 서버·Lynx 비전 노드·녹화 |
+| 관제 PC (선택) | Ubuntu 24.04 + ROS 2 Jazzy + 브라우저 | `UI=remote`일 때 FastAPI 서버와 ROS 2 중계 노드. 없으면 Isaac Sim PC에서 같이 실행(`UI=1`) |
+| 네트워크 | 같은 네트워크, `ROS_DOMAIN_ID=115`, `rmw_fastrtps_cpp` | 관제 PC ↔ Isaac Sim PC는 ROS 2 DDS로만 연결 |
+| 로봇 1 (시뮬레이션) | Hello Robot Stretch 4 + Stretch Gripper 4 | 3륜 옴니휠(롤러 48개), 리프트 0~1.2 m, 팔 4단 0.52 m, 손목 3축 |
+| 로봇 1 센서 | 머리 회전 라이다 ×2 (JT128 장착 위치, PhysX 라이다), 머리 RGB(-D) 카메라, 손목 RGB-D (OAK-D SR 사양, 80°), IMU 자이로 모델 | 실물 Stretch 4 머리는 RGB만 있음 (15장) |
+| 로봇 2 (시뮬레이션) | Husarion Lynx + 자홍색 바구니 (`lynx_cargo_v2.usd`) | 4륜 스키드 스티어 |
+| 로봇 2 센서 | 전방 RGB-D 카메라, 2D 라이다 (RPLIDAR S2E OmniLidar) | `/robot2/camera/*`, `/robot2/scan` |
+| 차량·물품 에셋 | 현대 쏘나타 2009 (문 4개 75°), 썬연료, 생수, 휴지 | `external/Downloads/` |
+
+### 6.5 의존성 목록
+
+| 파일 | 쓰는 곳 | 내용 |
+|---|---|---|
+| `env_snapshot/venv_yolo_freeze.txt` | `vehicle_inspection_physx/.venv_yolo` (`install.sh`가 이 목록으로 설치) | torch 2.11.0+cu128, torchvision 0.26.0+cu128, ultralytics 8.4.220, numpy 2.5.4, opencv-python 5.1.0.95, pillow 13.0.0 등 63줄 |
+| `vehicle_inspection_physx/requirements_yolo.txt` | YOLO venv 최소 목록 (참고용) | ultralytics, numpy, pillow, matplotlib, polars, psutil, ultralytics-thop |
+| `vehicle_inspection_physx/external/Vehicle_inspection_robot/inspection_ui/requirements.txt` | 관제 UI venv (`.venv`, 6.3) | fastapi, uvicorn[standard], websockets, pytest, httpx |
+| `vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/requirements.txt` | (선택) Roboflow 판정 서비스 | inference-sdk |
+| apt | 시스템 | `ros-jazzy-desktop`, `ros-jazzy-rosbag2-storage-mcap`, `ros-jazzy-cv-bridge`, `python3-opencv`, `python3-pil`, `python3-numpy` (6.1) |
+| Isaac Sim 내장 Python 3.11 | Isaac 안 코드 | numpy, scipy, omni·pxr (Isaac Sim 5.1.0에 포함, 따로 설치 없음) |
+
+### 6.6 설치 확인 (Isaac 없이)
 
 ```bash
 cd vehicle_inspection_physx/pc1_simulation
@@ -479,7 +511,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 | `/inspection/capture` | Isaac → 서버 | 촬영 결과 (`수색` / `확인 촬영`) |
 | `/inspection/detection` | Isaac → 서버 | 감지 물품, 등급, 신뢰도, 3D 위치 |
 | `/inspection/retrieval` | Isaac → 서버 | 회수 성공 / 실패 사유(`도달 불가`, `파지 실패`, `낙하`, `기준 초과`) |
-| `/inspection/alerts` | Isaac → 서버 | 차체 접촉 등 알림 |
+| `/inspection/alerts` | Isaac → 서버 | 차체 접촉, 집기 불가(`관리자 확인 필요`) 등 알림 |
 | `/inspection/done` | Isaac → 서버 | `완료` / `중단` + 사유 |
 | `/inspection/playback` | Isaac → 서버 | 일시정지 적용 확인 |
 | `/inspection/capture_image`, `/inspection/view_image` | Isaac → 서버 | `CompressedImage` PNG (메타는 `header.frame_id` JSON) |
@@ -533,7 +565,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 | `IN-RF` | 조수석 (우측 앞좌석) |
 | `IN-RR` | 우측 뒷좌석 |
 
-물품 기준 데이터: 생수·휴지 뭉치(정상), 썬연료·도검류·위치추적기·도청장치·테이프 붙은 도검류(위험). 뒤의 3종은 BRD 규칙 검사용이며 인식 모델은 없습니다.
+물품 기준 데이터: 생수·휴지 뭉치(정상), 썬연료(위험). 이 밖에 BRD 규칙 검사용 위험 물품 기준 데이터가 들어 있으며, 인식 모델은 없습니다.
 
 **DB 테이블** (`app/schema.sql`)
 
@@ -563,9 +595,10 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 
 | 이름 (`yolo_server`) | 가중치 | 종류 | 클래스 | 입력 | 쓰는 곳 |
 |---|---|---|---|---|---|
-| `items` | `team_v1/grasp_seg_960/best.pt` | 분할 | `water_bottle`, `tissue_roll`, `sunfuel`, `dagger` | 960 | 손목 카메라 물품 판정 |
+| `items` | `team_v1/grasp_seg_960_sunfuel_tilt/best.pt` | 분할 | `water_bottle`, `tissue_roll`, `sunfuel` (+ 쓰지 않는 클래스 1개) | 960 | 손목 카메라 물품 판정. 기울어진 썬연료 추가 학습 (30 에폭, 회전 ±15°, 상하 뒤집기 0.3, 좌우 0.5) |
 | `vehicle` | `team_v1/vehicle_det/best.pt` | 검출 | `sedan`, `k511a1`, `car_door` | 640 | 머리 카메라 차량·열린 문 |
 | `robot` | `team_v1/robot_det/best.pt` | 검출 | `stretch` | 640 | Lynx 카메라 Stretch 추종 (`lynx_vision.py`) |
+| (미사용) | `team_v1/grasp_seg_960/best.pt` | 분할 | items와 같음 | 960 | 2026-12-04까지 쓰던 버전 (12 에폭, 회전 증강 없음) |
 | (미사용) | `team_v1/grasp_seg_640/best.pt` | 분할 | items와 같음 | 640 | 이전 버전 |
 | (미사용) | `bottle_seg/`, `door_seg/` | 분할 | 생수, 문·손잡이 | 640 | 이전 `door_opening` 단계. `args.yaml`, `results.csv` 포함 |
 
@@ -583,16 +616,23 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 | | `carry_vmax` | 0.15 m/s | 물품을 들고 있을 때 |
 | | `stop_clear`, `slow_clear` | 0.02 m, 0.20 m | 주행 중 정지 / 감속 여유 |
 | | `mk_margin` | 0.08 m | 민코프스키 추가 여유 |
-| | `m_base`, `m_arm` | 0.08 m, 0.10 m | 집기 자세: 베이스-차, 팔-실내 최소 여유 |
-| | `look_lift` | 0.75 m | 실내 둘러보기 리프트 높이 |
+| | `m_base`, `m_arm` | 0.06 m, 0.05 m | 집기 자세: 베이스-차, 팔·손-실내 최소 여유 |
+| | `look_lift` | 0.75 m | 이전 3장 둘러보기의 리프트 높이 (지금은 리프트를 못 올릴 때만) |
 | | `approach`, `mk_mode` | `minkowski`, `raster` | 문 접근 방식, 경로 계산 방식 |
 | | `pick_policy`, `use_roboflow` | `danger_only`, `False` | 회수 대상, 클라우드 판정 |
 | `world/setup_stretch.py` | `DOOR_OPEN` | ±75° | 문 열림 각도 |
-| `navigation/auto_mission.py` | `AROUND_END`, `AROUND_SIDE` | 1.8 m, 1.0 m | 반대편으로 돌 때 차 끝·옆 거리 |
+| `navigation/auto_mission.py` | `LOOK_ONE` | 리프트 1.10 m, 팔 0.30 m, 손목 45° | 첫 번째 보기 (내려다보기) |
+| | `LOOK_VIEW_PRM["mid"]` | 리프트 0.95 m, 손목 30° (15°, 45° 후보) | 두 번째 보기 (중간 높이) |
+| | `AROUND_END`, `AROUND_SIDE` | 1.8 m, 1.0 m | 반대편으로 돌 때 차 끝·옆 거리 |
 | | `HOME_MEET_DIST`, `HOME_LANE_GAP` | 1.15 m, 1.0 m | 복귀 전 Lynx 앞 거리, 문 끝 바깥 차선 거리 |
 | `control/lynx_controller.py` | `FOLLOW_DEPTH`, `CLOSE_DEPTH`, `DOCK_DEPTH` | 1.5, 1.15, 0.45 m | 추종, 근접 추종, 바구니 접근 거리 |
 | | `RETREAT_DISTANCE`, `SENSOR_TTL` | 0.8 m, 0.8 s | 넣은 뒤 후진, 관측 유효 시간 |
-| `robots/robot1/grip_physical.py` `GRIP_PRM` | `k_s`, `delta` | 25 N·m/rad, 0.24 rad | 쥐는 토크 약 6 N·m |
+| `navigation/grasp_task.py` | `INHAND_PRM` | 1 s 주기, 20°, 0.5배 | 쥔 동안 손 안 회전 감시와 감속 |
+| | `GRIP_REJECT_PRM["over_open"]` | 0.03 rad | 닿은 각이 벌림보다 이만큼 크면 잘못 쥔 것으로 보고 들지 않음 |
+| `navigation/auto_core.py` | `MAST_PRM` | 사각형 + 0.03 m | 민코프스키 마스트 층 모양 |
+| `robots/robot1/gripper.py` `GRIP_PRM` | `k_s`, `delta` | 25 N·m/rad, 0.22 rad | 쥐는 토크 5.5 N·m |
+| | `max_force`, `k_sym` | 7 N·m, 50 N·m/rad | 손가락 구동 상한, 좌우 대칭 결합 |
+| | `mu`, `torsion_r` | 2.0 / 2.0, 0.018 m | 손끝 마찰 (정지, 운동), 비틀림 접촉 반경 |
 | | `slip_eps`, `empty_defl` | 0.015 rad, 0.02 rad | 미끄러짐, 빈손 판정 |
 | `localization/runtime.py` `LOC_CFG` | `gyro_bias`, `grid_window` | 0.0005 rad/s, 10 s | 자이로 모델, `est` 장애물 지도 시간창 |
 
@@ -602,7 +642,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 
 | 묶음 | 명령 | 내용 |
 |---|---|---|
-| 단독 (Isaac 없음) | `cd vehicle_inspection_physx/pc1_simulation && python3 -m pytest -q tests/standalone` | `auto_core`, JT128 설정, Lynx 근접 추종, 민코프스키(다각형·격자), UI 브리지 순수 계산, 차량 인식(합성 점). 각 파일을 `python3 -I <파일>`로도 실행할 수 있습니다 |
+| 단독 (Isaac 없음) | `cd vehicle_inspection_physx/pc1_simulation && python3 -m pytest -q tests/standalone` | `auto_core`, JT128 설정, Lynx 근접 추종, 민코프스키(다각형·격자), UI 브리지 순수 계산, 차량 인식(합성 점). 각 파일을 `python3 -I <파일>`로도 실행할 수 있습니다. 2026-12-06 기준 40개 통과, `test_auto_core.py`의 오류 2개는 pytest fixture가 없어서 생기는 것입니다(이전 커밋에서도 같음) |
 | 관제 서버 | `cd .../inspection_ui && .venv/bin/pytest -q` | DB, 규칙, 이벤트, 시작 API, 조치 (테스트 함수 41개) |
 | Roboflow 판정 | `python3 -I vehicle_inspection_physx/pc2_control/web/backend/inspection_rf/test_inspection_rf.py` | 응답 해석 |
 | 3륜 기구학 | `python3 -I vehicle_inspection_physx/pc2_control/ros2_ws/src/vinsp_base/test/test_kiwi.py` | URDF 기구학 |
@@ -616,7 +656,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 - **모듈 로딩 방식.** Isaac 안의 코드는 대부분 `import`가 아니라 `exec(open(...).read(), NS)`로 하나의 공유 네임스페이스(`builtins.AUTO_NS`)에 올라갑니다. 그래서 `auto_mission.py`는 `auto_sim.py`, `stretch.py`의 함수를 정의 없이 바로 씁니다. 실행 상태는 `builtins.AUTO`(미션), `builtins.STRETCH`(관절), `builtins.ROBOT2`(Lynx), `builtins.UI_BRIDGE`(브리지)에 있습니다.
 - **Isaac 없이 시험할 수 있는 모듈.** `auto_core.py`, `vehicle_perception.py`, `minkowski_path.py`, `raster_minkowski.py`, `item_policy.py`, `lynx_controller.py`, `lynx_basket.py`, `basket_mask.py`, `estimator.py`는 omni 없이 numpy/scipy만 씁니다.
 - **코드 다시 읽기.** `setup_auto.py`는 시작할 때 다른 `pc1_simulation` 경로를 `sys.path`에서 빼고, `sys.modules`를 비우고, `*.cpython-311.pyc`를 지웁니다. 장면을 다시 만들면 고친 코드가 바로 반영됩니다.
-- **정답 좌표 사용 범위.** 인식·경로·집기 판단은 센서 값으로 계산합니다. 시뮬레이터 정답은 시작 조건, 평가 기록, 화면 표시(차량 기준 좌표)에 씁니다. `LOC_MODE=off`이면 Stretch 자세에도 정답을 씁니다.
+- **정답 좌표 사용 범위.** 인식·경로·집기 판단은 센서 값으로 계산합니다. 시뮬레이터 정답은 시작 조건, 평가 기록, 화면 표시(차량 기준 좌표)에 씁니다. `LOC_MODE=off`이면 Stretch 자세에도 정답을 씁니다. Lynx 양보(`lynx_yield_visual`)와 복귀 만남에는 아직 Lynx 정답 위치(`lynx_pose`)를 씁니다(넘길 자리 만들기 `lynx_make_room`은 센서 값만 씀).
 - **장면 파일은 저장하지 않습니다.** 맵·차·로봇 USD는 참조로만 넣고, 모든 수정(충돌체, 재질, 문 각도, 바구니 색)은 메모리 스테이지에만 합니다.
 - **주석 규칙.** 바꾼 줄에는 `[수정 날짜 (사용자)]`를 달고 바로 아래 `[원본]`에 원래 코드를 남깁니다. `CHANGES_20261202.txt`는 2026-12-02 수정 위치를 모은 목록입니다.
 - **GPU 메모리.** YOLO 서버가 여러 개 떠 있으면 `pkill -f yolo_server.py`로 정리합니다.
@@ -632,7 +672,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 - 머리 라이다는 PhysX 회전 라이다로, 충돌체만 봅니다. 차 에셋 앞쪽은 충돌체가 비어 있어 거의 보이지 않습니다. JT128 채널 각도는 0.74° 등간격 근사입니다.
 - 머리 카메라는 RGB-D로 시뮬레이션합니다. 실제 Stretch 4 머리는 RGB만 있습니다. 차 인식은 라이다를 머리 영상에 투영하는 방식이라 실물 구성과 같습니다(`PRM["head_depth"]=False`).
 - 팔을 뻗는 중 차 접촉은 PhysX 접촉 정보로 판단합니다. 실물에서는 관절 전류나 힘 센서가 필요합니다.
-- 그리퍼 강성·마찰은 공식 자료가 없어 시험대에서 고른 값입니다. 쥐는 토크 6 N·m는 서보 정격의 약 3배입니다.
+- 그리퍼 강성은 공식 자료가 없어 시험대에서 고른 값이고, 손끝 마찰 2.0은 Hello Robot 공식 MuJoCo 모델 값을 빌려 썼습니다. URDF 손가락이 단단한 두 손가락이라 쥐는 토크 5.5 N·m가 필요하며, 이는 서보 정격(2.0 N·m)의 약 2.8배입니다. 실물에서는 다시 맞춰야 합니다.
 - YOLO 학습 데이터는 모두 Isaac 렌더입니다.
 - 사람 감지와 비상 정지가 없습니다.
 
@@ -640,6 +680,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 - 시뮬레이션 속도는 실시간의 약 1/3~1/2입니다. 전체 시나리오는 실제 시간으로 수십 분 걸립니다.
 - 바구니 관측(`LYNX_OBS=vision`)은 Lynx가 멀리 떨어지면 끊길 수 있습니다. 이때 회수 자리를 못 찾으면 물품을 제자리에 돌려놓고 건너뜀으로 기록합니다.
 - 한쪽 면에서 문 2개를 처리한 뒤 새로 잡힌 문은, 차량 YOLO 차 모델에도 있을 때만 갑니다. 가짜 세 번째 문을 막기 위한 처리입니다.
+- Lynx 후진 최고 속도(0.12 m/s)가 Stretch 빈손 속도(0.25 m/s)보다 느려, Stretch가 문 앞에서 멈출 때 Lynx가 팔 작업 반경 안에 있으면 임무가 멈출 수 있습니다(`COMMIT_NOTES_20261206.md`).
 
 **저장소**
 - 코드에 원래 PC 절대경로가 들어 있어 `install.sh`를 실행해야 합니다.
@@ -657,6 +698,7 @@ exec("import asyncio\nAUTO_TASK = asyncio.ensure_future(mission(wait_car=False, 
 | 문서 | 내용 |
 |---|---|
 | `README_설치_실행.md` | 2026-12-02 Lynx 근접 추종·회수·함께 복귀 버전 요약 |
+| `vehicle_inspection_physx/COMMIT_NOTES_20261206.md` | 2026-12-06 그리퍼·집기·보기 자세 개선 내용, 통합 시험(썬연료 2/2, 817 s, 차 접촉 0, 최대 기울기 0.53°), 알려진 문제 |
 | `vehicle_inspection_physx/docs/TROUBLESHOOTING_20261201.md` | 증상 → 원인 → 해결 → 위치 (실행 환경, 인식, 경로, 집기, UI, 데이터셋) |
 | `vehicle_inspection_physx/docs/SIM2REAL_RISKS.md` | sim-to-real 취약 지점과 대책 |
 | `vehicle_inspection_physx/docs/CHANGES_v6_to_v7.md`, `CHANGES_grip.md` | 라이다 교체, 물리 그리퍼 도입 기록과 시험 결과 |
